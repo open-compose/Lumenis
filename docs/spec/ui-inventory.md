@@ -1157,12 +1157,14 @@ Not yet built:
   Scrub; the four Smart Tools; Source/Record, Trim, Effect and Color
   Correction Mode; Toggle Source/Record (pressed while the Timeline shows
   the source); Gang; Quad and Nine Split; Mouse Jog and Mouse Shuttle while
-  they follow the mouse. Not followed yet (no state behind the button, or
+  they follow the mouse; the W1-W12 button of the active workspace and the
+  TV1-TV8 button of the Timeline view in use (`updateWorkspaceButtons`,
+  `updateTimelineViews`). Not followed yet (no state behind the button, or
   one that is not a single on/off): the play commands while playing (Play
   has its own display, below), Dual Split mapped outside the correction
-  monitors (it is per monitor), W1-W12 and TV1-TV8 (the active workspace
-  or view), Sync Lock All Tracks. Test `tst_main_window
-  buttonsShowTheirState`.
+  monitors (it is per monitor), Sync Lock All Tracks. Tests `tst_main_window
+  buttonsShowTheirState`, `tst_timeline_views
+  viewAndWorkspaceButtonsShowTheActiveOne`.
 * **The Play button while playing (the owner's design, not Media
   Composer's look; it may change if editors dislike it).** The playing
   monitor's Play button shows how it plays (`Composer::playDisplay`):

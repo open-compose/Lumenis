@@ -4,6 +4,7 @@
 #include "lumenis/ext/provider.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/sequence.h"
+#include "lumenis/ui/button_mapping.h"
 #include "lumenis/ui/command_palette.h"
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/composer.h"
@@ -11,6 +12,7 @@
 #include "lumenis/ui/settings.h"
 #include "lumenis/ui/theme.h"
 #include "lumenis/ui/timeline.h"
+#include "lumenis/ui/workspace.h"
 
 #include <QAction>
 #include <QComboBox>
@@ -191,6 +193,52 @@ private slots:
         d.trackControlPanel = true;
         QCOMPARE(Timeline::displayFromJson(Timeline::displayToJson(d)), d);
         QCOMPARE(Timeline::displayFromJson({}), Timeline::Display());
+    }
+
+    // A TV or W button mapped under a monitor is pressed while its view or workspace is the one in use (an
+    // editor's report, 2026-11-29).
+    void viewAndWorkspaceButtonsShowTheActiveOne() {
+        Fixture f;
+        MainWindow& window = *f.window;
+        window.show();
+        settle();
+        QList<MappableButton*> buttons;
+        for (MappableButton* b : window.composer().findChildren<MappableButton*>()) {
+            if (b->isVisible() && b->isEnabled()) buttons << b;
+        }
+        QVERIFY(buttons.size() >= 4);
+        // Mapped as the Command Palette maps them, so the Composer keeps them when the settings apply again.
+        auto map = [&](int i, const char* id) {
+            buttons[i]->setCommand(QString::fromLatin1(id));
+            emit buttons[i]->commandMapped(QString::fromLatin1(id));
+        };
+        map(0, "timeline.view.tv1");
+        map(1, "timeline.view.tv2");
+        window.saveTimelineView(QStringLiteral("1basic"), false);
+        window.saveTimelineView(QStringLiteral("2waves"), false);
+        settle();
+        // Sorted, so TV1 is 1basic and TV2 2waves; 2waves, saved last, is in use.
+        QVERIFY(buttons[0]->isCheckable() && !buttons[0]->isChecked());
+        QVERIFY(buttons[1]->isChecked());
+        buttons[0]->click();
+        settle();
+        QCOMPARE(window.timeline().currentView(), QStringLiteral("1basic"));
+        QVERIFY(buttons[0]->isChecked());
+        QVERIFY(!buttons[1]->isChecked());
+
+        map(2, "workspace.w1");
+        map(3, "workspace.w2");
+        const QStringList names = window.workspaces().names();
+        QVERIFY(names.contains(QStringLiteral("Edit")) && names.contains(QStringLiteral("Color")));
+        window.workspaces().activate(QStringLiteral("Edit"));
+        settle();
+        QVERIFY(buttons[2]->isChecked());
+        QVERIFY(!buttons[3]->isChecked());
+        buttons[3]->click();
+        settle();
+        QCOMPARE(window.workspaces().active(), QStringLiteral("Color"));
+        QVERIFY(!buttons[2]->isChecked());
+        QVERIFY(buttons[3]->isChecked());
     }
 
     void views() {

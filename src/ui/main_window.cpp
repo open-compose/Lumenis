@@ -1713,6 +1713,8 @@ void MainWindow::updateWorkspaceButtons() {
         registerCommandIcon(QStringLiteral("workspace.w%1").arg(i + 1),
                             name.isEmpty() ? labelIcon(QStringLiteral("W%1").arg(i + 1))
                                            : labelIcon(name.left(2), !workspaces_->contains(name)));
+        // The button of the active workspace is pressed (ours: the guide does not say; an editor's report, 2026-11-29).
+        ButtonMapper::instance().setOn(QStringLiteral("workspace.w%1").arg(i + 1), !name.isEmpty() && name == workspaces_->active());
     }
     ButtonMapper::instance().refreshIcons();
     commandPalette_->setWorkspaces(workspaces_->names(), buttons);
@@ -1778,7 +1780,8 @@ void MainWindow::updateTimelineViews() {
     const QStringList views = timelineViews();
     const model::SettingsFile& f = settings_->file(model::SettingsScope::User);
     const int active = f.activeIndex(QStringLiteral("Timeline View"));
-    timeline_->setViews(views, active >= 0 ? f.entries.at(active).name.trimmed() : QString());
+    const QString activeView = active >= 0 ? f.entries.at(active).name.trimmed() : QString();
+    timeline_->setViews(views, activeView);
     // A TV button shows the first two characters of its view, as the W buttons do (p.90).
     const QStringList buttons = timelineViewButtons();
     for (int i = 0; i < 8; ++i) {
@@ -1786,6 +1789,9 @@ void MainWindow::updateTimelineViews() {
         registerCommandIcon(QStringLiteral("timeline.view.tv%1").arg(i + 1),
                             name.isEmpty() ? labelIcon(QStringLiteral("TV%1").arg(i + 1))
                                            : labelIcon(name.left(2), !views.contains(name, Qt::CaseInsensitive)));
+        // The button of the Timeline view in use is pressed, as the active workspace's is.
+        ButtonMapper::instance().setOn(QStringLiteral("timeline.view.tv%1").arg(i + 1),
+                                       !name.isEmpty() && name.compare(activeView, Qt::CaseInsensitive) == 0);
     }
     ButtonMapper::instance().refreshIcons();
     QJsonArray chosen = settings_->value(QStringLiteral("Timeline"), QStringLiteral("viewButtons")).toArray();

@@ -316,8 +316,10 @@ it on. Now every mapped button shows its command's state
 (`ButtonMapper::setOn`/`isOn`; docs/spec/ui-inventory.md section 4, "Buttons
 show their command's state"). A new mode or switch shows on mapped buttons
 when its action is checkable, or when the window holding the state calls
-`ButtonMapper::setOn` whenever it changes. `tst_main_window
-buttonsShowTheirState` fails if a button stops following.
+`ButtonMapper::setOn` whenever it changes. The W1-W12 and TV1-TV8 buttons are
+pressed for the active workspace and the Timeline view in use.
+`tst_main_window buttonsShowTheirState` and `tst_timeline_views
+viewAndWorkspaceButtonsShowTheActiveOne` fail if a button stops following.
 
 ### H.264 or HEVC clips play or scrub jerkily (an M1 MacBook)
 
