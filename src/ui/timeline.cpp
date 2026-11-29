@@ -2343,6 +2343,7 @@ Timeline::Timeline(Composer& composer, QWidget* parent) : QWidget(parent), compo
     focus->setCheckable(true);
     connect(focus, &QToolButton::clicked, this, &Timeline::toggleFocus);
     QToolButton* toggle = tool("toggleSourceRecord", Picture::SourceRecord, tr("Toggle Source/Record in Timeline"), true);
+    ButtonMapper::instance().setOn(QStringLiteral("edit.toggle_source_record"), false); // setShowSource keeps it
     toggle->setCheckable(true);
     connect(toggle, &QToolButton::clicked, this, [this](bool on) { setShowSource(on); });
     // These need media, effects or the Search feature (later phases).
@@ -2480,6 +2481,13 @@ Timeline::Timeline(Composer& composer, QWidget* parent) : QWidget(parent), compo
         b->setIconSize(QSize(16, 16));
         b->setToolTip(tip);
         b->setCheckable(checkable);
+        if (checkable) {
+            // The mode or Smart Tool on every button carrying the command (under a monitor, on the
+            // Tool palette), not only here (ButtonMapper::setOn).
+            const QString state = QString::fromLatin1(id);
+            ButtonMapper::instance().setOn(state, false);
+            connect(b, &QToolButton::toggled, this, [state](bool on) { ButtonMapper::instance().setOn(state, on); });
+        }
         // The same picture on Command Palette and Tool Palette buttons.
         registerCommandIcon(QString::fromLatin1(id), picture(pic));
         top->addWidget(b);
@@ -2700,6 +2708,8 @@ void Timeline::setShowSource(bool on) {
     if (showSource_ == on) return;
     showSource_ = on;
     if (QToolButton* b = toolButton(QStringLiteral("toggleSourceRecord"))) b->setChecked(on);
+    // A Toggle Source/Record button mapped elsewhere is pressed while the Timeline shows the source, as this one is.
+    ButtonMapper::instance().setOn(QStringLiteral("edit.toggle_source_record"), on);
     shownId_.clear();
     sync();
 }

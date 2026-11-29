@@ -2,6 +2,7 @@
 
 #include "lumenis/ui/command_registry.h"
 
+#include <QHash>
 #include <QIcon>
 #include <QObject>
 #include <QPointer>
@@ -10,6 +11,7 @@
 
 #include <functional>
 
+class QAction;
 class QMimeData;
 
 namespace lumenis::ui {
@@ -64,6 +66,20 @@ public:
     void setMarked(const QString& commandId, bool on);
     bool isMarked(const QString& commandId) const { return marked_.contains(commandId); }
 
+    // The on/off state of a command that is a mode or a switch, which every button carrying the
+    // command shows as pressed or not (an editor's report, 2026-11-29: a Digital Audio Scrub button
+    // under a monitor looked the same on and off). The window that holds the state calls setOn
+    // whenever it changes: the Timeline for its mode and Smart Tool buttons, the Composer for Gang,
+    // the splits and Mouse Jog/Shuttle. A command whose QAction is checkable needs no call: its
+    // buttons follow the action's check mark. Emits statesChanged when the state changes.
+    void setOn(const QString& commandId, bool on);
+    // Whether setOn was ever called for the command.
+    bool hasState(const QString& commandId) const { return states_.contains(commandId); }
+    // The command's state: setOn's, else its checkable action's check mark, else false.
+    bool isOn(const QString& commandId) const;
+    // Whether the command's buttons show a state: setOn was called for it, or its action is checkable.
+    bool showsState(const QString& commandId) const;
+
     // Command pictures changed (a workspace button's name): every button
     // shows its command's picture again.
     void refreshIcons() { emit iconsChanged(); }
@@ -76,12 +92,15 @@ signals:
     void iconsChanged();
     // setMarked() changed a command's mark; buttons repaint.
     void marksChanged();
+    // setOn() changed a command's state, or the registry changed; buttons show it again.
+    void statesChanged();
 
 private:
     Mode mode_ = Mode::ButtonToButton;
     QPointer<CommandRegistry> registry_; // cleared when it goes
     QPointer<MappableButton> target_;
     QSet<QString> marked_;
+    QHash<QString, bool> states_;
 };
 
 // A command's button picture: one registered by the window that draws it
@@ -121,13 +140,22 @@ signals:
     void commandClicked(const QString& commandId);
 
 protected:
+    // A button showing its command's state does not change it itself: the click runs the command and
+    // the state comes back through ButtonMapper, so a refused command leaves the button as it was.
+    void nextCheckState() override;
     void mousePressEvent(QMouseEvent* event) override;
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    // Shows the command's state (ButtonMapper::isOn) as pressed or not, and follows its action.
+    void showState();
+
     QString command_;
+    QMetaObject::Connection actionToggled_;
+    QMetaObject::Connection actionChanged_;
+    QPointer<QAction> action_;
 };
 
 } // namespace lumenis::ui

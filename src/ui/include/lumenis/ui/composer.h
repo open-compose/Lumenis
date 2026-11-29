@@ -840,6 +840,8 @@ private:
     Column& column(MonitorId monitor) const;
     QWidget* buildColumn(MonitorId monitor);
     void setupButton(MonitorId monitor, MappableButton* button, const QString& commandId);
+    // Tells ButtonMapper the Composer's modes, so buttons carrying them show them pressed.
+    void showButtonStates();
     void refresh();
     void tick();
 

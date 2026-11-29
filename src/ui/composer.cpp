@@ -1699,8 +1699,7 @@ void Composer::setupButton(MonitorId monitor, MappableButton* b, const QString& 
     for (auto it = c.buttons.begin(); it != c.buttons.end();) {
         it = it.value() == b ? c.buttons.erase(it) : std::next(it);
     }
-    b->setCommand(id);
-    b->setCheckable(id == QLatin1String("other.gang"));
+    b->setCommand(id); // Gang shows its state through ButtonMapper (showButtonStates)
     if (id.isEmpty()) {
         // Blank (p.97): does nothing, but takes mapped commands.
         b->setObjectName(QStringLiteral("blankButton"));
@@ -2390,6 +2389,7 @@ void Composer::startMouseControl(MouseControl mode) {
     stop();
     mouseControl_ = mode;
     mouseOffset_ = 0;
+    showButtonStates();
     if (!mouseFilter_) {
         mouseFilter_ = new MouseControlFilter(this);
         qApp->installEventFilter(mouseFilter_);
@@ -2401,6 +2401,7 @@ void Composer::stopMouseControl() {
     const bool shuttling = mouseControl_ == MouseControl::Shuttle;
     mouseControl_ = MouseControl::None;
     mouseOffset_ = 0;
+    showButtonStates();
     if (mouseFilter_) {
         qApp->removeEventFilter(mouseFilter_);
         mouseFilter_->deleteLater();
@@ -3283,6 +3284,7 @@ void Composer::setGroupSplit(int split) {
     groupSplit_ = split == groupSplit_ ? 1 : split;
     groupBank_ = 0;
     splitCells_.clear();
+    showButtonStates();
     if (MonitorPicture* w = picture(MonitorId::Source)) w->update();
 }
 
@@ -3459,7 +3461,19 @@ std::optional<QColor> Composer::colorAtScreen(const QPoint& global) const {
 // Brings every widget up to date with the monitor states (clip names, tracking, Gang button, picture,
 // bars, center duration) and emits changed(). Most setters end here, so changed() fires often:
 // listeners (the Timeline, digital audio scrub in MainWindow) must be cheap.
+// The Composer's modes on every button carrying them (ButtonMapper::setOn): Gang (p.495), Quad and
+// Nine Split (p.1128), Mouse Jog and Mouse Shuttle while they follow the mouse.
+void Composer::showButtonStates() {
+    ButtonMapper& mapper = ButtonMapper::instance();
+    mapper.setOn(QStringLiteral("other.gang"), ganged_);
+    mapper.setOn(QStringLiteral("mcam.quad_split"), groupSplit_ == 4);
+    mapper.setOn(QStringLiteral("mcam.nine_split"), groupSplit_ == 9);
+    mapper.setOn(QStringLiteral("play.mouse_jog"), mouseControl_ == MouseControl::Jog);
+    mapper.setOn(QStringLiteral("play.mouse_shuttle"), mouseControl_ == MouseControl::Shuttle);
+}
+
 void Composer::refresh() {
+    showButtonStates();
     if (correctionMode_) correctionMonitors_->refresh();
     for (MonitorId m : {MonitorId::Source, MonitorId::Record}) {
         if (!columns_[m == MonitorId::Source ? 0 : 1]) continue;
@@ -3474,7 +3488,6 @@ void Composer::refresh() {
             // "The Group Menu icon changes to green when you select the Audio Follow Video option" (p.1133).
             c.groupIcon->setIcon(glyphIcon(GlyphIcon::Group, audioFollowVideo_ ? QColor(80, 200, 80) : QColor(kInfoText)));
         }
-        if (QToolButton* gang = c.buttons.value(QStringLiteral("other.gang"))) gang->setChecked(ganged_);
         // The playing monitor's Play button shows how it plays.
         QToolButton* playButton = c.buttons.value(QStringLiteral("play.play"));
         if (playButton && m == active_ && isPlaying() && playButton->isVisible()) {

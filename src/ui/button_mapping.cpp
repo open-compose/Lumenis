@@ -2,6 +2,8 @@
 
 #include "lumenis/ui/command_registry.h"
 
+#include <QAction>
+
 #include <QDragEnterEvent>
 #include <QHash>
 #include <QMimeData>
@@ -72,6 +74,27 @@ void ButtonMapper::setMode(Mode mode) {
 
 void ButtonMapper::setRegistry(CommandRegistry* registry) {
     registry_ = registry;
+    // Buttons made before the registry find their actions now.
+    emit statesChanged();
+}
+
+void ButtonMapper::setOn(const QString& commandId, bool on) {
+    if (const auto it = states_.constFind(commandId); it != states_.constEnd() && *it == on) return;
+    states_.insert(commandId, on);
+    emit statesChanged();
+}
+
+bool ButtonMapper::isOn(const QString& commandId) const {
+    if (const auto it = states_.constFind(commandId); it != states_.constEnd()) return *it;
+    const QAction* a = registry_ ? registry_->action(commandId) : nullptr;
+    return a && a->isCheckable() && a->isChecked();
+}
+
+bool ButtonMapper::showsState(const QString& commandId) const {
+    if (commandId.isEmpty()) return false;
+    if (states_.contains(commandId)) return true;
+    const QAction* a = registry_ ? registry_->action(commandId) : nullptr;
+    return a && a->isCheckable();
 }
 
 QString ButtonMapper::text(const QString& commandId) const {
@@ -131,6 +154,7 @@ MappableButton::MappableButton(QWidget* parent) : QToolButton(parent) {
     setAcceptDrops(true);
     connect(&ButtonMapper::instance(), &ButtonMapper::iconsChanged, this, [this] { setIcon(commandIcon(command_)); });
     connect(&ButtonMapper::instance(), &ButtonMapper::marksChanged, this, qOverload<>(&QWidget::update));
+    connect(&ButtonMapper::instance(), &ButtonMapper::statesChanged, this, &MappableButton::showState);
     connect(this, &QToolButton::clicked, this, [this] {
         if (!command_.isEmpty()) emit commandClicked(command_);
     });
@@ -153,7 +177,32 @@ void MappableButton::setCommand(const QString& commandId) {
     // Screen readers (10.3): a mapped button is named by its tooltip (accessibility.h); a blank one says so.
     setAccessibleName(commandId.isEmpty() ? tr("Blank button") : QString());
     setProperty("command", commandId);
+    showState();
     update();
+}
+
+void MappableButton::showState() {
+    // Follow the command's action, if it has one, for its check mark (Digital Audio Scrub, p.676).
+    CommandRegistry* registry = ButtonMapper::instance().registry();
+    QAction* action = registry && !command_.isEmpty() ? registry->action(command_) : nullptr;
+    if (action != action_) {
+        disconnect(actionToggled_);
+        disconnect(actionChanged_);
+        action_ = action;
+        if (action) {
+            actionToggled_ = connect(action, &QAction::toggled, this, &MappableButton::showState);
+            // changed: the action became checkable after the button was made.
+            actionChanged_ = connect(action, &QAction::changed, this, &MappableButton::showState);
+        }
+    }
+    const ButtonMapper& mapper = ButtonMapper::instance();
+    const bool shows = mapper.showsState(command_);
+    setCheckable(shows);
+    setChecked(shows && mapper.isOn(command_));
+}
+
+void MappableButton::nextCheckState() {
+    // Nothing here: the command changes the state, and showState() shows it.
 }
 
 void MappableButton::mousePressEvent(QMouseEvent* event) {

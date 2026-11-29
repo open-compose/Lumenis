@@ -1147,6 +1147,22 @@ Not yet built:
     * the `help`, `clear`, `sysinfo` and `version` commands;
     * File > Get Position Info.
   * Tools open as floating panels (p.94), which can be docked and tabbed.
+* **Buttons show their command's state (ours; an editor's report,
+  2026-11-29).** A Composer, Tool palette or Keyboard button carrying a
+  command that is a mode or a switch is drawn pressed while it is on, as
+  the Timeline's own buttons are; the guide pictures these buttons but does
+  not say how a mapped one looks when on. `ButtonMapper::setOn` holds the
+  state and `MappableButton` shows it; a command whose action is checkable
+  (Digital Audio Scrub) needs nothing more. Followed now: Digital Audio
+  Scrub; the four Smart Tools; Source/Record, Trim, Effect and Color
+  Correction Mode; Toggle Source/Record (pressed while the Timeline shows
+  the source); Gang; Quad and Nine Split; Mouse Jog and Mouse Shuttle while
+  they follow the mouse. Not followed yet (no state behind the button, or
+  one that is not a single on/off): the play commands while playing (Play
+  has its own display, below), Dual Split mapped outside the correction
+  monitors (it is per monitor), W1-W12 and TV1-TV8 (the active workspace
+  or view), Sync Lock All Tracks. Test `tst_main_window
+  buttonsShowTheirState`.
 * **The Play button while playing (the owner's design, not Media
   Composer's look; it may change if editors dislike it).** The playing
   monitor's Play button shows how it plays (`Composer::playDisplay`):

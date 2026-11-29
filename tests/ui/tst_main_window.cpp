@@ -10,6 +10,7 @@
 #include "lumenis/model/sequence.h"
 #include "lumenis/ui/bin_container.h"
 #include "lumenis/ui/bin_view.h"
+#include "lumenis/ui/button_mapping.h"
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/correction_manage_dialog.h"
@@ -401,6 +402,74 @@ private slots:
     // A user's report: a clip's colour changed in its bin showed in the Timeline only after a click there. The
     // Timeline paints from the bins, so a colour set with the bin's Color column or menu must repaint it at once
     // (Timeline::binItemsChanged from BinContainer::binItemsChanged).
+    // A button mapped under a monitor shows its command's state, pressed while it is on (an editor's report,
+    // 2026-11-29: Digital Audio Scrub looked the same on and off), and a click that changes nothing leaves it.
+    void buttonsShowTheirState() {
+        Project project;
+        ext::ProviderRegistry providers;
+        ui::CommandRegistry commands;
+        commands.loadBuiltin();
+        ui::MainWindow window(commands, providers);
+        window.setProject(project.entry);
+        window.show();
+        settle();
+        QList<ui::MappableButton*> buttons;
+        for (ui::MappableButton* b : window.composer().findChildren<ui::MappableButton*>()) {
+            if (b->isVisible() && b->isEnabled()) buttons << b;
+        }
+        QVERIFY(buttons.size() >= 3);
+        ui::MappableButton* scrub = buttons.at(0);
+        ui::MappableButton* smart = buttons.at(1);
+        ui::MappableButton* plain = buttons.at(2);
+        // Digital Audio Scrub: its action's check mark, whether the button or the menu turns it on.
+        scrub->setCommand(QStringLiteral("play.digital_audio_scrub"));
+        QAction* das = commands.action(QStringLiteral("play.digital_audio_scrub"));
+        QVERIFY(das && !das->isChecked());
+        QVERIFY(scrub->isCheckable());
+        QVERIFY(!scrub->isChecked());
+        scrub->click();
+        QVERIFY(das->isChecked());
+        QVERIFY(scrub->isChecked());
+        das->trigger();
+        QVERIFY(!scrub->isChecked());
+        // A Smart Tool: the Timeline's own button and the mapped one show the same.
+        smart->setCommand(QStringLiteral("smart.lift_overwrite"));
+        auto* timelineButton = window.timeline().findChild<QToolButton*>(QStringLiteral("smart.lift_overwrite"));
+        QVERIFY(timelineButton);
+        QCOMPARE(smart->isChecked(), timelineButton->isChecked());
+        const bool was = timelineButton->isChecked();
+        smart->click();
+        QCOMPARE(timelineButton->isChecked(), !was);
+        QCOMPARE(smart->isChecked(), !was);
+        timelineButton->click();
+        QCOMPARE(smart->isChecked(), was);
+        // Gang (p.495), the Source monitor's.
+        scrub->setCommand(QStringLiteral("other.gang"));
+        QVERIFY(scrub->isCheckable());
+        const bool ganged = scrub->isChecked();
+        window.composer().setGanged(!ganged);
+        QCOMPARE(scrub->isChecked(), !ganged);
+        window.composer().setGanged(ganged);
+        // Quad Split: pressed while the split is shown, and again to go back (p.1128).
+        smart->setCommand(QStringLiteral("mcam.quad_split"));
+        QVERIFY(!smart->isChecked());
+        window.composer().setGroupSplit(4);
+        QVERIFY(smart->isChecked());
+        window.composer().setGroupSplit(4);
+        QVERIFY(!smart->isChecked());
+        // Toggle Source/Record: pressed while the Timeline shows the source.
+        smart->setCommand(QStringLiteral("edit.toggle_source_record"));
+        window.timeline().setShowSource(true);
+        QVERIFY(smart->isCheckable() && smart->isChecked());
+        window.timeline().setShowSource(false);
+        QVERIFY(!smart->isChecked());
+        // A command without a state is not a switch: a click does not leave it pressed.
+        plain->setCommand(QStringLiteral("move.step_forward_one_frame"));
+        QVERIFY(!plain->isCheckable());
+        plain->click();
+        QVERIFY(!plain->isChecked());
+    }
+
     void clipColorRepaintsTimeline() {
         Project project;
         ext::ProviderRegistry providers;

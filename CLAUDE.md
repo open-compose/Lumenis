@@ -1194,7 +1194,9 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   clipColorRepaintsTimeline`); long-GOP media decodes on and keeps its last frames (`VideoReader::decodedFrames`, test
   `tst_media longGopDecodesOnce`; docs/spec/performance.md "Long-GOP media"); linking long-GOP files offers to transcode
   them (`MainWindow::offerTranscode`, `ConsolidateOptions::clipsTakeMedia`; tests `tst_media transcodeClipsTakeMedia`,
-  `tst_managed_media transcodeOfferAfterLinking`). Left from the release gate: the
+  `tst_managed_media transcodeOfferAfterLinking`). Since 2026.3: mapped buttons show their command's state
+  (`ButtonMapper::setOn`, a checkable action, or both; test `tst_main_window buttonsShowTheirState`): give a new mode or
+  switch one of them. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
   `PRODUCT_VERSION` for a release. The About box names no other company (the owner's decision, 2026-11-15).

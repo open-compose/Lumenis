@@ -306,6 +306,19 @@ A new Timeline display that comes from bin items needs nothing more; a bin
 change that bypasses `BinDocument` must still emit `itemsChanged`.
 `tst_main_window clipColorRepaintsTimeline` fails if the repaint is lost.
 
+### A Digital Audio Scrub button looks the same on and off
+
+An editor put Digital Audio Scrub under a monitor (2026-11-29): it turned
+scrubbing on and off, but the button never looked pressed. Mapped buttons
+(`MappableButton`) drew only a picture; the on/off state lived in the
+command's check mark, or in the Timeline's own buttons, and nothing passed
+it on. Now every mapped button shows its command's state
+(`ButtonMapper::setOn`/`isOn`; docs/spec/ui-inventory.md section 4, "Buttons
+show their command's state"). A new mode or switch shows on mapped buttons
+when its action is checkable, or when the window holding the state calls
+`ButtonMapper::setOn` whenever it changes. `tst_main_window
+buttonsShowTheirState` fails if a button stops following.
+
 ### H.264 or HEVC clips play or scrub jerkily (an M1 MacBook)
 
 Long-GOP media stores a whole picture only at keyframes, often one to ten
