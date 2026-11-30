@@ -1185,7 +1185,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   published on 2026-11-16** (ROADMAP's Phase 12 status; what its first runs found is in BUILDING.md "The first release
   run failed (2026-11-16)"). **Cutthulhu 2026.2 was published on 2026-11-19** (10.1b and 11.6; its run passed first
   time). **Cutthulhu 2026.3 was published on 2026-11-19** (the users' fixes below; when a release job is never given
-  a runner, re-run the failed jobs: the draft and the other uploads stay). The next release: Actions > Release on `main` with no version. Before a release run, run
+  a runner, re-run the failed jobs: the draft and the other uploads stay). **Cutthulhu 2026.4 was published on 2026-11-29**
+  (buttons showing their command's state; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
   a changed packaging step's shell locally on a dummy folder (each run takes an hour). Media Foundation's encoders
   refuse the GUI thread's single-threaded COM apartment, so `MediaWriter` calls them on an `EncoderThread`
   (`LUMENIS_ENCODER_THREAD=1` sends every encoder there, for tests); a new encoder call goes through `onEncoder`.
@@ -1194,7 +1195,7 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   clipColorRepaintsTimeline`); long-GOP media decodes on and keeps its last frames (`VideoReader::decodedFrames`, test
   `tst_media longGopDecodesOnce`; docs/spec/performance.md "Long-GOP media"); linking long-GOP files offers to transcode
   them (`MainWindow::offerTranscode`, `ConsolidateOptions::clipsTakeMedia`; tests `tst_media transcodeClipsTakeMedia`,
-  `tst_managed_media transcodeOfferAfterLinking`). Since 2026.3: mapped buttons show their command's state
+  `tst_managed_media transcodeOfferAfterLinking`). In 2026.4: mapped buttons show their command's state
   (`ButtonMapper::setOn`, a checkable action, or both; test `tst_main_window buttonsShowTheirState`): give a new mode or
   switch one of them. Left from the release gate: the
   owner's soak and screen-reader runs, the

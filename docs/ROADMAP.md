@@ -2071,6 +2071,12 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
+**Status (Phase 12, 2026-11-29): Cutthulhu 2026.4 was published on 2026-11-29** (tag `v2026.4`, the same 17 files),
+from an editor's report: mapped buttons show their command's state (Digital Audio Scrub, the Smart Tool, Gang, Quad
+and Nine Split, Mouse Jog and Shuttle, Toggle Source/Record, and the W and TV buttons of the active workspace and
+Timeline view; docs/spec/ui-inventory.md section 4, BUILDING.md "A Digital Audio Scrub button looks the same on and
+off"). Its release run passed first time.
+
 **Status (Phase 12, 2026-11-19): Cutthulhu 2026.3 was published on 2026-11-19** (tag `v2026.3`, the same 17 files),
 with the fixes from users' reports below and get-ffmpeg's retries (BUILDING.md "get-ffmpeg: (403) Forbidden in CI").
 Its release run's macOS job was not given a runner at first (GitHub's capacity for macOS arm64); re-running the failed
