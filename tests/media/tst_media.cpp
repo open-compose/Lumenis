@@ -14,6 +14,7 @@
 #include "lumenis/model/motion_adapter.h"
 #include "lumenis/model/sequence.h"
 
+#include <QBuffer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -27,6 +28,10 @@
 #include <cmath>
 #include <numbers>
 #include <thread>
+
+extern "C" {
+#include <libavformat/avformat.h>
+}
 
 #if defined(Q_OS_WIN)
 #ifndef NOMINMAX
@@ -175,6 +180,105 @@ private slots:
     // A user's report: H.264 played and scrubbed badly on an M1. Every frame that was not the next one seeked back to
     // the keyframe and decoded the group of pictures again. Long-GOP media now decodes on to a later frame before the
     // next keyframe and keeps its last frames, so stepping and reverse play cost about one decode per frame.
+    void coverArtAndOtherRates() {
+        // An editor's 44.1 kHz MP3 stuttered (2026-12-01): its cover art read as 90000 fps video, and every block
+        // the player read from media not at 48 kHz seeked back. A FLAC file with a cover stands in for the MP3.
+        QTemporaryDir dir;
+        const int rate = 44100;
+        const QString plain = dir.filePath(QStringLiteral("song.flac"));
+        {
+            WriterSettings s;
+            s.format = QStringLiteral("flac");
+            s.audioCodec = QStringLiteral("flac");
+            s.sampleRate = rate;
+            s.channels = 2;
+            MediaWriter w;
+            QVERIFY2(w.open(plain, s), qPrintable(w.lastError()));
+            std::vector<float> data;
+            for (int i = 0; i < rate * 3; ++i) {
+                const auto v = static_cast<float>(std::sin(2.0 * std::numbers::pi * 440.0 * i / rate) * 0.5);
+                data.push_back(v);
+                data.push_back(v);
+            }
+            QVERIFY2(w.writeAudio(data.data(), rate * 3), qPrintable(w.lastError()));
+            QVERIFY(w.finish());
+        }
+        // The same sound with a PNG attached, as taggers add cover art.
+        const QString covered = dir.filePath(QStringLiteral("covered.flac"));
+        {
+            QByteArray png;
+            QBuffer buffer(&png);
+            QVERIFY(buffer.open(QIODevice::WriteOnly));
+            QImage cover(60, 60, QImage::Format_RGB32);
+            cover.fill(Qt::darkCyan);
+            QVERIFY(cover.save(&buffer, "PNG"));
+            AVFormatContext* in = nullptr;
+            QCOMPARE(avformat_open_input(&in, QFile::encodeName(plain).constData(), nullptr, nullptr), 0);
+            auto closeIn = qScopeGuard([&] { avformat_close_input(&in); });
+            QVERIFY(avformat_find_stream_info(in, nullptr) >= 0);
+            AVFormatContext* out = nullptr;
+            QVERIFY(avformat_alloc_output_context2(&out, nullptr, "flac", QFile::encodeName(covered).constData()) >= 0);
+            auto freeOut = qScopeGuard([&] {
+                avio_closep(&out->pb);
+                avformat_free_context(out);
+            });
+            AVStream* sound = avformat_new_stream(out, nullptr);
+            QVERIFY(avcodec_parameters_copy(sound->codecpar, in->streams[0]->codecpar) >= 0);
+            sound->time_base = in->streams[0]->time_base;
+            AVStream* picture = avformat_new_stream(out, nullptr);
+            picture->codecpar->codec_type = AVMEDIA_TYPE_VIDEO;
+            picture->codecpar->codec_id = AV_CODEC_ID_PNG;
+            picture->codecpar->width = cover.width();
+            picture->codecpar->height = cover.height();
+            picture->disposition = AV_DISPOSITION_ATTACHED_PIC;
+            QVERIFY(avio_open(&out->pb, QFile::encodeName(covered).constData(), AVIO_FLAG_WRITE) >= 0);
+            QVERIFY(avformat_write_header(out, nullptr) >= 0);
+            AVPacket* packet = av_packet_alloc();
+            auto freePacket = qScopeGuard([&] { av_packet_free(&packet); });
+            QVERIFY(av_new_packet(packet, static_cast<int>(png.size())) >= 0);
+            std::copy(png.begin(), png.end(), packet->data);
+            packet->stream_index = 1;
+            packet->flags |= AV_PKT_FLAG_KEY;
+            QVERIFY(av_write_frame(out, packet) >= 0);
+            av_packet_unref(packet);
+            while (av_read_frame(in, packet) >= 0) {
+                packet->stream_index = 0;
+                av_packet_rescale_ts(packet, in->streams[0]->time_base, sound->time_base);
+                QVERIFY(av_write_frame(out, packet) >= 0);
+                av_packet_unref(packet);
+            }
+            QVERIFY(av_write_trailer(out) >= 0);
+        }
+        // The cover is not video: the file is sound alone, and links as a clip of sound.
+        const auto info = probe(covered);
+        QVERIFY(info);
+        QCOMPARE(info->streams.size(), std::size_t(2));
+        QVERIFY(!info->firstVideo());
+        QCOMPARE(info->audio().size(), std::size_t(1));
+        QCOMPARE(info->audio().front()->sampleRate, rate);
+        // Played to 48 kHz as AudioMix::samples reads it, block after block: no seek at all.
+        AudioReader reader;
+        QVERIFY(reader.open(covered));
+        std::vector<float> block;
+        const double step = static_cast<double>(rate) / 48000.0;
+        for (int n = 0; n < 100; ++n) {
+            const double first = static_cast<double>(n * 512) * step;
+            const auto base = static_cast<std::int64_t>(std::floor(first));
+            reader.samples(base, static_cast<int>(std::ceil(512 * step)) + 2, block);
+            QVERIFY(!block.empty());
+        }
+        QCOMPARE(reader.seeks(), 0);
+        // And what it gives is the file's sound: the samples after a block's start match a fresh read.
+        AudioReader fresh;
+        QVERIFY(fresh.open(covered));
+        const std::vector<float> want = fresh.samples(30000, 64);
+        reader.samples(29990, 100, block);
+        QCOMPARE(reader.seeks(), 1);
+        for (int i = 0; i < 128; ++i) QVERIFY(std::abs(block[static_cast<std::size_t>(20 + i)] - want[static_cast<std::size_t>(i)]) < 1e-6f);
+        reader.samples(30088, 10, block); // two samples back into the last block: kept, no seek
+        QCOMPARE(reader.seeks(), 1);
+    }
+
     void longGopDecodesOnce() {
         QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("gop.mov"));

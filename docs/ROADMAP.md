@@ -2071,6 +2071,9 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
+Since 2026.4, from an editor's report (2026-12-01): an MP3's cover art no longer links as video, and sound at rates
+other than 48 kHz plays without seeking at every block (BUILDING.md "An MP3 stutters when it plays").
+
 **Status (Phase 12, 2026-11-29): Cutthulhu 2026.4 was published on 2026-11-29** (tag `v2026.4`, the same 17 files),
 from an editor's report: mapped buttons show their command's state (Digital Audio Scrub, the Smart Tool, Gang, Quad
 and Nine Split, Mouse Jog and Shuttle, Toggle Source/Record, and the W and TV buttons of the active workspace and

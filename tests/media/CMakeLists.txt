@@ -1,4 +1,6 @@
 lumenis_add_test(tst_media SOURCES tst_media.cpp LIBS lumenis::media)
+# coverArtAndOtherRates writes a file with an attached picture, which MediaWriter does not.
+target_link_libraries(tst_media PRIVATE FFmpeg::avformat FFmpeg::avcodec FFmpeg::avutil)
 target_compile_definitions(tst_media PRIVATE LUMENIS_PATENT_CODECS=$<BOOL:${LUMENIS_PATENT_CODECS}>)
 if(WIN32)
     target_link_libraries(tst_media PRIVATE ole32)  # soundLeavesComAlone

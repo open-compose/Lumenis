@@ -265,6 +265,9 @@ std::int64_t countPackets(AVFormatContext* fmt, int stream) {
     return n;
 }
 
+// Whether a stream is a picture attached to the file (cover art), which FFmpeg lists as a video stream.
+bool isAttachedPicture(const AVStream* st) { return (st->disposition & AV_DISPOSITION_ATTACHED_PIC) != 0; }
+
 // A stream as StreamInfo: codec, raster, rate, aspect, sample format and length in frames (video) or
 // samples (audio). The length comes from the stream's frame count, else its duration, else the
 // file's; probe() and VideoReader::open() replace guessed lengths with counted ones.
@@ -273,7 +276,9 @@ StreamInfo describe(const AVFormatContext* fmt, const AVStream* st) {
     const AVCodecParameters* par = st->codecpar;
     s.index = st->index;
     switch (par->codec_type) {
-    case AVMEDIA_TYPE_VIDEO: s.kind = StreamKind::Video; break;
+    // A picture attached to the file (an MP3's or M4A's cover art) is one image with a 1/90000 time base, not
+    // video: as video it linked as 90000 fps footage of millions of frames and stalled the sound's playback.
+    case AVMEDIA_TYPE_VIDEO: s.kind = isAttachedPicture(st) ? StreamKind::Other : StreamKind::Video; break;
     case AVMEDIA_TYPE_AUDIO: s.kind = StreamKind::Audio; break;
     case AVMEDIA_TYPE_DATA: s.kind = StreamKind::Data; break;
     default: s.kind = StreamKind::Other; break;
@@ -308,7 +313,7 @@ StreamInfo describe(const AVFormatContext* fmt, const AVStream* st) {
             s.bitRate = par->bit_rate;
         } else if (fmt->bit_rate > 0) {
             int videos = 0;
-            for (unsigned k = 0; k < fmt->nb_streams; ++k) videos += fmt->streams[k]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO;
+            for (unsigned k = 0; k < fmt->nb_streams; ++k) videos += fmt->streams[k]->codecpar->codec_type == AVMEDIA_TYPE_VIDEO && !isAttachedPicture(fmt->streams[k]);
             if (videos == 1) s.bitRate = fmt->bit_rate;
         }
         // The field shown first (AVFieldOrder names the coded order first: TB is "top coded first, bottom displayed
@@ -351,7 +356,7 @@ const char* kindName(StreamKind k) {
 // The index of the first stream of a type, -1 if there is none.
 int firstStream(const AVFormatContext* fmt, AVMediaType type) {
     for (unsigned i = 0; i < fmt->nb_streams; ++i) {
-        if (fmt->streams[i]->codecpar->codec_type == type) return static_cast<int>(i);
+        if (fmt->streams[i]->codecpar->codec_type == type && !isAttachedPicture(fmt->streams[i])) return static_cast<int>(i);
     }
     return -1;
 }
@@ -1284,9 +1289,12 @@ struct AudioReader::Impl {
         return pendingStart + static_cast<std::int64_t>(pending.size()) / channels;
     }
 
+    int seeks = 0; // AudioReader::seeks()
+
     // Seeks to the packet at or before `sample` and drops what is pending; decodeMore() then learns the
     // position from the first frame's timestamp, so the samples before `sample` are skipped by samples().
     void seek(std::int64_t sample) {
+        ++seeks;
         avcodec_flush_buffers(dec);
         const std::int64_t pts = streamStart(stream) + av_rescale_q(sample, AVRational{1, rate}, stream->time_base);
         av_seek_frame(fmt.get(), stream->index, pts, AVSEEK_FLAG_BACKWARD);
@@ -1401,6 +1409,8 @@ std::vector<float> AudioReader::samples(std::int64_t start, int count) {
     return out;
 }
 
+int AudioReader::seeks() const { return d_ ? d_->seeks : 0; }
+
 void AudioReader::samples(std::int64_t start, int count, std::vector<float>& out) {
     out.clear();
     if (!d_ || count <= 0 || start < 0) return;
@@ -1423,9 +1433,13 @@ void AudioReader::samples(std::int64_t start, int count, std::vector<float>& out
     const auto available = d.pending.size() - from;
     const auto n = std::min(available, static_cast<std::size_t>(count) * ch);
     out.assign(d.pending.begin() + static_cast<std::ptrdiff_t>(from), d.pending.begin() + static_cast<std::ptrdiff_t>(from + n));
-    // Keep what follows for the next request.
-    d.pending.erase(d.pending.begin(), d.pending.begin() + static_cast<std::ptrdiff_t>(from + n));
-    d.pendingStart = start + static_cast<std::int64_t>(n / ch);
+    // Keep what follows for the next request, and the last few samples returned too: playback converting another
+    // rate to 48 kHz (AudioMix::samples) reads two samples past each block and starts the next block on them, so
+    // without them every block of 44.1 kHz media seeked back, and an MP3's seeks made its sound stutter.
+    constexpr std::size_t kKeptFrames = 16;
+    const std::size_t kept = std::min(n / ch, kKeptFrames) * ch;
+    d.pending.erase(d.pending.begin(), d.pending.begin() + static_cast<std::ptrdiff_t>(from + n - kept));
+    d.pendingStart = start + static_cast<std::int64_t>((n - kept) / ch);
 }
 
 // ---------------------------------------------------------------- MediaWriter

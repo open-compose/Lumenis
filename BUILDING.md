@@ -306,6 +306,27 @@ A new Timeline display that comes from bin items needs nothing more; a bin
 change that bypasses `BinDocument` must still emit `itemsChanged`.
 `tst_main_window clipColorRepaintsTimeline` fails if the repaint is lost.
 
+### An MP3 stutters when it plays
+
+An editor's 44.1 kHz MP3 with album art stuttered in a 1080p/23.976 project
+(2026-12-01) and played smoothly elsewhere. Two causes:
+
+- FFmpeg lists a file's cover art as a video stream with a 1/90000 time base,
+  so the MP3 linked as 90000 fps footage of 20 million frames. Attached
+  pictures (`AV_DISPOSITION_ATTACHED_PIC`) are now `StreamKind::Other` in
+  `describe()` and skipped by `firstStream()` (media.cpp): the file links as
+  sound alone. Clips linked before the fix keep their picture track; link the
+  file again.
+- Playback converts sound at any rate but 48 kHz as it reads, asking for two
+  samples past each block and starting the next block on them. `AudioReader`
+  had dropped everything it returned, so each block seeked back in the file;
+  an MP3's seeks are slow and not sample-exact. It now keeps the last 16
+  samples it returned.
+
+`tst_media coverArtAndOtherRates` writes a 44.1 kHz FLAC with a PNG cover,
+checks it probes as sound alone, and reads it block by block as the player
+does with no seek (`AudioReader::seeks()`; 99 in 100 blocks before).
+
 ### A Digital Audio Scrub button looks the same on and off
 
 An editor put Digital Audio Scrub under a monitor (2026-11-29): it turned

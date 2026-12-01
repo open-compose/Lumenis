@@ -223,6 +223,8 @@ public:
     // The same into `out`, which keeps its storage from one call to the next: playback reads every block this way, so
     // it allocates nothing once the buffers have grown (10.1b).
     void samples(std::int64_t start, int count, std::vector<float>& out);
+    // How many times the reader has seeked in the file (tests: playback reading block after block seeks once).
+    int seeks() const;
 
 private:
     struct Impl;
