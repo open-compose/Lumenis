@@ -1187,7 +1187,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   time). **Cutthulhu 2026.3 was published on 2026-11-19** (the users' fixes below; when a release job is never given
   a runner, re-run the failed jobs: the draft and the other uploads stay). **Cutthulhu 2026.4 was published on 2026-11-29**
   (buttons showing their command's state; its run passed first time). **Cutthulhu 2026.5 was published on 2026-12-01**
-  (the MP3 fix below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
+  (the MP3 fix below; its run passed first time). **Cutthulhu 2026.6 was published on 2026-12-02**
+  (Extract at the end and smooth waveforms below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
   a changed packaging step's shell locally on a dummy folder (each run takes an hour). Media Foundation's encoders
   refuse the GUI thread's single-threaded COM apartment, so `MediaWriter` calls them on an `EncoderThread`
   (`LUMENIS_ENCODER_THREAD=1` sends every encoder there, for tests); a new encoder call goes through `onEncoder`.
@@ -1199,8 +1200,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `tst_managed_media transcodeOfferAfterLinking`). In 2026.4: mapped buttons show their command's state
   (`ButtonMapper::setOn`, a checkable action, or both; test `tst_main_window buttonsShowTheirState`): give a new mode or
   switch one of them. In 2026.5: cover art (attached pictures) is not video, and `AudioReader` keeps its last 16
-  samples so playback at other rates does not seek each block (test `tst_media coverArtAndOtherRates`). Since
-  2026.5: Extract also closes plain trailing filler on tracks not selected (`removeMaterial`, scenario
+  samples so playback at other rates does not seek each block (test `tst_media coverArtAndOtherRates`). In
+  2026.6: Extract also closes plain trailing filler on tracks not selected (`removeMaterial`, scenario
   `54-extract-blank-at-end.json`), and zoomed-in waveforms are an antialiased outline through `Waveform::smoothAt`
   (tests `tst_waveform smoothPeaks`, `tst_waveform_ui waveforms`). Left from the release gate: the
   owner's soak and screen-reader runs, the
