@@ -1463,23 +1463,34 @@ void TimelineView::paintWaveform(QPainter& p, const QRectF& box, const model::Tr
         const auto waveform = timeline_.waveforms().get({link->audioFile(track), channel->first, channel->second});
         if (!waveform || waveform->sampleRate <= 0) continue;
         const bool mismatched = timeline_.showsMismatchedRates() && waveform->sampleRate != timeline_.projectSampleRate();
-        p.setPen(QColor::fromRgba(mismatched ? Timeline::kMismatchedWaveformColor : Timeline::kWaveformColor));
+        const QColor plotColor = QColor::fromRgba(mismatched ? Timeline::kMismatchedWaveformColor : Timeline::kWaveformColor);
         const double middle = top + bandHeight / 2;
         const double half = bandHeight / 2 - 1;
-        auto sampleAt = [&](double record) {
+        auto exactSampleAt = [&](double record) {
             const double source = static_cast<double>(s.sourceIn) + (record - static_cast<double>(at));
-            return static_cast<std::int64_t>(std::floor((first + source / clipRate) * waveform->sampleRate));
+            return (first + source / clipRate) * waveform->sampleRate;
         };
+        auto sampleAt = [&](double record) { return static_cast<std::int64_t>(std::floor(exactSampleAt(record))); };
         auto shape = [&](float v) {
             double a = std::abs(static_cast<double>(v)) * zoom;
             if (d.fullHeight) a = a > 0 ? std::max(0.0, 1.0 + 20.0 * std::log10(a) / 48.0) : 0.0;
             return std::copysign(std::min(a, 1.0), static_cast<double>(v));
         };
-        for (int x = static_cast<int>(std::floor(left)); x < static_cast<int>(std::ceil(right)); ++x) {
+        // Zoomed out, each column is a line over the exact peaks it covers. Zoomed in past one
+        // stored peak a pixel, those lines would be a staircase of flat steps (an editor's report,
+        // 2026-12-02): the plot is then one antialiased outline, its top edge left to right and its
+        // bottom edge back, through peaks blended from bucket to bucket (Waveform::smoothAt).
+        const int x0 = static_cast<int>(std::floor(left));
+        const bool smooth = exactSampleAt(exactFrameAt(x0 + 1)) - exactSampleAt(exactFrameAt(x0)) < media::Waveform::kBucket;
+        p.setPen(plotColor);
+        QPolygonF upper;
+        QPolygonF lower;
+        for (int x = x0; x < static_cast<int>(std::ceil(right)); ++x) {
             const double r0 = exactFrameAt(x);
             const double r1 = exactFrameAt(x + 1);
             const std::int64_t from = sampleAt(r0);
-            auto [lo, hi] = waveform->range(from, std::max(sampleAt(r1), from + 1));
+            auto [lo, hi] = smooth ? waveform->smoothAt((exactSampleAt(r0) + exactSampleAt(r1)) / 2)
+                                   : waveform->range(from, std::max(sampleAt(r1), from + 1));
             if (d.outputLevels) {
                 // What plays there: the clip gain and the volume automation.
                 const double db = model::volumeAt(s, static_cast<double>(s.sourceIn) + (r0 - static_cast<double>(at)));
@@ -1489,8 +1500,27 @@ void TimelineView::paintWaveform(QPainter& p, const QRectF& box, const model::Tr
             }
             const double y0 = middle - shape(hi) * half;
             const double y1 = middle - shape(lo) * half;
-            p.drawLine(QPointF(x + 0.5, y0), QPointF(x + 0.5, std::max(y1, y0 + 1)));
+            if (!smooth) {
+                p.drawLine(QPointF(x + 0.5, y0), QPointF(x + 0.5, std::max(y1, y0 + 1)));
+                continue;
+            }
+            // At least a pixel thick, so silence still shows as a line.
+            upper << QPointF(x + 0.5, y0 - 0.5);
+            lower << QPointF(x + 0.5, std::max(y1, y0 + 1) + 0.5);
         }
+        if (upper.isEmpty()) continue;
+        // The ends reach the columns' outer edges, as the lines did.
+        upper.prepend(QPointF(upper.first().x() - 0.5, upper.first().y()));
+        upper << QPointF(upper.last().x() + 0.5, upper.last().y());
+        lower.prepend(QPointF(lower.first().x() - 0.5, lower.first().y()));
+        lower << QPointF(lower.last().x() + 0.5, lower.last().y());
+        QPolygonF outline = upper;
+        for (auto it = lower.crbegin(); it != lower.crend(); ++it) outline << *it;
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(Qt::NoPen);
+        p.setBrush(plotColor);
+        p.drawPolygon(outline);
+        p.setRenderHint(QPainter::Antialiasing, false);
     }
     p.restore();
 }

@@ -79,6 +79,19 @@ std::pair<float, float> Waveform::range(std::int64_t from, std::int64_t to) cons
     return {static_cast<float>(lo) / 127.0f, static_cast<float>(hi) / 127.0f};
 }
 
+std::pair<float, float> Waveform::smoothAt(double at) const {
+    if (low.empty() || at < 0 || at >= static_cast<double>(samples)) return {0.0f, 0.0f};
+    const double u = at / kBucket - 0.5; // in buckets, 0 at the first bucket's middle
+    const auto last = static_cast<std::int64_t>(low.size()) - 1;
+    const auto i0 = std::clamp<std::int64_t>(static_cast<std::int64_t>(std::floor(u)), 0, last);
+    const std::int64_t i1 = std::min(i0 + 1, last);
+    const auto t = static_cast<float>(std::clamp(u - static_cast<double>(i0), 0.0, 1.0));
+    auto blend = [t](std::int8_t a, std::int8_t b) { return (static_cast<float>(a) * (1.0f - t) + static_cast<float>(b) * t) / 127.0f; };
+    const auto a = static_cast<std::size_t>(i0);
+    const auto b = static_cast<std::size_t>(i1);
+    return {blend(low[a], low[b]), blend(high[a], high[b])};
+}
+
 std::shared_ptr<Waveform> computeWaveform(const WaveformKey& key, QString* error) {
     AudioReader reader;
     if (!reader.open(key.path, key.stream, error)) return nullptr;

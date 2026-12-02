@@ -681,7 +681,9 @@ QString editFormatMismatch(const Sequence& sequence, const BinItem& source, cons
 
 // Lift or Extract the frames [start, start + length) on the given tracks.
 // Locked tracks are left alone. Extract also extracts from the other
-// sync-locked tracks when a sync-locked track is among them (p.479).
+// sync-locked tracks when a sync-locked track is among them (p.479), and
+// closes the range on any other unlocked track where it lies in the plain
+// filler that ends the track (ours: that is only the sequence's end).
 // Returns the record tracks changed.
 QStringList removeMaterial(Sequence& sequence, bool extract, std::int64_t start, std::int64_t length,
                            const QStringList& tracks);

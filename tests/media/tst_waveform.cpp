@@ -69,6 +69,34 @@ private slots:
         QVERIFY(!computeWaveform({dir.filePath("missing.wav"), -1, 0}));
     }
 
+    // Zoomed in past one peak a pixel, the Timeline draws peaks blended between the buckets' middles,
+    // so the outline runs smoothly instead of in steps (an editor's report, 2026-12-02).
+    void smoothPeaks() {
+        Waveform w;
+        w.sampleRate = 48000;
+        w.samples = 3 * Waveform::kBucket;
+        w.low = {0, -127, 0};
+        w.high = {0, 127, 64};
+        constexpr double b = Waveform::kBucket;
+        auto near = [](std::pair<float, float> got, float lo, float hi) {
+            return std::abs(got.first - lo) < 0.001f && std::abs(got.second - hi) < 0.001f;
+        };
+        // Each bucket's peak at its middle.
+        QVERIFY(near(w.smoothAt(0.5 * b), 0, 0));
+        QVERIFY(near(w.smoothAt(1.5 * b), -1, 1));
+        QVERIFY(near(w.smoothAt(2.5 * b), 0, 64.0f / 127));
+        // Halfway between two middles, halfway between their peaks; a quarter of the way, a quarter.
+        QVERIFY(near(w.smoothAt(1.0 * b), -0.5f, 0.5f));
+        QVERIFY(near(w.smoothAt(0.75 * b), -0.25f, 0.25f));
+        QVERIFY(near(w.smoothAt(2.0 * b), -0.5f, (1.0f + 64.0f / 127) / 2));
+        // Before the first middle and after the last, the end buckets' own peaks; outside the sound, nothing.
+        QVERIFY(near(w.smoothAt(0), 0, 0));
+        QVERIFY(near(w.smoothAt(3 * b - 1), 0, 64.0f / 127));
+        QVERIFY(near(w.smoothAt(-1), 0, 0));
+        QVERIFY(near(w.smoothAt(3 * b), 0, 0));
+        QVERIFY(near(Waveform{}.smoothAt(10), 0, 0));
+    }
+
     // Saved and read back as it was; a source changed since is refused.
     void cacheFile() {
         QTemporaryDir dir;

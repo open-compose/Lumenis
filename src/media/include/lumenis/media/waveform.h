@@ -45,6 +45,11 @@ struct Waveform {
     // The lowest and highest sample (full scale is 1) over file samples [from, to); {0, 0} outside the
     // sound. Reads the coarse peaks when the range spans many of them.
     std::pair<float, float> range(std::int64_t from, std::int64_t to) const;
+    // The lowest and highest sample around file sample `at` (fractional), for views zoomed in past
+    // one bucket a pixel: the peaks of the buckets on either side, each taken at its bucket's middle
+    // and blended in proportion, so the outline runs smoothly from bucket to bucket instead of in
+    // steps. Each bucket's peak is still reached at its middle. {0, 0} outside the sound.
+    std::pair<float, float> smoothAt(double at) const;
 };
 
 // Reads the whole channel and works out its peaks; null, with the reason, if it cannot be read.

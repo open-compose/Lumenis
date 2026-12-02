@@ -2071,6 +2071,11 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
+Since 2026.5, from an editor's report (2026-12-02): Extract closes a marked blank at the end of a sequence on
+tracks not selected, where it is plain trailing filler (BUILDING.md "Extract says there is no material in the
+blank at the end of a sequence"), and zoomed-in waveforms are drawn smoothly (BUILDING.md "A zoomed-in waveform is
+blocky").
+
 **Status (Phase 12, 2026-12-01): Cutthulhu 2026.5 was published on 2026-12-01** (tag `v2026.5`, the same 17 files),
 from an editor's report: an MP3's cover art no longer links as video, and sound at rates other than 48 kHz plays
 without seeking at every block (BUILDING.md "An MP3 stutters when it plays"). Its release run passed first time.

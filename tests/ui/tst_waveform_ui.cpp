@@ -180,6 +180,39 @@ private slots:
         QVERIFY2(whiteAfter > whiteBefore + 100, qPrintable(QStringLiteral("%1 %2").arg(whiteAfter).arg(whiteBefore)));
         window.settings().setValue(QStringLiteral("Audio Project"), QStringLiteral("showMismatchedRates"), false);
 
+        // Zoomed in past one stored peak a pixel, the plot rises from silence to 0.8 as a slanted
+        // line instead of a staircase whose risers fill whole columns (an editor's report,
+        // 2026-12-02): across a.wav's step at frame 25 at most two columns are dark over most of the rise.
+        {
+            timeline.setScale(400, 25);
+            const QImage zoomed = grab();
+            auto dark = [&](int x, int y) {
+                const QColor c = zoomed.pixelColor(x, y);
+                return c.red() < 0x20 && c.green() < 0x20 && c.blue() < 0x20;
+            };
+            int highest = zoomed.height();
+            int lowest = -1;
+            QList<int> longest; // each column's longest dark run
+            for (int x = 0; x < zoomed.width(); ++x) {
+                int run = 0;
+                longest << 0;
+                for (int y = 0; y < zoomed.height(); ++y) {
+                    if (!dark(x, y)) {
+                        run = 0;
+                        continue;
+                    }
+                    highest = std::min(highest, y);
+                    lowest = std::max(lowest, y);
+                    longest.last() = std::max(longest.last(), ++run);
+                }
+            }
+            const int rise = lowest - highest;
+            QVERIFY2(rise > 10, qPrintable(QString::number(rise)));
+            const auto solid = std::count_if(longest.cbegin(), longest.cend(), [rise](int n) { return n * 5 >= rise * 4; });
+            QVERIFY2(solid <= 2, qPrintable(QStringLiteral("%1 solid columns").arg(solid)));
+            timeline.showEntireSequence();
+        }
+
         // Show Marked Waveforms (p.1218): only between the marks.
         model::MonitorState& marks = window.composer().state(MonitorId::Record);
         marks.setPosition(60);

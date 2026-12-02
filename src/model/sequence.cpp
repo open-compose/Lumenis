@@ -1192,6 +1192,19 @@ QString editFormatMismatch(const Sequence& sequence, const BinItem& source, cons
     return {};
 }
 
+// True when the track has frames from `start` and all of them are plain filler: no effect, nest or
+// transition on it, so closing it changes nothing anyone sees or hears.
+static bool trailingFillerFrom(const Track& t, std::int64_t start) {
+    if (start >= t.length()) return false;
+    std::int64_t at = 0;
+    for (const Segment& s : t.segments) {
+        const std::int64_t end = at + s.length;
+        if (end > start && (!s.isFiller() || s.hasEffects() || s.hasNest() || s.effect || s.transition)) return false;
+        at = end;
+    }
+    return true;
+}
+
 // Tracks that had nothing in the range are not reported as changed.
 QStringList removeMaterial(Sequence& sequence, bool extract, std::int64_t start, std::int64_t length,
                            const QStringList& tracks) {
@@ -1213,6 +1226,16 @@ QStringList removeMaterial(Sequence& sequence, bool extract, std::int64_t start,
         const QList<Segment> removed =
             extract ? sequence.extract(name, start, length) : sequence.lift(name, start, length);
         if (!removed.isEmpty()) changed << name;
+    }
+    // A track's trailing filler is only where the sequence ends. Segment moves leave it on tracks
+    // the editor does not think of selecting (a track a clip was dragged up to and back from), and
+    // then the blank at the end of the sequence could not be extracted (an editor's report,
+    // 2026-12-02). Extract closes it on every unlocked track, as extracting on all tracks would.
+    if (extract) {
+        for (const Track& t : sequence.tracks()) {
+            if (t.locked || targets.contains(t.name()) || !trailingFillerFrom(t, start)) continue;
+            if (!sequence.extract(t.name(), start, length).isEmpty()) changed << t.name();
+        }
     }
     return changed;
 }

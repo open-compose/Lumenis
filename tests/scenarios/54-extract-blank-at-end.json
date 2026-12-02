@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Extract removes the blank at the end that segment moves left on a track not selected",
+    "guide": "p.479",
+    "clips": [{"name": "A"}, {"name": "B"}],
+    "sequence": {"tracks": {"V1": [["A", 0, 50], ["B", 0, 30]], "A1": [["A", 0, 50], ["B", 0, 30]]}},
+    "steps": [
+      {"select": [["V1", 50]]},
+      {"move": [20, 1]},
+      {"select": [["V2", 70]]},
+      {"move": [-20, -1]},
+      {"record_tracks": ["V1", "A1"]},
+      {"mark": "record", "in": 80, "out": 99},
+      {"command": "edit.extract"}
+    ],
+    "expect": {
+      "V1": [["A", 0, 50], ["B", 0, 30]],
+      "V2": [],
+      "A1": [["A", 0, 50], ["B", 0, 30]]},
+    "expect_duration": 80
+  },
+  {
+    "name": "Extract on the selected tracks also closes trailing filler on the others",
+    "guide": "p.479",
+    "clips": [{"name": "A"}, {"name": "B"}],
+    "sequence": {"tracks": {"V1": [["A", 0, 50], ["B", 0, 30], ["filler", 20]], "A1": [["A", 0, 50], ["B", 0, 30], ["filler", 20]]}},
+    "steps": [
+      {"record_tracks": ["V1"]},
+      {"mark": "record", "in": 80, "out": 99},
+      {"command": "edit.extract"}
+    ],
+    "expect": {
+      "V1": [["A", 0, 50], ["B", 0, 30]],
+      "A1": [["A", 0, 50], ["B", 0, 30]]},
+    "expect_duration": 80
+  },
+  {
+    "name": "Extract leaves material on tracks not selected",
+    "guide": "p.479",
+    "clips": [{"name": "A"}, {"name": "B"}],
+    "sequence": {"tracks": {"V1": [["A", 0, 50]], "A1": [["A", 0, 50], ["B", 0, 30]]}},
+    "steps": [
+      {"record_tracks": ["V1"]},
+      {"mark": "record", "in": 60, "out": 69},
+      {"command": "edit.extract", "refused": true}
+    ],
+    "expect": {
+      "V1": [["A", 0, 50]],
+      "A1": [["A", 0, 50], ["B", 0, 30]]},
+    "expect_duration": 80
+  }
+]

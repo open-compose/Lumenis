@@ -37,6 +37,12 @@ Code:
 * **Multichannel tracks.** "Waveforms for multichannel tracks in the Timeline
   display waveforms for all channels within a single track, separated by a
   horizontal divider" (p.677).
+* **Zoomed in (ours).** While each pixel covers at least one stored peak, each
+  column is a line over the exact peaks it covers. Zoomed in further, those
+  lines made a staircase of flat steps (an editor's report, 2026-12-02). The
+  plot is then one antialiased outline through peaks blended between the
+  stored peaks' middles (`Waveform::smoothAt`). Each peak is still reached at
+  its middle. The guide does not say how a zoomed-in plot looks.
 * **Waveform Options** (Fast menu, p.679):
   * **Source Levels:** "Waveforms reflect the original recording levels."
   * **Output Levels:** "Waveforms reflect changes affecting output volumes,

@@ -327,6 +327,31 @@ An editor's 44.1 kHz MP3 with album art stuttered in a 1080p/23.976 project
 checks it probes as sound alone, and reads it block by block as the player
 does with no seek (`AudioReader::seeks()`; 99 in 100 blocks before).
 
+### Extract says there is no material in the blank at the end of a sequence
+
+An editor moved clips around, leaving a blank past the end of the clips, and
+marking it and pressing X answered "There is no material between the marks"
+(2026-12-02). Segment moves leave filler behind, and a track a clip was
+dragged up to and back from keeps that filler to where the clip was. The blank
+was on that track, which looks empty, so it was not selected, and Extract works
+only on selected tracks (p.479). Extract now also closes the marked range on
+every unlocked track where it lies in plain filler that runs to the end of the
+track (`removeMaterial` in sequence.cpp). Removing that filler changes nothing
+seen or heard, only where the sequence ends. Scenario
+`54-extract-blank-at-end.json` makes the blank with two segment moves and
+extracts it with V1 and A1 selected.
+
+### A zoomed-in waveform is blocky
+
+Waveforms keep one low and high peak for every 256 samples (docs/spec/
+waveforms.md). Zoomed in past one of those a pixel, several columns drew the
+same peaks as flat steps (an editor's report, 2026-12-02). There the plot is
+now an antialiased outline through peaks blended between the buckets
+(`Waveform::smoothAt`, `TimelineView::paintWaveform`). Zoomed out, the
+columns still show the exact peaks. `tst_waveform smoothPeaks` checks the
+blend. `tst_waveform_ui waveforms` zooms in on a step from silence and counts
+the columns dark over most of its rise: 7 before, 1 now.
+
 ### A Digital Audio Scrub button looks the same on and off
 
 An editor put Digital Audio Scrub under a monitor (2026-11-29): it turned

@@ -1199,7 +1199,10 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `tst_managed_media transcodeOfferAfterLinking`). In 2026.4: mapped buttons show their command's state
   (`ButtonMapper::setOn`, a checkable action, or both; test `tst_main_window buttonsShowTheirState`): give a new mode or
   switch one of them. In 2026.5: cover art (attached pictures) is not video, and `AudioReader` keeps its last 16
-  samples so playback at other rates does not seek each block (test `tst_media coverArtAndOtherRates`). Left from the release gate: the
+  samples so playback at other rates does not seek each block (test `tst_media coverArtAndOtherRates`). Since
+  2026.5: Extract also closes plain trailing filler on tracks not selected (`removeMaterial`, scenario
+  `54-extract-blank-at-end.json`), and zoomed-in waveforms are an antialiased outline through `Waveform::smoothAt`
+  (tests `tst_waveform smoothPeaks`, `tst_waveform_ui waveforms`). Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
   `PRODUCT_VERSION` for a release. The About box names no other company (the owner's decision, 2026-11-15).
