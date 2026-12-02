@@ -1186,7 +1186,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   run failed (2026-11-16)"). **Cutthulhu 2026.2 was published on 2026-11-19** (10.1b and 11.6; its run passed first
   time). **Cutthulhu 2026.3 was published on 2026-11-19** (the users' fixes below; when a release job is never given
   a runner, re-run the failed jobs: the draft and the other uploads stay). **Cutthulhu 2026.4 was published on 2026-11-29**
-  (buttons showing their command's state; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
+  (buttons showing their command's state; its run passed first time). **Cutthulhu 2026.5 was published on 2026-12-01**
+  (the MP3 fix below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
   a changed packaging step's shell locally on a dummy folder (each run takes an hour). Media Foundation's encoders
   refuse the GUI thread's single-threaded COM apartment, so `MediaWriter` calls them on an `EncoderThread`
   (`LUMENIS_ENCODER_THREAD=1` sends every encoder there, for tests); a new encoder call goes through `onEncoder`.
@@ -1197,7 +1198,7 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   them (`MainWindow::offerTranscode`, `ConsolidateOptions::clipsTakeMedia`; tests `tst_media transcodeClipsTakeMedia`,
   `tst_managed_media transcodeOfferAfterLinking`). In 2026.4: mapped buttons show their command's state
   (`ButtonMapper::setOn`, a checkable action, or both; test `tst_main_window buttonsShowTheirState`): give a new mode or
-  switch one of them. Since 2026.4: cover art (attached pictures) is not video, and `AudioReader` keeps its last 16
+  switch one of them. In 2026.5: cover art (attached pictures) is not video, and `AudioReader` keeps its last 16
   samples so playback at other rates does not seek each block (test `tst_media coverArtAndOtherRates`). Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
