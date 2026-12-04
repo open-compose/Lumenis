@@ -97,6 +97,43 @@ The releases follow US patent rules by default (docs/spec/release-codecs.md):
   development builds; [BUILDING.md](BUILDING.md)) and an FFmpeg that has those
   codecs, such as the one your distribution or Homebrew ships.
 
+## Transcription
+
+Transcripts, Phrase Search, Script Alignment and Create Script from Clip need
+whisper.cpp (MIT licence, https://github.com/ggml-org/whisper.cpp), which is not
+in the releases: its `whisper-cli` program and a model file. Everything runs
+on your computer. Put both in the **Whisper folder**:
+
+| Platform | Whisper folder |
+|---|---|
+| macOS | `~/Library/Application Support/Open Compose/cutthulhu/Whisper` |
+| Windows | `%LOCALAPPDATA%\Open Compose\cutthulhu\Whisper` |
+| Linux | `~/.local/share/Open Compose/cutthulhu/Whisper` |
+
+1. **whisper-cli.**
+   * macOS: `brew install whisper-cpp` (Cutthulhu also looks in Homebrew's
+     `/opt/homebrew/bin`).
+   * Windows: download `whisper-bin-x64.zip` from the whisper.cpp releases
+     page and copy everything in its `Release` folder (`whisper-cli.exe` and
+     its DLLs) into the Whisper folder.
+   * Linux: build it (`cmake -B build && cmake --build build -j --config Release`)
+     and copy `build/bin/whisper-cli` and the `.so` libraries beside it into
+     the Whisper folder, or install it on the PATH.
+2. **A model.** Download `ggml-base.bin` (about 150 MB) from
+   https://huggingface.co/ggerganov/whisper.cpp/tree/main into the Whisper folder.
+   Any other `ggml-*.bin` works too: `ggml-small.bin` or `ggml-medium.bin` hear
+   more (and take longer); a `*-tdrz.bin` model also marks speaker changes.
+3. **Transcribe.** Select clips in a bin and choose Transcript > Create Script
+   from Clip, or load a clip in the Source monitor and click Transcribe in
+   Tools > Transcript Tool. The Background Queue window shows each clip's
+   progress; Create Script from Clip opens the script when its clips are done.
+   Bins included in transcription are also transcribed in the background while
+   you are not editing.
+
+If something is missing, the message says what and where. Songs transcribe
+less well than speech: the models are trained on speech, so sung words over
+music are often missed or come out as "[Music]"; a larger model helps.
+
 ## Modules
 
 Optional modules add codecs, plug-in bridges and other providers (see

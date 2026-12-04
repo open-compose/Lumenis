@@ -41,7 +41,8 @@ struct Transcript {
 using TranscriptionProgress = std::function<bool(double fraction)>;
 
 // A speech-to-text engine (Category::Transcription). transcribe() runs synchronously and calls
-// progress from time to time; when progress returns false it stops early.
+// progress from time to time; when progress returns false it stops early. When the engine fails it
+// throws std::runtime_error (or another std::exception) whose what() tells the user why.
 class TranscriptionProvider : public Provider {
 public:
     virtual Transcript transcribe(std::span<const float> samples, int sampleRate,

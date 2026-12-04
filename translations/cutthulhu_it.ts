@@ -14543,7 +14543,7 @@ Lingua MCA: %2</translation>
     </message>
     <message numerus="yes">
         <source>Script Alignment: %n clip(s) are being transcribed; run Script Alignment again when they are done.</source>
-        <translation type="unfinished">
+        <translation type="obsolete">
             <numerusform>Allineamento copione: %n clip in trascrizione; eseguire di nuovo Allineamento copione al termine.</numerusform>
             <numerusform>Allineamento copione: %n clip in trascrizione; eseguire di nuovo Allineamento copione al termine.</numerusform>
         </translation>
@@ -14557,15 +14557,15 @@ Lingua MCA: %2</translation>
     </message>
     <message>
         <source>Create Script from Clip: select clips with dialog first.</source>
-        <translation type="unfinished">Crea copione da clip: selezionare prima clip con dialoghi.</translation>
+        <translation type="obsolete">Crea copione da clip: selezionare prima clip con dialoghi.</translation>
     </message>
     <message>
         <source>Create Script from Clip: the clips are being transcribed; try again when they are done.</source>
-        <translation type="unfinished">Crea copione da clip: le clip sono in trascrizione; riprovare al termine.</translation>
+        <translation type="obsolete">Crea copione da clip: le clip sono in trascrizione; riprovare al termine.</translation>
     </message>
     <message>
         <source>Create Script from Clip: the bin cannot be changed.</source>
-        <translation type="unfinished">Crea copione da clip: il bin non può essere modificato.</translation>
+        <translation type="obsolete">Crea copione da clip: il bin non può essere modificato.</translation>
     </message>
     <message>
         <source> Script</source>
@@ -14597,7 +14597,7 @@ Lingua MCA: %2</translation>
     </message>
     <message>
         <source>Transcribing &quot;%1&quot;: %2</source>
-        <translation type="unfinished">Trascrizione di &quot;%1&quot;: %2</translation>
+        <translation type="obsolete">Trascrizione di &quot;%1&quot;: %2</translation>
     </message>
     <message>
         <source>Transcribe %1</source>
@@ -14609,11 +14609,11 @@ Lingua MCA: %2</translation>
     </message>
     <message>
         <source>Nothing to transcribe.</source>
-        <translation type="unfinished">Nulla da trascrivere.</translation>
+        <translation type="obsolete">Nulla da trascrivere.</translation>
     </message>
     <message>
         <source>No transcription engine: whisper.cpp&apos;s whisper-cli was not found.</source>
-        <translation type="unfinished">Nessun motore di trascrizione: whisper-cli di whisper.cpp non è stato trovato.</translation>
+        <translation type="obsolete">Nessun motore di trascrizione: whisper-cli di whisper.cpp non è stato trovato.</translation>
     </message>
     <message>
         <source>Set Font</source>
@@ -15086,6 +15086,72 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
     <message>
         <source>Don&apos;t ask again</source>
         <translation type="unfinished">Non chiedere più</translation>
+    </message>
+    <message>
+        <source>Script Alignment</source>
+        <translation type="unfinished">Allineamento copione</translation>
+    </message>
+    <message numerus="yes">
+        <source>Script Alignment: %n clip(s) are being transcribed (the Background Queue shows their progress); run Script Alignment again when they are done.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Create Script from Clip</source>
+        <translation type="unfinished">Crea copione da clip</translation>
+    </message>
+    <message>
+        <source>: the clips&apos; bin cannot be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>: select clips with dialog first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>: the clips&apos; media cannot be found in the project&apos;s bins.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Create Script from Clip: transcribing %n clip(s); the script opens when they are done.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>: no words were heard in the clips (their transcripts are empty).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>: the clips have no transcripts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>: the bin cannot be changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The transcription engine %1 is switched off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No transcription engine is installed (INSTALL.md, &quot;Transcription&quot;).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transcription: &quot;%1&quot; was not transcribed. %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transcribe</source>
+        <translation type="unfinished">Trascrivi</translation>
+    </message>
+    <message>
+        <source>Transcribe: the clips&apos; media cannot be found in the project&apos;s bins.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

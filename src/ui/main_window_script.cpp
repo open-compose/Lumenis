@@ -463,10 +463,10 @@ int MainWindow::scriptSyncAI() {
         }
         return placed > 0;
     });
-    if (!untranscribed.isEmpty()) {
-        transcribeNow(untranscribed);
-        reportFailure(this, tr("Script Alignment: %n clip(s) are being transcribed; run Script Alignment again when they are "
-                                         "done.", nullptr, static_cast<int>(untranscribed.size())));
+    if (!untranscribed.isEmpty() && transcribeNow(untranscribed, tr("Script Alignment")) > 0) {
+        reportFailure(this, tr("Script Alignment: %n clip(s) are being transcribed (the Background Queue shows their "
+                               "progress); run Script Alignment again when they are done.", nullptr,
+                               static_cast<int>(untranscribed.size())));
     }
     // Console only: how many marks were placed.
     ConsoleLog::instance().append(tr("Script Alignment: %n script mark(s) placed.", nullptr, placed));
@@ -479,11 +479,22 @@ int MainWindow::scriptSyncAI() {
 bool MainWindow::createScriptFromClips() {
     BinView* view = binContainer_->activeView();
     if (!view) return false;
-    BinDocument& doc = view->document();
+    return createScriptFromItems(view->document().nodeId(), view->selectedIds(), true);
+}
+
+bool MainWindow::createScriptFromItems(const QString& binId, const QStringList& itemIds, bool waitForTranscripts) {
+    const QString title = tr("Create Script from Clip");
+    BinDocument* found = binContainer_->document(binId);
+    if (!found) found = binContainer_->openBin(binId);
+    if (!found) {
+        reportFailure(this, title + tr(": the clips' bin cannot be opened."));
+        return false;
+    }
+    BinDocument& doc = *found;
     QList<model::ScriptClip> clips;
     QList<model::ShownTranscript> transcripts;
     QStringList untranscribed;
-    for (const QString& id : view->selectedIds()) {
+    for (const QString& id : itemIds) {
         const model::BinItem* item = doc.bin().item(id);
         if (!item || item->kind == model::BinItemKind::Sequence || item->kind == model::BinItemKind::Script) continue;
         const model::ShownTranscript shown = shownTranscriptOf(*item, {});
@@ -492,16 +503,35 @@ bool MainWindow::createScriptFromClips() {
         clips << model::ScriptClip{doc.nodeId(), item->id, item->name, item->fields.value(QStringLiteral("Take"))};
         transcripts << shown;
     }
-    if (!untranscribed.isEmpty()) transcribeNow(untranscribed);
+    if (clips.isEmpty()) {
+        reportFailure(this, title + tr(": select clips with dialog first."));
+        return false;
+    }
+    // "After transcribing your clip, the Script window appears" (p.570): the script waits for the transcripts.
+    if (waitForTranscripts && !untranscribed.isEmpty()) {
+        if (transcribeNow(untranscribed, title) == 0) {
+            if (transcriber()) reportFailure(this, title + tr(": the clips' media cannot be found in the project's bins."));
+            return false;
+        }
+        // Only clips that are being transcribed are waited for (a clip whose media is not in the bins never would be).
+        QSet<QString> waiting;
+        for (const QString& mob : untranscribed)
+            if (transcribing_.contains(mob)) waiting.insert(mob);
+        pendingScript_ = PendingScript{doc.nodeId(), itemIds, waiting};
+        // Console only: the Background Queue (shown by transcribeNow) has the progress; the script opens by itself.
+        ConsoleLog::instance().append(tr("Create Script from Clip: transcribing %n clip(s); the script opens when they are "
+                                         "done.", nullptr, static_cast<int>(untranscribed.size())));
+        return false;
+    }
     const model::Script script = model::scriptFromTranscripts(clips, transcripts, importLayout(*settings_));
     if (script.lines.isEmpty()) {
         reportFailure(this, untranscribed.isEmpty()
-                                          ? tr("Create Script from Clip: select clips with dialog first.")
-                                          : tr("Create Script from Clip: the clips are being transcribed; try again when they are done."));
+                                ? title + tr(": no words were heard in the clips (their transcripts are empty).")
+                                : title + tr(": the clips have no transcripts."));
         return false;
     }
     if (doc.isReadOnly()) {
-        reportFailure(this, tr("Create Script from Clip: the bin cannot be changed."));
+        reportFailure(this, title + tr(": the bin cannot be changed."));
         return false;
     }
     const model::BinItem item = model::scriptItem(clips.first().name + tr(" Script"), script);

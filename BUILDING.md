@@ -341,6 +341,30 @@ seen or heard, only where the sequence ends. Scenario
 `54-extract-blank-at-end.json` makes the blank with two segment moves and
 extracts it with V1 and A1 selected.
 
+### Create Script from Clip says the clips are being transcribed, and they never are
+
+An editor tried to transcribe a song (2026-12-04). Create Script from Clip
+said the clips were being transcribed, but nothing was on the Background
+Queue and the script never came. The releases do not ship whisper.cpp's
+`whisper-cli` or a model, so there was no engine, and nothing was queued.
+The message said otherwise. Engine failures went only to the Console, and
+background transcription tried the same clip again every few seconds.
+
+Now:
+* asking for a transcript with no engine says what is missing and where it
+  goes (`MainWindow::transcriptionUnavailable`);
+* clips asked for open the Background Queue window, which shows each clip's
+  progress;
+* Create Script from Clip opens the script when its clips are done (p.570);
+* an engine failure is told once, with whisper-cli's error line;
+* whisper-cli and any `ggml-*.bin` model are found in the user's `Whisper`
+  folder (INSTALL.md, "Transcription"). On macOS, Homebrew's folders are
+  searched too, since an application opened from the Finder lacks the
+  shell's PATH.
+
+`tst_transcripts_ui createScriptWaitsForTranscripts` and
+`tst_transcription whisperFolder` check these.
+
 ### A zoomed-in waveform is blocky
 
 Waveforms keep one low and high peak for every 256 samples (docs/spec/
@@ -1088,10 +1112,10 @@ the build folder (`build/<preset>`) and configure again.
 * **Transcripts** (8.2, docs/spec/transcripts.md) run whisper.cpp's `whisper-cli`
   (https://github.com/ggml-org/whisper.cpp, MIT; Homebrew's `whisper-cpp`, or built with
   its CMake files) with a ggml model file from the same project (`ggml-base.bin`; a
-  `*-tdrz.bin` model also marks speaker turns). Put `whisper-cli` on PATH, beside the
-  application, or name it in `LUMENIS_WHISPER`; put the model in the user's application
-  data folder as `Whisper/ggml-base.bin`, or name it in `LUMENIS_WHISPER_MODEL`. Without
-  them nothing is transcribed; the tests use a stand-in
+  `*-tdrz.bin` model also marks speaker turns). Put both in the user's application data
+  `Whisper` folder (INSTALL.md, "Transcription"), or `whisper-cli` on PATH or beside the
+  application, or name them in `LUMENIS_WHISPER` and `LUMENIS_WHISPER_MODEL`. Without
+  them nothing is transcribed, and asking for a transcript says why; the tests use a stand-in
   engine and a stand-in script. Transcripts are kept in the application data folder's
   `Transcripts` (`LUMENIS_TRANSCRIPTS`; every ctest has its own).
 * **DCP export** (7.5, docs/spec/dcp.md) runs asdcplib's `asdcp-wrap`

@@ -24,6 +24,9 @@
 #include "lumenis/model/transcript_view.h"
 #include "lumenis/core/timecode.h"
 
+#include <atomic>
+#include <memory>
+
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QEvent>
@@ -89,6 +92,20 @@ std::shared_ptr<ext::TranscriptionProvider> MainWindow::transcriber() const {
     if (transcriber_) return transcriber_;
     const auto usable = providers_.usable<ext::TranscriptionProvider>();
     return usable.empty() ? nullptr : usable.front();
+}
+
+QString MainWindow::transcriptionUnavailable() const {
+    if (transcriber()) return {};
+    for (const auto& p : providers_.all()) {
+        if (!std::dynamic_pointer_cast<ext::TranscriptionProvider>(p)) continue;
+        const ext::ProviderInfo info = p->info();
+        if (!providers_.isEnabled(info.id)) {
+            return tr("The transcription engine %1 is switched off.").arg(QString::fromStdString(info.displayName));
+        }
+        const ext::Availability a = p->probe();
+        if (!a.available && !a.reason.empty()) return QString::fromStdString(a.reason);
+    }
+    return tr("No transcription engine is installed (INSTALL.md, \"Transcription\").");
 }
 
 bool MainWindow::isBinTranscribed(const QString& binId) const {
@@ -169,10 +186,17 @@ bool MainWindow::queueTranscription(const QString& binId, const model::BinItem& 
     // The Language Hint (p.448): empty is Multilingual, the engine detects the language.
     options.language = settings_->text(QStringLiteral("Transcript"), QStringLiteral("languageHint")).toStdString();
     const QString folder = model::TranscriptStore().folder();
-    auto work = [item, provider, options, folder](const std::function<bool(double)>& progress) {
+    // Set when the user cancels the job (a progress call answered false): not a failure to tell.
+    const auto cancelled = std::make_shared<std::atomic<bool>>(false);
+    auto work = [item, provider, options, folder, cancelled](const std::function<bool(double)>& progress) {
         media::ConsolidateResult result;
         QString error;
-        const auto t = media::transcribeClip(item, *provider, options, progress, &error);
+        const auto going = [&progress, &cancelled](double fraction) {
+            const bool go = !progress || progress(fraction);
+            if (!go) cancelled->store(true);
+            return go;
+        };
+        const auto t = media::transcribeClip(item, *provider, options, going, &error);
         if (!t) {
             result.error = error;
         } else if (model::TranscriptLock held; !model::TranscriptStore(folder).save(*t, &held)) {
@@ -182,15 +206,29 @@ bool MainWindow::queueTranscription(const QString& binId, const model::BinItem& 
         }
         return result;
     };
-    auto done = [this, mob, folder, name = item.name](const media::ConsolidateResult& result) {
+    auto done = [this, mob, folder, name = item.name, cancelled](const media::ConsolidateResult& result) {
         transcribing_.remove(mob);
         model::TranscriptStore(folder).unlock(mob);
-        if (!result.error.isEmpty() && console_) {
-            console_->log()->appendPlainText(tr("Transcribing \"%1\": %2").arg(name, result.error));
+        if (!result.error.isEmpty() && !cancelled->load()) {
+            failedTranscriptions_.insert(mob);
+            reportFailure(this, tr("Transcription: \"%1\" was not transcribed. %2").arg(name, result.error));
+        } else {
+            failedTranscriptions_.remove(mob); // done, or cancelled: background transcription may take it up again
         }
         // A new transcript: the Transcript Tool shows it.
         ++transcriptGeneration_;
         refreshTranscriptTool();
+        // Create Script from Clip waiting for this clip: made when its last clip is done; dropped when one failed or
+        // was cancelled (its failure was told; asking again tries again).
+        if (pendingScript_ && pendingScript_->mobs.remove(mob)) {
+            if (!result.error.isEmpty()) {
+                pendingScript_.reset();
+            } else if (pendingScript_->mobs.isEmpty()) {
+                const PendingScript pending = *pendingScript_;
+                pendingScript_.reset();
+                createScriptFromItems(pending.binId, pending.itemIds, false);
+            }
+        }
     };
     // "Foreground transcriptions will always pause the background transcription" (p.448). Ours: clips asked for go at
     // High priority, ahead of the Low background jobs; a background clip already running finishes first.
@@ -204,22 +242,29 @@ int MainWindow::queueTranscriptions() {
     const model::TranscriptStore store;
     int queued = 0;
     for (const auto& [binId, item] : projectClips(*binContainer_, &*transcriptionBins_)) {
-        if (store.has(QString::fromStdString(model::mobIdOf(item).toString()))) continue;
+        const QString mob = QString::fromStdString(model::mobIdOf(item).toString());
+        if (store.has(mob) || failedTranscriptions_.contains(mob)) continue;
         if (queueTranscription(binId, item, false)) ++queued;
     }
     return queued;
 }
 
-int MainWindow::transcribeNow(const QStringList& mobs) {
-    if (!project_ || mobs.isEmpty() || !transcriber()) return 0;
-    // Any bin, included in transcription or not: the user asked for these clips.
+int MainWindow::transcribeNow(const QStringList& mobs, const QString& title) {
+    if (!project_ || mobs.isEmpty()) return 0;
+    if (!transcriber()) {
+        reportFailure(this, (title.isEmpty() ? tr("Transcribe") : title) + QStringLiteral(": ") + transcriptionUnavailable());
+        return 0;
+    }
+    // Any bin, included in transcription or not: the user asked for these clips, failed before or not.
     QSet<QString> wanted(mobs.cbegin(), mobs.cend());
     int queued = 0;
     for (const auto& [binId, item] : projectClips(*binContainer_, nullptr)) {
-        if (wanted.remove(QString::fromStdString(model::mobIdOf(item).toString())) && queueTranscription(binId, item, true)) {
-            ++queued;
-        }
+        const QString mob = QString::fromStdString(model::mobIdOf(item).toString());
+        if (!wanted.remove(mob)) continue;
+        if (queueTranscription(binId, item, true) || transcribing_.contains(mob)) ++queued;
     }
+    // The progress where the user can see it.
+    if (queued > 0) showTool(QStringLiteral("BackgroundQueue"));
     return queued;
 }
 
@@ -271,9 +316,9 @@ void MainWindow::setUpTranscriptTool() {
         refreshTranscriptTool();
     });
     connect(transcriptTool_, &TranscriptTool::transcribeRequested, this, [this](const QStringList& mobs) {
-        if (transcribeNow(mobs) == 0 && console_) {
-            console_->log()->appendPlainText(transcriber() ? tr("Nothing to transcribe.")
-                                                           : tr("No transcription engine: whisper.cpp's whisper-cli was not found."));
+        // Without an engine transcribeNow says why.
+        if (transcribeNow(mobs) == 0 && transcriber()) {
+            reportFailure(this, tr("Transcribe: the clips' media cannot be found in the project's bins."));
         }
     });
     // Edits from the tool (p.444-446): applied to the clip's transcript in the store, the tool shown again.

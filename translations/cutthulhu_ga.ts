@@ -14582,7 +14582,7 @@ Teanga MCA: %2</translation>
     </message>
     <message numerus="yes">
         <source>Script Alignment: %n clip(s) are being transcribed; run Script Alignment again when they are done.</source>
-        <translation type="unfinished">
+        <translation type="obsolete">
             <numerusform>Ailíniú Scripte: tá %n ghearrthóg á tras-scríobh; rith Ailíniú Scripte arís nuair a bheidh siad déanta.</numerusform>
             <numerusform>Ailíniú Scripte: tá %n ghearrthóg á dtras-scríobh; rith Ailíniú Scripte arís nuair a bheidh siad déanta.</numerusform>
             <numerusform>Ailíniú Scripte: tá %n gearrthóg á dtras-scríobh; rith Ailíniú Scripte arís nuair a bheidh siad déanta.</numerusform>
@@ -14598,15 +14598,15 @@ Teanga MCA: %2</translation>
     </message>
     <message>
         <source>Create Script from Clip: select clips with dialog first.</source>
-        <translation type="unfinished">Cruthaigh Script ó Ghearrthóg: roghnaigh gearrthóga le comhrá ar dtús.</translation>
+        <translation type="obsolete">Cruthaigh Script ó Ghearrthóg: roghnaigh gearrthóga le comhrá ar dtús.</translation>
     </message>
     <message>
         <source>Create Script from Clip: the clips are being transcribed; try again when they are done.</source>
-        <translation type="unfinished">Cruthaigh Script ó Ghearrthóg: tá na gearrthóga á dtras-scríobh; bain triail eile as nuair a bheidh siad déanta.</translation>
+        <translation type="obsolete">Cruthaigh Script ó Ghearrthóg: tá na gearrthóga á dtras-scríobh; bain triail eile as nuair a bheidh siad déanta.</translation>
     </message>
     <message>
         <source>Create Script from Clip: the bin cannot be changed.</source>
-        <translation type="unfinished">Cruthaigh Script ó Ghearrthóg: ní féidir an araid a athrú.</translation>
+        <translation type="obsolete">Cruthaigh Script ó Ghearrthóg: ní féidir an araid a athrú.</translation>
     </message>
     <message>
         <source> Script</source>
@@ -14638,7 +14638,7 @@ Teanga MCA: %2</translation>
     </message>
     <message>
         <source>Transcribing &quot;%1&quot;: %2</source>
-        <translation type="unfinished">&quot;%1&quot; á thras-scríobh: %2</translation>
+        <translation type="obsolete">&quot;%1&quot; á thras-scríobh: %2</translation>
     </message>
     <message>
         <source>Transcribe %1</source>
@@ -14650,11 +14650,11 @@ Teanga MCA: %2</translation>
     </message>
     <message>
         <source>Nothing to transcribe.</source>
-        <translation type="unfinished">Níl aon rud le tras-scríobh.</translation>
+        <translation type="obsolete">Níl aon rud le tras-scríobh.</translation>
     </message>
     <message>
         <source>No transcription engine: whisper.cpp&apos;s whisper-cli was not found.</source>
-        <translation type="unfinished">Gan inneall tras-scríofa: níor aimsíodh whisper-cli ó whisper.cpp.</translation>
+        <translation type="obsolete">Gan inneall tras-scríofa: níor aimsíodh whisper-cli ó whisper.cpp.</translation>
     </message>
     <message>
         <source>Set Font</source>
@@ -15135,6 +15135,74 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Don&apos;t ask again</source>
         <translation type="unfinished">Ná fiafraigh arís</translation>
+    </message>
+    <message>
+        <source>Script Alignment</source>
+        <translation type="unfinished">Ailíniú Scripte</translation>
+    </message>
+    <message numerus="yes">
+        <source>Script Alignment: %n clip(s) are being transcribed (the Background Queue shows their progress); run Script Alignment again when they are done.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Create Script from Clip</source>
+        <translation type="unfinished">Cruthaigh Script ó Ghearrthóg</translation>
+    </message>
+    <message>
+        <source>: the clips&apos; bin cannot be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>: select clips with dialog first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>: the clips&apos; media cannot be found in the project&apos;s bins.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Create Script from Clip: transcribing %n clip(s); the script opens when they are done.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>: no words were heard in the clips (their transcripts are empty).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>: the clips have no transcripts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>: the bin cannot be changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The transcription engine %1 is switched off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No transcription engine is installed (INSTALL.md, &quot;Transcription&quot;).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transcription: &quot;%1&quot; was not transcribed. %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transcribe</source>
+        <translation type="unfinished">Tras-scríobh</translation>
+    </message>
+    <message>
+        <source>Transcribe: the clips&apos; media cannot be found in the project&apos;s bins.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

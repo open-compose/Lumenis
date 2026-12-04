@@ -6,7 +6,10 @@
 
 #include <QFile>
 #include <QTemporaryDir>
+#include <QStandardPaths>
 #include <QTest>
+
+#include <stdexcept>
 
 #include <cmath>
 
@@ -121,9 +124,58 @@ private slots:
         QCOMPARE(t.language, std::string("en"));
         QCOMPARE(t.words.size(), std::size_t(3));
         QVERIFY(t.words[1].speakerTurnAfter);
+        // A whisper-cli that fails: its last line is the reason, thrown for transcribeClip to tell the user.
+        QVERIFY(script.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        script.write("#!/bin/sh\necho 'whisper_init: loading model' >&2\necho 'error: failed to initialize whisper context' >&2\necho 'usage: whisper-cli [options]' >&2\nexit 3\n");
+        script.close();
+        try {
+            provider.transcribe(samples, 16000, {}, {});
+            QFAIL("no exception");
+        } catch (const std::runtime_error& e) {
+            QCOMPARE(QString::fromUtf8(e.what()), QStringLiteral("whisper-cli failed (exit code 3): error: failed to initialize whisper context"));
+        }
+        // Not found: the reasons say what to do.
+        qputenv("LUMENIS_WHISPER", dir.filePath(QStringLiteral("missing")).toLocal8Bit());
+        QVERIFY(QString::fromStdString(media::WhisperProvider().probe().reason).startsWith(QStringLiteral("LUMENIS_WHISPER names ")));
+        qputenv("LUMENIS_WHISPER", tool.toLocal8Bit());
+        qputenv("LUMENIS_WHISPER_MODEL", dir.filePath(QStringLiteral("missing.bin")).toLocal8Bit());
+        QVERIFY(QString::fromStdString(media::WhisperProvider().probe().reason).startsWith(QStringLiteral("LUMENIS_WHISPER_MODEL names ")));
         qunsetenv("LUMENIS_WHISPER");
-        QVERIFY(!media::WhisperProvider().probe().available);
         qunsetenv("LUMENIS_WHISPER_MODEL");
+        if (media::whisperExecutable().isEmpty()) {
+            const QString reason = QString::fromStdString(media::WhisperProvider().probe().reason);
+            QVERIFY2(reason.contains(QDir::toNativeSeparators(media::whisperFolder())), qPrintable(reason));
+        }
+#endif
+    }
+
+    // whisper-cli and any ggml-*.bin model in the user's "Whisper" folder are found without environment variables.
+    void whisperFolder() {
+#ifdef Q_OS_WIN
+        QSKIP("The stand-in whisper-cli is a shell script.");
+#else
+        QStandardPaths::setTestModeEnabled(true);
+        QDir folder(media::whisperFolder());
+        QVERIFY(folder.removeRecursively() || !folder.exists());
+        QVERIFY(QDir().mkpath(folder.path()));
+        QFile tool(folder.filePath(QStringLiteral("whisper-cli")));
+        QVERIFY(tool.open(QIODevice::WriteOnly));
+        tool.write("#!/bin/sh\nexit 0\n");
+        tool.close();
+        QVERIFY(tool.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        QCOMPARE(media::whisperExecutable(), tool.fileName());
+        QVERIFY(media::whisperModel().isEmpty());
+        QFile small(folder.filePath(QStringLiteral("ggml-small.bin")));
+        QVERIFY(small.open(QIODevice::WriteOnly));
+        small.close();
+        QCOMPARE(media::whisperModel(), small.fileName());
+        QFile base(folder.filePath(QStringLiteral("ggml-base.bin")));
+        QVERIFY(base.open(QIODevice::WriteOnly));
+        base.close();
+        QCOMPARE(media::whisperModel(), base.fileName()); // ggml-base.bin first
+        QVERIFY(media::WhisperProvider().probe().available);
+        folder.removeRecursively();
+        QStandardPaths::setTestModeEnabled(false);
 #endif
     }
 };

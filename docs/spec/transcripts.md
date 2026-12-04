@@ -24,7 +24,10 @@ in the Find window, 8.2d transcripts out, 8.2e AutoCut. This page covers what is
   engine is an `ext::TranscriptionProvider`; built in is whisper.cpp's `whisper-cli` (MIT) with a ggml model
   (`media::WhisperProvider`, BUILDING.md "Transcripts"). It is run once per clip on a 16 kHz mono WAV file of the
   clip's first audio track, asked for one word per segment (`-ml 1 -sow`) as JSON (`-oj`), and reports its progress
-  (`-pp`).
+  (`-pp`). Ours: whisper-cli and any `ggml-*.bin` model (`ggml-base.bin` first) are found in the user's application
+  data `Whisper` folder (INSTALL.md, "Transcription"); a failing run's last "error" line is the reason told.
+* No engine (ours): asking for a transcript (Transcribe, Create Script from Clip, Script Alignment) says why in a
+  message, naming what is missing and where it goes (`MainWindow::transcriptionUnavailable`, the provider's reason).
 * Speaker IDs: with a tinydiarize model (`-tdrz`, "tdrz" in the model's file name) whisper.cpp marks speaker turns.
   Ours (`model::transcriptLines`): a turn goes back to the speaker before, or to a new Speaker ID after the first,
   which suits a conversation of two; the user corrects the rest (8.2b). Without turns every line is Speaker 1.
@@ -46,7 +49,9 @@ in the Find window, 8.2d transcripts out, 8.2e AutoCut. This page covers what is
 
 * "By default, Media Composer will create a transcription for all media in a project" (p.446): every master clip with
   sound in an included bin without a transcript is transcribed, one Background Queue job per clip at Low priority
-  (`MainWindow::queueTranscriptions`). Failures go to the Console.
+  (`MainWindow::queueTranscriptions`). A failure is told in a message once: that clip is not tried again in the
+  background this session, but Transcribe tries again. Clips asked for show the Background Queue window, with each
+  clip's progress.
 * "Pause background transcription while editing" (p.447, on by default): ours checks every two seconds and queues new
   clips only once there has been no key press, click or wheel turn for ten seconds ("After ten seconds of inactivity,
   the transcription process will continue again", p.448). A clip being transcribed finishes.

@@ -759,6 +759,9 @@ public:
     // ext::TranscriptionProvider in the registry (whisper.cpp's when installed); none means no transcription.
     void setTranscriber(std::shared_ptr<ext::TranscriptionProvider> provider);
     std::shared_ptr<ext::TranscriptionProvider> transcriber() const;
+    // Why nothing can be transcribed, for the user (whisper-cli or its model not found, with where to put them), or empty
+    // when transcriber() has an engine.
+    QString transcriptionUnavailable() const;
     // "By default, Media Composer will create a transcription for all media in a project" (p.446): queues a Background
     // Queue job for each master clip with sound in the bins included in transcription that has no transcript yet and is
     // not being transcribed. Returns how many were queued (0 without a project or an engine).
@@ -768,8 +771,9 @@ public:
     void setBinsTranscribed(bool included);
     bool isBinTranscribed(const QString& binId) const;
     // "Transcribe" and Transcribe Remaining Clips (p.443): the project's master clips with these MobIDs, transcribed at
-    // once (High priority on the Background Queue, ahead of background transcription). Returns how many were queued.
-    int transcribeNow(const QStringList& mobs);
+    // once (High priority on the Background Queue, ahead of background transcription). Returns how many are being
+    // transcribed now, those queued before included; without an engine none, and `title`'s message says why.
+    int transcribeNow(const QStringList& mobs, const QString& title = {});
     // A change to a clip's transcript in the store (the Transcript Tool's edits, p.444-446); false when it changes
     // nothing or cannot be saved.
     // The edit holds the entry's lock (p.452); when another station holds it, the user is asked whether to take it over.
@@ -845,9 +849,14 @@ public:
     // dialog, then marks on the Script window's chosen takes from their clips' transcripts; clips without one are queued
     // for transcription. Returns the marks placed, -1 when nothing could run. createScriptFromClips: the bin's Transcript >
     // Create Script from Clip on the active bin's selected clips, a script item in that bin, opened; false without
-    // transcripts (those clips are queued). setScriptSyncHook: tests answer the dialog (true: OK).
+    // transcripts: those clips are transcribed, the Background Queue shows their progress, and the script is made and
+    // opened when the last is done ("After transcribing your clip, the Script window appears", p.570).
+    // setScriptSyncHook: tests answer the dialog (true: OK).
     int scriptSyncAI();
     bool createScriptFromClips();
+    // Create Script from Clip on these items of the bin; `waitForTranscripts`: clips without a transcript are transcribed
+    // and the script follows, else they are left out.
+    bool createScriptFromItems(const QString& binId, const QStringList& itemIds, bool waitForTranscripts);
     // Shared scripts (8.3e, p.589-590). closeScript: closes the Script window, saving a changed script, or for one someone
     // else holds asking Save Script As / Don't Save / Cancel; false when cancelled. scriptLockClicked: the script lock
     // icon. setCloseScriptHook: tests answer that question (0 Save Script As, 1 Don't Save, 2 Cancel).
@@ -1486,6 +1495,16 @@ private:
     std::optional<model::TranscriptionBins> transcriptionBins_;
     std::shared_ptr<ext::TranscriptionProvider> transcriber_;
     QSet<QString> transcribing_;
+    // Clips whose transcription failed this session: background transcription does not try them again (the user can,
+    // with Transcribe), so a failure is told once.
+    QSet<QString> failedTranscriptions_;
+    // Create Script from Clip waiting for its clips' transcripts (their MobIDs in `mobs`).
+    struct PendingScript {
+        QString binId;
+        QStringList itemIds;
+        QSet<QString> mobs;
+    };
+    std::optional<PendingScript> pendingScript_;
     QTimer* transcriptionTimer_ = nullptr;
     QObject* activityWatcher_ = nullptr;
     // Sets up (project open) or clears (closed) transcription: the Sidebar's status, the timer.

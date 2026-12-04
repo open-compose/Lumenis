@@ -4,6 +4,7 @@
 #include "lumenis/ext/provider.h"
 #include "lumenis/ext/transcription.h"
 #include "lumenis/media/media.h"
+#include "lumenis/media/transcription.h"
 #include "lumenis/model/transcript.h"
 #include "lumenis/ui/background_queue.h"
 #include "lumenis/ui/bin_container.h"
@@ -23,6 +24,9 @@
 #include "lumenis/ui/main_window.h"
 #include "lumenis/ui/settings.h"
 #include "lumenis/ui/theme.h"
+#include "lumenis/ui/script_window.h"
+#include "lumenis/ui/panels.h"
+#include "lumenis/ui/tool_windows.h"
 
 #include <QAction>
 #include <QMenu>
@@ -40,6 +44,7 @@
 #include <atomic>
 #include <memory>
 #include <cmath>
+#include <stdexcept>
 
 using namespace lumenis;
 using namespace lumenis::ui;
@@ -74,6 +79,19 @@ public:
     }
     std::atomic<int> calls{0};
     std::string language;
+};
+
+// Fails as whisper-cli does when its model cannot be loaded.
+class FailingProvider : public ext::TranscriptionProvider {
+public:
+    ext::ProviderInfo info() const override {
+        return {"test.failing", "Failing", ext::Category::Transcription, ext::LicenseTier::OpenSource, "", ""};
+    }
+    ext::Transcript transcribe(std::span<const float>, int, const ext::TranscriptionOptions&, const ext::TranscriptionProgress&) override {
+        ++calls;
+        throw std::runtime_error("whisper-cli failed (exit code 3): error: failed to initialize whisper context");
+    }
+    std::atomic<int> calls{0};
 };
 
 QString statusOf(BinContainer& bins, const QString& id) {
@@ -638,6 +656,77 @@ private slots:
         QVERIFY(!store.has(t.mob));
         QVERIFY(manage->entries().isEmpty());
         manage->accept();
+        qunsetenv("LUMENIS_TRANSCRIPTS");
+    }
+
+    // The user's report (2026-12-04): Create Script from Clip said the clips were being transcribed, with no engine
+    // installed and nothing on the Background Queue. Now it says why nothing can be transcribed; with an engine the
+    // Background Queue shows the progress and the script opens by itself when the clips are done (p.570); an engine's
+    // failure is told once and the clip is not tried again in the background.
+    void createScriptWaitsForTranscripts() {
+        QTemporaryDir dir;
+        qputenv("LUMENIS_TRANSCRIPTS", dir.filePath(QStringLiteral("Transcripts")).toLocal8Bit());
+        qputenv("LUMENIS_WHISPER", dir.filePath(QStringLiteral("no-whisper-cli")).toLocal8Bit());
+        const QString wav = dir.filePath(QStringLiteral("song.wav"));
+        QVERIFY(writeTone(wav, 2.0));
+        ext::ProviderRegistry providers;
+        providers.add(std::make_shared<media::WhisperProvider>());
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.resize(1200, 760);
+        window.show();
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Film"));
+        project.settings.name = QStringLiteral("Film");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        BinContainer& bins = window.binContainer();
+        const QString binId = bins.newBin();
+        BinDocument* bin = bins.openBin(binId);
+        QCOMPARE(window.linkFiles(binId, {wav}).size(), qsizetype(1));
+        const model::BinItem clip = bin->bin().items.first();
+        QStringList said;
+        setFailureObserver([&](const QString& title, const QString& text) { said << title + QStringLiteral(": ") + text; });
+
+        // No engine: why, and nothing waits.
+        QVERIFY(!window.transcriber());
+        QVERIFY(!window.createScriptFromItems(binId, {clip.id}, true));
+        QCOMPARE(said.size(), qsizetype(1));
+        QVERIFY2(said.first().startsWith(QStringLiteral("Create Script from Clip: LUMENIS_WHISPER names ")), qPrintable(said.first()));
+        QVERIFY(!window.backgroundQueue().isBusy());
+        said.clear();
+
+        // An engine that fails: told once, with whisper-cli's reason; background transcription leaves the clip alone.
+        auto failing = std::make_shared<FailingProvider>();
+        window.setTranscriber(failing);
+        QVERIFY(!window.createScriptFromItems(binId, {clip.id}, true));
+        window.backgroundQueue().waitForIdle();
+        QCoreApplication::processEvents();
+        QCOMPARE(failing->calls.load(), 1);
+        QCOMPARE(said.size(), qsizetype(1));
+        QVERIFY2(said.first().contains(QStringLiteral("failed to initialize whisper context")), qPrintable(said.first()));
+        QCOMPARE(window.queueTranscriptions(), 0);
+        QVERIFY(!window.scriptWindow().isOpen());
+        said.clear();
+
+        // An engine that works: the Background Queue is shown, and the script opens when the clip is transcribed.
+        auto provider = std::make_shared<FakeProvider>();
+        window.setTranscriber(provider);
+        QVERIFY(!window.createScriptFromItems(binId, {clip.id}, true));
+        QVERIFY(window.panels().panel(QStringLiteral("BackgroundQueue")));
+        QVERIFY(window.panels().panel(QStringLiteral("BackgroundQueue"))->isVisible());
+        window.backgroundQueue().waitForIdle();
+        QCoreApplication::processEvents();
+        QVERIFY2(said.isEmpty(), qPrintable(said.join(QLatin1Char('\n'))));
+        QCOMPARE(provider->calls.load(), 1);
+        QVERIFY(window.scriptWindow().isOpen());
+        QCOMPARE(window.scriptWindow().name(), clip.name + QStringLiteral(" Script"));
+        QCOMPARE(window.scriptWindow().script().lines, QStringList{QStringLiteral("Speaker 1: Hello world.")});
+        setFailureObserver({});
+        qunsetenv("LUMENIS_WHISPER");
         qunsetenv("LUMENIS_TRANSCRIPTS");
     }
 
