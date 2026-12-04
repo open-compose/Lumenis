@@ -727,7 +727,7 @@
             {"key": "tempDirectory", "type": "text", "label": "Temporary File Directory:", "default": "", "page": 1192},
             {"key": "defaultStartTc", "type": "timecode", "label": "Default Starting TC:", "default": "01:00:00:00", "page": 1192},
             {"key": "defaultStartEc", "type": "text", "label": "Default Starting EC:", "default": "", "page": 1192},
-            {"key": "effectApertures", "type": "choice", "style": "radio", "label": "Effect Apertures", "default": "itu601", "page": 1192, "later": true,
+            {"key": "effectApertures", "type": "choice", "style": "radio", "label": "Effect Apertures", "default": "itu601", "page": 1192,
              "choices": [{"value": "dv25", "label": "DV25"}, {"value": "itu601", "label": "ITU 601"}]},
             {"key": "ntscHasSetup", "type": "bool", "label": "NTSC Has Setup", "default": true, "page": 1192},
             {"key": "windowsFileNames", "type": "bool", "label": "Use Windows compatible file names", "default": true, "page": 1192, "always": true},
@@ -1182,8 +1182,8 @@
             {"key": "enhancedPrecision", "type": "bool", "label": "Use Enhanced Precision in Viewer Calculations", "default": false, "page": 1224, "later": true},
             {"key": "bypassFrameFlex", "type": "bool", "label": "Bypass Framing & LUT FX in performance-critical modes", "default": true, "page": 1224, "later": true},
             {"key": "dualCopyEngine", "type": "bool", "label": "Dual Copy Engine", "default": false, "page": 1225, "later": true},
-            {"key": "realTimeStreams", "type": "int", "label": "Maximum Real Time Streams", "min": 1, "max": 64, "default": 16, "page": 1225, "later": true},
-            {"key": "ignoreStreamCounts", "type": "bool", "label": "Ignore Real Time Stream Counts", "default": false, "page": 1225, "later": true}
+            {"key": "realTimeStreams", "type": "int", "label": "Maximum Real Time Streams", "min": 1, "max": 64, "default": 16, "page": 1225},
+            {"key": "ignoreStreamCounts", "type": "bool", "label": "Ignore Real Time Stream Counts", "default": false, "page": 1225}
           ]
         }
       ]

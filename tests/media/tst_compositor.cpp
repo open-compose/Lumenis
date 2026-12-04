@@ -10,6 +10,7 @@
 #include "lumenis/model/sequence.h"
 
 #include <QJsonArray>
+#include <QPainter>
 #include <QTest>
 
 namespace lumenis::media::detail {
@@ -902,6 +903,58 @@ private slots:
         bool missing = false;
         QVERIFY(composeImage(composition(seq, {QStringLiteral("V1")}), 3, &missing).isNull());
         QVERIFY(missing);
+    }
+
+    // Effect Apertures (FX Guide p.41-43): with DV25 an effect is made from DV's 480 lines, without the four black lines
+    // above the picture and two below that DV has in a 486-line NTSC frame; ITU 601 uses them all, and so does a cut.
+    void effectApertures() {
+        Sequence seq = Sequence::withDefaultTracks();
+        Segment s = clip(QStringLiteral("red"), 10);
+        s.effect = Effect{QStringLiteral("Image"), QStringLiteral("Flip"), {}};
+        seq.splice(QStringLiteral("V1"), 0, {s, clip(QStringLiteral("red"), 10)});
+        Composition c = composition(seq, {QStringLiteral("V1")});
+        c.size = QSize(720, 486);
+        c.raster = QSize(720, 486);
+        // DV in the frame: black lines 0-3 and 484-485, red between.
+        c.source = [](const Segment&, std::int64_t, QSize size) -> std::optional<QImage> {
+            QImage image(size, QImage::Format_RGB32);
+            image.fill(Qt::black);
+            QPainter p(&image);
+            p.fillRect(QRect(0, 4, size.width(), 480), Qt::red);
+            return image;
+        };
+        auto top = [&](std::int64_t frame) { return composeImage(c, frame).pixelColor(360, 0); };
+        // ITU 601: Flip puts the bottom black lines at the top.
+        QVERIFY(near(top(2), Qt::black));
+        c.dv25Aperture = true;
+        QVERIFY2(near(top(2), Qt::red, 40), qPrintable(top(2).name())); // the effect's picture is the 480 lines, stretched over the frame
+        QVERIFY(near(top(12), Qt::black)); // a cut keeps its lines
+        // Only NTSC: a PAL raster is left alone.
+        c.raster = QSize(720, 576);
+        QVERIFY(near(top(2), Qt::black));
+    }
+
+    // Maximum Real Time Streams (Editing Guide p.1224; ours: a track with media one stream, a transition two): tracks
+    // past the limit, counting up, are left out of the frame and the Composition says so.
+    void realTimeStreams() {
+        Sequence seq = Sequence::withDefaultTracks();
+        seq.addTrack(TrackKind::Video);
+        seq.addTrack(TrackKind::Video);
+        seq.splice(QStringLiteral("V1"), 0, {clip(QStringLiteral("red"), 10)});
+        seq.splice(QStringLiteral("V2"), 0, {clip(QStringLiteral("blue"), 10)});
+        seq.splice(QStringLiteral("V3"), 0, {clip(QStringLiteral("white"), 10)});
+        Composition c = composition(seq, {QStringLiteral("V1"), QStringLiteral("V2"), QStringLiteral("V3")});
+        QVERIFY(near(centre(composeImage(c, 3)), Qt::white));
+        int leftOut = 0;
+        c.streamsLeftOut = [&] { ++leftOut; };
+        c.streamLimit = 2;
+        QVERIFY(near(centre(composeImage(c, 3)), Qt::blue));
+        QCOMPARE(leftOut, 1);
+        c.streamLimit = 3;
+        QVERIFY(near(centre(composeImage(c, 3)), Qt::white));
+        QCOMPARE(leftOut, 1);
+        c.streamLimit = 1;
+        QVERIFY(near(centre(composeImage(c, 3)), Qt::red));
     }
 
     void imageInterpolation() {

@@ -15173,6 +15173,10 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>Clipboard Contents</source>
         <translation type="unfinished">Contenu du presse-papiers</translation>
     </message>
+    <message>
+        <source>Playback: some frames had more than %1 real-time streams; the tracks above them were left out while playing (Video Display setting).</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>

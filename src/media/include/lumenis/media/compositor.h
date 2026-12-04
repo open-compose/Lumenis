@@ -310,6 +310,19 @@ struct Composition {
     // Whether Safe Color Limiter effects limit. Off for the limiter's analysis display, which shows the picture the
     // limiter is given (FX Guide p.729; 6.10e4c2).
     bool limitSafeColors = true;
+    // The General setting's Effect Apertures (FX Guide p.41-43; Editing Guide p.1224): DV25 takes the pictures used to
+    // create an effect, or a transition, from DV's 480 lines, leaving out the "two black lines above the image and one
+    // black line below" of each field (four and two of the frame); ITU 601 (false, the default) uses all 486. "The
+    // Effect Aperture feature applies only to NTSC projects": only with a 720 x 486 raster.
+    bool dv25Aperture = false;
+    // The Video Display setting's Maximum Real Time Streams (Editing Guide p.1224; FX Guide p.138-139: "you can improve
+    // system performance by decreasing the number of real-time streams that Media Composer uses during playback"), for
+    // frames composed while playing; 0: no limit (stopped, renders, exports, and Ignore Real Time Stream Counts). Ours,
+    // as the guides do not count them: a video track with media at the frame is one stream, a transition two, a render
+    // below them one; the tracks past the limit, counting up from the bottom, are left out, and streamsLeftOut is
+    // called.
+    int streamLimit = 0;
+    std::function<void()> streamsLeftOut;
     // The project's raster. A classic title whose media was made at another shows "Wrong Format" (FX Guide p.376);
     // empty: not checked.
     QSize raster;

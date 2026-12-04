@@ -54,6 +54,28 @@ picture resolver in `MainWindow::createPanels`. Test: `tst_compositor`.
   bottom image is visible" (p.458). Ours: 50 until a level is set; keyframed levels come in 6.2.
 * Other segment effects leave the picture as it is until their step.
 
+## Effect Apertures
+
+* "In Media Composer, the Effect Aperture setting lets you control the number of horizontal lines of an image that are
+  used to create an effect ... The Effect Aperture feature applies only to NTSC projects ... For DV media, Media Composer
+  uses 240 lines for the image and adds two black lines above the image and one black line below the image" (FX Guide
+  p.41-43; the General setting, Editing Guide p.1224). ITU 601 (720 x 486), the default, uses all the lines; DV25 (720 x
+  480) takes the pictures of segments with an effect, and both sides of a transition, from the frame's 5th to 484th
+  lines, stretched over the frame (`Composition::dv25Aperture`, `effectAperture` in compositor.cpp). Only with a 720 x
+  486 raster; a cut keeps its lines (ours). Test: `tst_compositor effectApertures`.
+
+## Real-time streams
+
+* The Video Display setting's Maximum Real Time Streams, "the number of video streams Media Composer uses during
+  playback", and Ignore Real Time Stream Counts, "if you do not want to be limited to the stream limit when playing back"
+  (Editing Guide p.1224); "you can improve system performance by decreasing the number of real-time streams that Media
+  Composer uses during playback" (FX Guide p.138-139, where it is the Stream Limit).
+* Ours, as neither guide says how streams are counted or what playback does past the limit: a video track with media at
+  the frame is one stream, a transition two, a render below them one (`Composition::streamLimit`). While the monitors
+  play, the tracks past the limit, counting up from V1, are left out of the frame, and the Console says so when play
+  stops. Parked frames, renders and exports show every track; Ignore Real Time Stream Counts lifts the limit. Test:
+  `tst_compositor realTimeStreams`.
+
 ## Not built yet
 
 * Keyframed parameters, the Fade Effect button (p.46) and Reverse Animation (6.2).

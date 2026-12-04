@@ -1454,6 +1454,7 @@ private:
     int scrubToken_ = 0;
     bool scrubbing_ = false;
     bool playingTone_ = false;
+    bool streamsLeftOut_ = false; // play left tracks out for Maximum Real Time Streams (Composition::streamLimit)
     // Pop-up monitors (main_window_popup.cpp): the open ones, the one used last, Gang's bookkeeping (the Record
     // monitor's item and position last seen; whether a gang move is being passed on). Plain pointers, taken out by each
     // monitor's QObject::destroyed: a QPointer compared there would cast the half-destroyed object (UBSan).

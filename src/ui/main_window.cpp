@@ -797,6 +797,12 @@ void MainWindow::createPanels() {
             }
             fillComposition(c, *loaded);
             c.effects = renderOnTheFly_ || composer_->isPlaying();
+            // The Video Display setting's Maximum Real Time Streams while playing (p.1224), unless Ignore Real Time Stream
+            // Counts.
+            if (composer_->isPlaying() && !settings_->flag(QStringLiteral("Video Display"), QStringLiteral("ignoreStreamCounts"))) {
+                c.streamLimit = std::max(1, settings_->number(QStringLiteral("Video Display"), QStringLiteral("realTimeStreams")));
+                c.streamsLeftOut = [this] { streamsLeftOut_ = true; };
+            }
             // Dual Split's uncorrected part in Color Correction mode (FX Guide p.592).
             c.corrections = !composer_->uncorrectedPictures();
             // The Color Correction tool's shape panel: Show Alpha, Show Result and the layer worked on (FX Guide p.698).
@@ -892,6 +898,14 @@ void MainWindow::createPanels() {
     });
     connect(composer_, &Composer::playStopped, this, [this] {
         audio_->stop();
+        if (streamsLeftOut_) {
+            streamsLeftOut_ = false;
+            // Console only: what playback left out, as the setting asked; parked frames show every track.
+            ConsoleLog::instance().append(
+                tr("Playback: some frames had more than %1 real-time streams; the tracks above them were left out while "
+                   "playing (Video Display setting).")
+                    .arg(settings_->number(QStringLiteral("Video Display"), QStringLiteral("realTimeStreams"))));
+        }
         // Frames the picture could not keep up with (the real-time gate).
         const auto& stats = composer_->playStats();
         if (stats.dropped > 0) {
@@ -7366,6 +7380,8 @@ void MainWindow::fillComposition(media::Composition& c, const model::LoadedClip&
     c.burnIn.markIn = loaded.in;
     c.burnIn.markOut = loaded.out;
     c.burnIn.clip = [this](const model::Segment& segment) { return composer_->resolve(segment.binId, segment.clipId); };
+    // The General setting's Effect Apertures (FX Guide p.41-43, p.1224): DV25 in an NTSC project.
+    c.dv25Aperture = settings_->text(QStringLiteral("General"), QStringLiteral("effectApertures")) == QLatin1String("dv25");
     // Timewarps' Source and Output formats (6.5d3a): the project's scan and the media's field order.
     c.interlaced = project_ && project_->settings.format.scan == ScanMode::Interlaced;
     // Classic titles made at another raster show Wrong Format (FX Guide p.376).

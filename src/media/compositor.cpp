@@ -413,11 +413,28 @@ Picture uncorrectedSegmentPicture(const Composition& c, const model::Segment* se
     return Picture::fromImage(*image, c.size.width(), c.size.height(), c.interpolation);
 }
 
+// Effect Apertures' DV25 (Composition::dv25Aperture): the picture's 480 DV lines (the frame's 5th to 484th) stretched over
+// the frame, for an effect or a transition. The same picture otherwise.
+Picture effectAperture(const Composition& c, Picture p) {
+    if (!c.dv25Aperture || c.raster != QSize(720, 486) || p.height() <= 0) return p;
+    const int h = p.height();
+    const int top = static_cast<int>(std::lround(4.0 * h / 486.0));
+    const int lines = std::max(1, static_cast<int>(std::lround(480.0 * h / 486.0)));
+    // Stretched here: Picture::fromImage() would place a 720 x 480 picture as DV, black lines and all (fitPicture()).
+    const QImage stretched = p.toImage().copy(0, top, p.width(), lines).scaled(p.width(), h, Qt::IgnoreAspectRatio,
+                                                                                c.interpolation == ImageInterpolation::Draft
+                                                                                    ? Qt::FastTransformation
+                                                                                    : Qt::SmoothTransformation);
+    return Picture::fromImage(stretched, p.width(), h, c.interpolation);
+}
+
 // A segment's picture with its Color Correction mode correction: "Media Composer processes relationship color
 // corrections before all other effects, with the exception of Timewarp effects" (FX Guide p.597).
 Picture segmentPicture(const Composition& c, const model::Segment* segment, std::int64_t frame, bool* missing, double blend = 0.0,
                        std::int64_t offset = -1) {
     Picture p = uncorrectedSegmentPicture(c, segment, frame, missing, blend, offset);
+    // A segment effect is made from the Effect Aperture's lines.
+    if (segment && segment->effect && c.effects) p = effectAperture(c, std::move(p));
     if (c.corrections && segment && segment->hasCorrection()) {
         // Keyframed corrections (FX Guide p.683): their values at the frame into the segment (its first without one).
         const model::ColorCorrection correction = model::segmentCorrection(*segment);
@@ -781,6 +798,8 @@ Picture composeFrame(const Composition& c, std::int64_t frame, bool* missing) {
     }
     // A track's stamps over its own picture go on before the next track (or at the end).
     Picture pendingStamps;
+    // Real-time streams used so far (Composition::streamLimit): a render below counts as one.
+    int streams = first > 0 ? 1 : 0;
     for (qsizetype i = first; i < c.tracks.size(); ++i) {
         const QString& name = c.tracks.at(i);
         if (!pendingStamps.isNull()) {
@@ -802,6 +821,16 @@ Picture composeFrame(const Composition& c, std::int64_t frame, bool* missing) {
         }
         const auto tf = trackFrame(*c.sequence, name, frame);
         if (!tf) continue;
+        // The Video Display setting's Maximum Real Time Streams while playing: a track with media is one stream, a
+        // transition two; the tracks past the limit, counting up, are left out.
+        if (c.streamLimit > 0) {
+            const int needed = tf->transition ? 2 : (tf->segment && !tf->segment->isFiller() ? 1 : 0);
+            if (streams + needed > c.streamLimit) {
+                if (c.streamsLeftOut) c.streamsLeftOut();
+                break;
+            }
+            streams += needed;
+        }
         // Only the generic over at the end of this pass may use `result` being blank; anything else changes it first.
         const bool wasBlank = blank;
         blank = false;
@@ -809,6 +838,11 @@ Picture composeFrame(const Composition& c, std::int64_t frame, bool* missing) {
         if (tf->transition) {
             Picture out = segmentPicture(c, tf->outgoing, tf->outgoingFrame, missing, tf->outgoingBlend, tf->outgoingOffset);
             Picture in = segmentPicture(c, tf->segment, tf->frame, missing, tf->blend, tf->segmentOffset);
+            // A transition's sides from the Effect Aperture's lines (a segment with an effect has them already).
+            if (c.effects) {
+                if (!(tf->outgoing && tf->outgoing->effect)) out = effectAperture(c, std::move(out));
+                if (!(tf->segment && tf->segment->effect)) in = effectAperture(c, std::move(in));
+            }
             // Without effects (Render On-the-Fly off) a transition is its cut.
             if (c.effects && isFluid(tf->transition->effect, "FluidMorph")) {
                 // FluidMorph (FX Guide p.467, p.511-512): "Still" takes the outgoing clip's last frame of the
@@ -1098,6 +1132,15 @@ QImage composeImage(const Composition& c, std::int64_t frame, bool* missing) {
                 if (g.effect && !stampTimes(*g.effect).isEmpty()) return composeFrame(c, frame, missing).toImage();
             }
         }
+    }
+    // Over Maximum Real Time Streams (Composition::streamLimit): composeFrame leaves the tracks past it out.
+    if (c.streamLimit > 0) {
+        int streams = 0;
+        for (const QString& name : c.tracks) {
+            const auto tf = trackFrame(*c.sequence, name, frame);
+            if (tf) streams += tf->transition ? 2 : (tf->segment && !tf->segment->isFiller() ? 1 : 0);
+        }
+        if (streams > c.streamLimit) return composeFrame(c, frame, missing).toImage();
     }
     // From the top down: the first track with a picture hides those below when it is a plain segment.
     for (auto it = c.tracks.crbegin(); it != c.tracks.crend(); ++it) {

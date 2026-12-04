@@ -15224,6 +15224,10 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>Clipboard Contents</source>
         <translation type="unfinished">Ábhar na Gearrthaisce</translation>
     </message>
+    <message>
+        <source>Playback: some frames had more than %1 real-time streams; the tracks above them were left out while playing (Video Display setting).</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
