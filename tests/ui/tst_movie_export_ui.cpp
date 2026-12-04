@@ -451,7 +451,7 @@ private slots:
             const auto channels = static_cast<std::size_t>(outputs.size());
             QVERIFY(got.size() >= 1000 * channels);
             for (std::size_t c = 0; c < channels; ++c) {
-                QVERIFY2(std::abs(got[1000 * channels + c] - 0.25f) < 0.02f, qPrintable(QString::number(got[1000 * channels + c])));
+                QVERIFY2(std::abs(got[1000 * channels + c] - 0.25f) < 0.02f, qPrintable(QString::number(static_cast<double>(got[1000 * channels + c]))));
             }
         }
         settings.setValue(QStringLiteral("Export"), QStringLiteral("movieAudioFormat"), QStringLiteral("stereo"));
