@@ -275,12 +275,18 @@ private slots:
         options.creation.videoDrive = dir.path();
         options.creation.raster = QSize(256, 144);
         options.creation.resolution = *findResolution(QStringLiteral("dnx_lb"));
+        // Their creation times a minute either side of now: two small transcodes in a row can share one MXF timestamp
+        // (4 ms steps; Windows' clock ticks every 15.6 ms) with each other and the linked file, and "newest first" below
+        // would then keep the order they were found in.
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+        options.creation.when = now.addSecs(-60);
         ConsolidateResult r = consolidate({*clip}, QStringLiteral("bin1"), lookup, {}, options);
         QVERIFY2(r.error.isEmpty(), qPrintable(r.error));
         QVERIFY(r.added.isEmpty());
         QCOMPARE(r.associated.size(), 1);
         options.creation.raster = QSize(512, 288);
         options.creation.resolution = *findResolution(QStringLiteral("dnx_hq"));
+        options.creation.when = now.addSecs(60);
         r = consolidate({*clip}, QStringLiteral("bin1"), lookup, {}, options);
         QVERIFY2(r.error.isEmpty(), qPrintable(r.error));
 
