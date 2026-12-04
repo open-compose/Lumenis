@@ -191,6 +191,12 @@ struct MediaCreation {
     // when negative (Subframe Alignment to Broadcast WAV Start Time; alignToFrame()).
     bool relabelPullRates = false;
     std::int64_t audioShift = 0;
+    // The Media Type tab (p.1209): "MXF OP1a" for the picture and "PCM (MXF OP1a)" for the sound write each track's file as
+    // MXF OP1a instead of Avid OP-Atom: the picture frame-wrapped, the sound clip-wrapped (WriterSettings::op1aLabel).
+    // Ours: still one file per track, so relinking and the media database work alike; the files carry the master clip's
+    // MobID either way.
+    bool videoOp1a = false;
+    bool audioOp1a = false;
     QString project;    // the project's name, kept in the files
     QDateTime when;
     // The new master clip's MobID, which its files name as their material

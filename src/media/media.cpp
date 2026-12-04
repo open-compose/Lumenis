@@ -1640,6 +1640,8 @@ struct MediaWriter::Impl {
     QString error;
     QString path;        // for the OP-Atom relabelling after the trailer
     bool opAtom = false;
+    bool op1a = false; // MXF OP1a ("mxf"): the package IDs are set after the trailer too
+    bool op1aLabel = false; // WriterSettings::op1aLabel
     MobId materialPackage;
     MobId filePackage;
     // Where the encoders' calls run when one needs it (needsEncoderThread: Media Foundation's); null otherwise.
@@ -1769,7 +1771,10 @@ qint64 berLength(const QByteArray& b, qsizetype& at) {
 //   package ending 00 and the file package 01. A clip's track files must
 //   share their material package (the master clip's MobID), so the given
 //   MobIDs replace them (docs/spec/native-model.md).
-bool fixOpAtom(const QString& path, const MobId& materialPackage, const MobId& filePackage) {
+// With `relabel` false (MXF OP1a, which FFmpeg frame-wraps and labels so) only the package UMIDs are replaced, and only in
+// the header metadata: the essence of an OP1a file is in its partitions too.
+// With `op1a` the operational pattern OP-Atom becomes OP1a, for a clip-wrapped one-track file (WriterSettings::op1aLabel).
+bool fixOpAtom(const QString& path, const MobId& materialPackage, const MobId& filePackage, bool relabel = true, bool op1a = false) {
     QFile f(path);
     if (!f.open(QIODevice::ReadWrite)) return false;
     // The random index pack is at the end of the file; its last four bytes give its length. Its entries
@@ -1805,7 +1810,9 @@ bool fixOpAtom(const QString& path, const MobId& materialPackage, const MobId& f
         const qint64 packLength = berLength(head, p);
         if (packLength < 40 || p + 40 > head.size()) return false;
         const auto headerBytes = static_cast<qint64>(bigEndian(head, p + 32, 8));
-        const qint64 length = headerBytes > 0 ? next - offset : p + packLength;
+        qint64 length = headerBytes > 0 ? next - offset : p + packLength;
+        // The header metadata after the pack's fill (at most a KLV alignment grid; ours: 64 KiB is more than any).
+        if (!relabel && headerBytes > 0) length = std::min(length, p + packLength + headerBytes + 65536);
         if (length > 64 * 1024 * 1024 || offset + length > size || !f.seek(offset)) return false;
         QByteArray region = f.read(length);
         bool changed = false;
@@ -1832,7 +1839,7 @@ bool fixOpAtom(const QString& path, const MobId& materialPackage, const MobId& f
         }
         // The essence container labels: 06 0e 2b 34 04 01 01 .. 0d 01 03 01 02, then 11 (VC-3), 1c (ProRes) or 06 (BWF),
         // mapping byte 01 (frame-wrapped) and 00; the mapping byte becomes 02 (clip-wrapped).
-        for (qsizetype i = region.indexOf(kPrefix); i >= 0 && i + 16 <= region.size(); i = region.indexOf(kPrefix, i + 1)) {
+        for (qsizetype i = relabel ? region.indexOf(kPrefix) : -1; i >= 0 && i + 16 <= region.size(); i = region.indexOf(kPrefix, i + 1)) {
             const auto kind = static_cast<std::uint8_t>(region.at(i + 13));
             if (region.mid(i + 8, 5) == kMiddle && (kind == 0x11 || kind == 0x1c || kind == 0x06) && region.at(i + 14) == 0x01 &&
                 region.at(i + 15) == 0x00) {
@@ -1849,6 +1856,18 @@ bool fixOpAtom(const QString& path, const MobId& materialPackage, const MobId& f
             const auto stream = static_cast<std::uint8_t>(region.at(i + 14));
             if (region.mid(i + 8, 5) == kMiddle && kind == 0x04 && (stream & 0xf0) == 0x60 && region.at(i + 15) == 0x01) {
                 region[i + 15] = 0x02;
+                changed = true;
+            }
+        }
+        // The operational pattern (SMPTE ST 378/390): 06 0e 2b 34 04 01 01 vv 0d 01 02 01, then 10 for OP-Atom, in each
+        // partition pack and the preface. OP1a is 01 01 and its qualifier: 0x0d = marker, internal essence, non-stream
+        // file (clip-wrapped), uni-track.
+        static const QByteArray kOpPrefix = QByteArray::fromHex("060e2b34040101");
+        static const QByteArray kOpMiddle = QByteArray::fromHex("0d010201");
+        static const QByteArray kOp1a = QByteArray::fromHex("060e2b34040101010d01020101010d00");
+        for (qsizetype i = op1a ? region.indexOf(kOpPrefix) : -1; i >= 0 && i + 16 <= region.size(); i = region.indexOf(kOpPrefix, i + 1)) {
+            if (region.mid(i + 8, 4) == kOpMiddle && static_cast<std::uint8_t>(region.at(i + 12)) == 0x10) {
+                region.replace(i, 16, kOp1a);
                 changed = true;
             }
         }
@@ -1874,6 +1893,8 @@ bool MediaWriter::open(const QString& path, const WriterSettings& s, QString* er
     const QByteArray format = s.format.toUtf8();
     d.path = path;
     d.opAtom = s.format == QLatin1String("mxf_opatom");
+    d.op1a = s.format == QLatin1String("mxf");
+    d.op1aLabel = d.opAtom && s.op1aLabel;
     d.materialPackage = s.materialPackage;
     d.filePackage = s.filePackage;
     if (avformat_alloc_output_context2(&d.out, nullptr, format.isEmpty() ? nullptr : format.constData(), file.constData()) < 0 ||
@@ -2213,7 +2234,8 @@ bool MediaWriter::finish(QString* error) {
     if (!ok) setError(error, d.error);
     // Close the file now.
     if (d.out && !(d.out->oformat->flags & AVFMT_NOFILE)) avio_closep(&d.out->pb);
-    if (ok && d.opAtom && !fixOpAtom(d.path, d.materialPackage, d.filePackage)) {
+    const bool packages = !d.materialPackage.isNull() || !d.filePackage.isNull();
+    if (ok && (d.opAtom || (d.op1a && packages)) && !fixOpAtom(d.path, d.materialPackage, d.filePackage, d.opAtom, d.op1aLabel)) {
         ok = d.fail(QStringLiteral("cannot finish the MXF's labels and package IDs"));
         setError(error, d.error);
     }
@@ -2369,7 +2391,10 @@ bool copyVideoFrames(const QString& from, int stream, std::int64_t first, std::i
     if (written < count) return failed(QStringLiteral("%1 ends before frame %2").arg(from).arg(first + count));
     // As MediaWriter::finish(): OP-Atom gets its labels and the given package IDs once the file is closed.
     if (!(out->oformat->flags & AVFMT_NOFILE)) avio_closep(&out->pb);
-    if (settings.format == QLatin1String("mxf_opatom") && !fixOpAtom(to, settings.materialPackage, settings.filePackage)) {
+    const bool opAtom = settings.format == QLatin1String("mxf_opatom");
+    const bool packages = !settings.materialPackage.isNull() || !settings.filePackage.isNull();
+    if ((opAtom || (settings.format == QLatin1String("mxf") && packages)) &&
+        !fixOpAtom(to, settings.materialPackage, settings.filePackage, opAtom, opAtom && settings.op1aLabel)) {
         return failed(QStringLiteral("cannot finish the MXF's labels and package IDs"));
     }
     return true;

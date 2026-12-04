@@ -217,11 +217,16 @@ public:
         return p;
     }
 
-    // The writer settings every track file shares: OP-Atom, the clip's rate and start timecode, and the
+    // The writer settings every track file shares: OP-Atom (or OP1a, MediaCreation::videoOp1a/audioOp1a), the clip's rate
+    // and start timecode, and the
     // "comment_lumenis_*" metadata readMediaFile() reads back.
     WriterSettings settingsFor(const QString& track) const {
         WriterSettings s;
-        s.format = QStringLiteral("mxf_opatom");
+        // The picture as FFmpeg's OP1a (frame-wrapped); the sound as an OP-Atom file labelled OP1a, since FFmpeg's OP1a
+        // muxer takes no file without a picture (WriterSettings::op1aLabel).
+        const bool audio = track.startsWith(QLatin1Char('A'));
+        s.format = !audio && creation_.videoOp1a ? QStringLiteral("mxf") : QStringLiteral("mxf_opatom");
+        s.op1aLabel = audio && creation_.audioOp1a;
         s.frameRate = clip_.editRate;
         s.startTimecode = startTc_;
         s.reelName = clip_.fields.value(QStringLiteral("Tape"));

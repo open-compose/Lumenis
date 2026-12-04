@@ -4513,6 +4513,9 @@ media::MediaCreation MainWindow::mediaCreation(const QString& tab) const {
     }
     c.videoDrive = media::chooseDrive(settings_->text(kind, tab + QStringLiteral("VideoDrive")));
     c.audioDrive = media::chooseDrive(settings_->text(kind, tab + QStringLiteral("AudioDrive")));
+    // The Media Type tab (p.1209): MXF OP1a or Avid OP-Atom files.
+    c.videoOp1a = settings_->text(kind, QStringLiteral("videoWrapper")) == QLatin1String("op1a");
+    c.audioOp1a = settings_->text(kind, QStringLiteral("audioWrapper")) == QLatin1String("pcmOp1a");
     c.bitDepth = settings_->text(QStringLiteral("Audio Project"), QStringLiteral("bitDepth")).toInt() == 16 ? 16 : 24;
     // "Defines the audio sample rate for the entire system for playing and recording" (p.1148): new
     // audio media is made at it.

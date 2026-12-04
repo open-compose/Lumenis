@@ -67,6 +67,16 @@ row.
 
 ## Created media (Editing Guide ch. 35)
 
+The Media Creation setting's Media Type tab (p.1209) picks the wrapper:
+Avid OP-Atom (the default) or MXF OP1a for the picture, PCM (Avid OP-Atom) or
+PCM (MXF OP1a) for the sound (`MediaCreation::videoOp1a`/`audioOp1a`). Ours:
+one file per track either way, so linking, relinking and the media database
+work alike, each carrying the master clip's MobID. OP1a pictures come from
+FFmpeg's OP1a muxer (frame-wrapped). Its muxer writes no file without a
+picture, so OP1a sound is an OP-Atom file relabelled OP1a: clip-wrapped,
+uni-track, non-stream (`WriterSettings::op1aLabel`; test `tst_media
+transcodeOp1a`). OMF, WAVE (OMF) and AIFF-C (OMF) stay dimmed.
+
 The project format tables (p.1241–1275) list the resolutions Media Composer
 creates. Cutthulhu's creation targets, in priority order:
 

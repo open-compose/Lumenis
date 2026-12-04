@@ -901,6 +901,82 @@ private slots:
     // The DNxHD bit-rate resolutions (p.1121; 11.1d): named by their rate at the project's frame rate, offered in the
     // formats that rate belongs to, made at it (interlaced in 1080i, the 1440 x 1080 thin raster for -TR), and linked
     // DNxHD media named the same.
+    // The Media Creation setting's Media Type tab (p.1209): "MXF OP1a" and "PCM (MXF OP1a)" write each track's file as MXF
+    // OP1a, frame-wrapped, with the master clip's MobID as their material package, so the media database finds them and
+    // they play as OP-Atom media does.
+    void transcodeOp1a() {
+        QTemporaryDir dir;
+        const QString source = dir.filePath(QStringLiteral("Harbour.mov"));
+        WriterSettings s;
+        s.format = QStringLiteral("mov");
+        s.videoCodec = QStringLiteral("ffv1");
+        s.pixelFormat = QStringLiteral("bgr0");
+        s.width = 64;
+        s.height = 36;
+        s.frameRate = Rational(25);
+        s.audioCodec = QStringLiteral("pcm_s24le");
+        s.sampleRate = 48000;
+        s.channels = 1;
+        {
+            MediaWriter w;
+            QVERIFY(w.open(source, s));
+            std::vector<float> sound(1920, 0.5f);
+            for (int i = 0; i < 10; ++i) {
+                QVERIFY(w.writeVideo(picture(i, 64, 36)));
+                QVERIFY(w.writeAudio(sound.data(), 1920));
+            }
+            QVERIFY(w.finish());
+        }
+        LinkOptions o;
+        o.editRate = Rational(25);
+        const auto clip = linkClip(*probe(source), o);
+        QVERIFY(clip);
+        const QString drive = dir.filePath(QStringLiteral("Media"));
+        QVERIFY(QDir().mkpath(drive));
+        MediaCreation c;
+        c.raster = QSize(256, 144);
+        c.resolution = *findResolution(QStringLiteral("dnx_lb"));
+        c.videoDrive = drive;
+        c.videoOp1a = true;
+        c.audioOp1a = true;
+        QString error;
+        const auto made = transcodeClip(*clip, 0, -1, c, &error);
+        QVERIFY2(made, qPrintable(error));
+        const auto link = linkOf(*made);
+        QVERIFY(link);
+        const QStringList files = link->files();
+        QCOMPARE(files.size(), qsizetype(2));
+        for (const QString& file : files) {
+            const auto info = probe(file);
+            QVERIFY(info);
+            // OP1a's operational pattern (SMPTE ST 378): 06 0e 2b 34 04 01 01 01 0d 01 02 01 01 01 ...
+            QVERIFY2(info->metadata.value(QStringLiteral("operational_pattern_ul")).startsWith(QStringLiteral("060e2b34.04010101.0d010201.0101")),
+                     qPrintable(info->metadata.value(QStringLiteral("operational_pattern_ul"))));
+            QCOMPARE(MobId::fromString(info->metadata.value(QStringLiteral("material_package_umid")).mid(2).toStdString()), made->mobId);
+            const auto read = readMediaFile(file);
+            QVERIFY(read);
+        }
+        FrameCache cache;
+        QVERIFY(cache.isOnline(*made));
+        QVERIFY(!cache.frame(*made, 4).isNull());
+        {
+            AudioReader a;
+            QVERIFY(a.open(link->audioFile(0)));
+            QCOMPARE(a.info().length, 10 * 1920);
+            const std::vector<float> got = a.samples(4800, 10);
+            QCOMPARE(got.size(), std::size_t(10));
+            QVERIFY(std::abs(got.at(3) - 0.5f) < 1e-3f);
+        }
+        // The media database finds the clip's files by its MobID.
+        MediaDatabase db;
+        db.scan({drive});
+        QCOMPARE(db.fileCount(), 2);
+        const auto set = db.setOf(made->mobId);
+        QVERIFY(set);
+        QCOMPARE(set->track(QStringLiteral("V1")).material, made->mobId);
+        QCOMPARE(set->track(QStringLiteral("A1")).material, made->mobId);
+    }
+
     void transcodeDnxhd() {
         auto offered = [](const QString& name) {
             const QList<Resolution> list = resolutions();

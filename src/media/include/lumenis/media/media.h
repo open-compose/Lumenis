@@ -272,11 +272,14 @@ struct WriterSettings {
     QList<QPair<QString, QString>> metadata;
     // The muxer's own options, e.g. mxf_opatom's "mxf_audio_edit_rate".
     QList<QPair<QString, QString>> formatOptions;
-    // mxf_opatom: the MobIDs of the material package (the master clip: the
+    // mxf_opatom and mxf: the MobIDs of the material package (the master clip: the
     // same in each of its track files) and of the file source package (this
     // file). Null: FFmpeg's own, which differ in every file.
     MobId materialPackage;
     MobId filePackage;
+    // mxf_opatom: the one-track file labelled MXF OP1a (clip-wrapped, uni-track, non-stream; SMPTE ST 378) once written.
+    // PCM (MXF OP1a) sound (p.1209) is written so: FFmpeg's OP1a muxer takes no file without a picture.
+    bool op1aLabel = false;
     // copyVideoFrames(): the input's frame rate when it has none of its own, a raw stream (AAF's embedded DNx frames
     // read out, aaf_essence.h); unset: the input's.
     std::optional<Rational> sourceRate;

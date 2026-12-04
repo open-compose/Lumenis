@@ -815,7 +815,7 @@
             {"key": "videoWrapper", "type": "choice", "style": "radio", "label": "Video Wrapper Format", "default": "opatom", "page": 1209,
              "choices": [{"value": "op1a", "label": "MXF OP1a"}, {"value": "opatom", "label": "Avid OP-Atom"}, {"value": "omf", "label": "OMF", "later": true}]},
             {"key": "audioWrapper", "type": "choice", "style": "radio", "label": "Audio Wrapper Format", "default": "pcmOpatom", "page": 1209,
-             "choices": [{"value": "pcmOp1a", "label": "PCM (MXF OP1a)", "later": true}, {"value": "pcmOpatom", "label": "PCM (Avid OP-Atom)"}, {"value": "wave", "label": "WAVE (OMF)", "later": true}, {"value": "aiff", "label": "AIFF-C (OMF)", "later": true}]}
+             "choices": [{"value": "pcmOp1a", "label": "PCM (MXF OP1a)"}, {"value": "pcmOpatom", "label": "PCM (Avid OP-Atom)"}, {"value": "wave", "label": "WAVE (OMF)", "later": true}, {"value": "aiff", "label": "AIFF-C (OMF)", "later": true}]}
           ]
         },
         {
