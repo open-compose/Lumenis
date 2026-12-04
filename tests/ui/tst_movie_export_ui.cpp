@@ -249,6 +249,89 @@ private slots:
 #endif
     }
 
+    // DPX's "Set to highest scaling quality" (p.891): on, the frames are composed at the best quality whatever the Render
+    // setting's Image Interpolation says; off, with the setting's (Draft here), which changes pictures the compositor
+    // scales into the frame (titles and graphics at another raster). A clip's frames are decoded at the frame's size, always
+    // bicubic, so this checkerboard clip under a Picture-in-Picture comes out the same both ways (ours).
+    void dpxScalingQuality() {
+        QTemporaryDir dir;
+        // A 16 x 9 checkerboard of single pixels, which the 256 x 144 project scales 16 times.
+        const QString movie = dir.filePath(QStringLiteral("Checks.mov"));
+        {
+            media::WriterSettings s;
+            s.format = QStringLiteral("mov");
+            s.videoCodec = QStringLiteral("ffv1");
+            s.pixelFormat = QStringLiteral("bgr0");
+            s.width = 16;
+            s.height = 9;
+            s.frameRate = Rational(25);
+            media::MediaWriter w;
+            QVERIFY(w.open(movie, s));
+            QImage image(16, 9, QImage::Format_RGBA8888);
+            for (int y = 0; y < 9; ++y)
+                for (int x = 0; x < 16; ++x) image.setPixelColor(x, y, (x + y) % 2 ? Qt::white : Qt::black);
+            for (int i = 0; i < 3; ++i) QVERIFY(w.writeVideo(image));
+            QVERIFY(w.finish());
+        }
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Checks"));
+        project.settings.name = QStringLiteral("Checks");
+        project.settings.format.editRate = Rational(25);
+        project.settings.format.width = 256;
+        project.settings.format.height = 144;
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        QCOMPARE(window.linkFiles(binId, {movie}).size(), 1);
+        const model::BinItem clip = bin->bin().items.first();
+        model::Segment segment;
+        segment.binId = binId;
+        segment.clipId = clip.id;
+        segment.name = clip.name;
+        segment.sourceTrack = QStringLiteral("V1");
+        segment.length = 3;
+        segment.effect = model::Effect{QStringLiteral("Blend"), QStringLiteral("Picture-in-Picture"), {}};
+        model::Sequence seq = model::Sequence::withDefaultTracks();
+        seq.splice(QStringLiteral("V1"), 0, {segment});
+        model::BinItem cut;
+        cut.id = model::newItemId();
+        cut.name = QStringLiteral("Checks Cut");
+        cut.kind = model::BinItemKind::Sequence;
+        cut.editRate = Rational(25);
+        seq.storeIn(cut);
+        bin->addItem(cut);
+        BinView* view = window.binContainer().viewFor(bin);
+        view->selectIds({cut.id});
+        Settings& settings = window.settings();
+        settings.setValue(QStringLiteral("Export"), QStringLiteral("exportAs"), QStringLiteral("dpx"));
+        settings.setValue(QStringLiteral("Export"), QStringLiteral("useMarks"), false);
+        settings.setValue(QStringLiteral("Render"), QStringLiteral("imageInterpolation"), QStringLiteral("draft"));
+        auto exportTo = [&](const QString& name) {
+            const QString to = dir.filePath(name + QStringLiteral(".dpx"));
+            window.setExportHook([to](ExportAsDialog& dialog) {
+                dialog.setPath(to);
+                return true;
+            });
+            commands.action(QStringLiteral("file.output.export_to_file"))->trigger();
+            media::VideoReader reader;
+            return reader.open(dir.filePath(name + QStringLiteral(".0000001.dpx"))) ? reader.frame(0) : QImage();
+        };
+        const QImage best = exportTo(QStringLiteral("Best"));
+        settings.setValue(QStringLiteral("Export"), QStringLiteral("dpxHighestQuality"), false);
+        const QImage draft = exportTo(QStringLiteral("Draft"));
+        QVERIFY(!best.isNull() && !draft.isNull());
+        QCOMPARE(best.size(), QSize(256, 144));
+        QCOMPARE(draft, best);
+        settings.setValue(QStringLiteral("Render"), QStringLiteral("imageInterpolation"), QStringLiteral("advanced"));
+        QCOMPARE(exportTo(QStringLiteral("Advanced")), best);
+    }
+
     void exportSequenceAndClip() {
         QTemporaryDir dir;
         const QString movie = dir.filePath(QStringLiteral("A003.mov"));

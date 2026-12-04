@@ -616,7 +616,7 @@
              "choices": [{"value": "sequence", "label": "Sequence"}, {"value": "23.976", "label": "23.976"}, {"value": "24", "label": "24"},
                          {"value": "25", "label": "25"}, {"value": "29.97", "label": "29.97"}, {"value": "30", "label": "30"},
                          {"value": "50", "label": "50"}, {"value": "59.94", "label": "59.94"}, {"value": "60", "label": "60"}]},
-            {"key": "dpxHighestQuality", "type": "bool", "label": "Set to highest scaling quality", "default": true, "page": 891, "later": true},
+            {"key": "dpxHighestQuality", "type": "bool", "label": "Set to highest scaling quality", "default": true, "page": 891},
             {"key": "dpxLevels", "type": "choice", "style": "radio", "label": "Levels", "default": "full", "page": 891,
              "choices": [{"value": "video", "label": "Video"}, {"value": "full", "label": "Full Range"}]},
             {"key": "exrDepth", "type": "choice", "style": "menu", "label": "OpenEXR Color", "default": "16", "page": 900,

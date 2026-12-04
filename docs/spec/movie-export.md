@@ -124,7 +124,11 @@ picture and sound as a movie (`MainWindow::exportStills`,
   default, ours) in the film and television headers, which we add after
   FFmpeg's 1664-byte header (`media::setDpxHeaderInfo`, SMPTE 268M
   offsets); Levels Video (64-940) or Full Range (the default, ours). Set
-  to highest scaling quality later (we always scale smoothly). OpenEXR's values are the display-referred pictures, not
+  to highest scaling quality (p.891, on by default): on, the frames are composed with Advanced interpolation; off,
+  with the Render setting's Image Interpolation (p.1214; ours: the guide names "the Media Creation Settings", which
+  have no scaling quality here). It changes pictures the compositor scales into the frame (titles and graphics at
+  another raster); clips are decoded at the frame's size, always bicubic (test `tst_movie_export_ui
+  dpxScalingQuality`). OpenEXR's values are the display-referred pictures, not
   converted to scene linear (ours; the custom Color Space, p.897, later).
 * **Audio** (Export Settings: Audio, p.1185): WAVE or AIFF-C, Mono or
   Stereo, 32, 44.1, 48, 88.2 or 96 kHz, 16 or 24 bit.

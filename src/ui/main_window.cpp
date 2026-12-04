@@ -6921,6 +6921,11 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
         loaded.out = shown->out;
     }
     fillComposition(c, loaded);
+    // DPX's "Set to highest scaling quality" (p.891): "Disabling this option accesses the scaling/quality settings from the
+    // Media Creation Settings. Enabling this option provides the highest available scaling/quality". Ours: the quality is
+    // the interpolation of pictures scaled into the frame, Advanced when on, the Render setting's Image Interpolation
+    // (p.1214) when off; other exports keep Advanced.
+    if (format == QLatin1String("dpx") && !flag("dpxHighestQuality")) fillCompositionQuality(c);
     // The sound through the mixdown's mix: "All current Pan and Level settings in the sequence are carried to the
     // exported media" (p.863).
     media::MixdownRequest request;
