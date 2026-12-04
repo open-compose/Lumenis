@@ -304,6 +304,7 @@
         "composer.load_filler",
         "composer.multicamera_mode",
         "composer.remote_play",
+        "composer.resize_monitor_to_image",
         "composer.show_single_dual_monitor",
         "composer.sync_point_overwrite",
         {
@@ -329,6 +330,7 @@
         "tools.background_queue_window",
         "tools.background_services",
         "tools.calculator",
+        "tools.clipboard_monitor",
         "tools.command_palette",
         "tools.console",
         "tools.dynamic_media_folders",

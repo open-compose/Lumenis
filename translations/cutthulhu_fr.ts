@@ -3857,6 +3857,14 @@
         <source>Segment Preview</source>
         <translation type="unfinished">Aperçu du segment</translation>
     </message>
+    <message>
+        <source>Resize Monitor to Image</source>
+        <translation type="unfinished">Ajuster le moniteur à l&apos;image</translation>
+    </message>
+    <message>
+        <source>Clipboard Monitor</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -9320,6 +9328,10 @@ Date de création: %4</translation>
     <message>
         <source>Audio Follow Video</source>
         <translation type="unfinished">L&apos;audio suit la vidéo</translation>
+    </message>
+    <message>
+        <source>Resize Monitor to Image</source>
+        <translation type="unfinished">Ajuster le moniteur à l&apos;image</translation>
     </message>
 </context>
 <context>
@@ -15153,6 +15165,14 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>Transcribe: the clips&apos; media cannot be found in the project&apos;s bins.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Clipboard Monitor: the Clipboard is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clipboard Contents</source>
+        <translation type="unfinished">Contenu du presse-papiers</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -16250,6 +16270,25 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     <message>
         <source>Blank Panel</source>
         <translation type="unfinished">Panneau vide</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::PopUpMonitor</name>
+    <message>
+        <source>Ganged</source>
+        <translation type="unfinished">Couplés</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Monitor</source>
+        <translation type="unfinished">Vider le moniteur</translation>
+    </message>
+    <message>
+        <source>Clear Menu</source>
+        <translation type="unfinished">Menu Vider</translation>
     </message>
 </context>
 <context>

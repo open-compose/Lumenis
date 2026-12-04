@@ -98,6 +98,7 @@
 #include "lumenis/ui/media_tool.h"
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/composer.h"
+#include "lumenis/ui/popup_monitor.h"
 #include "lumenis/ui/correction_monitors.h"
 #include "lumenis/ui/correction_shape_host.h"
 #include "lumenis/ui/correction_tool.h"
@@ -884,7 +885,11 @@ void MainWindow::createPanels() {
     });
     // Sound: at normal speed forward the monitor's audio plays, and its
     // progress paces the picture (A/V sync).
-    connect(composer_, &Composer::playStarted, this, [this](MonitorId monitor, int speed) { startSound(monitor, speed); });
+    connect(composer_, &Composer::playStarted, this, [this](MonitorId monitor, int speed) {
+        // One sound output: the pop-up monitors stop (main_window_popup.cpp).
+        for (PopUpMonitor* p : popUpMonitors()) p->stop();
+        startSound(monitor, speed);
+    });
     connect(composer_, &Composer::playStopped, this, [this] {
         audio_->stop();
         // Frames the picture could not keep up with (the real-time gate).
@@ -904,7 +909,10 @@ void MainWindow::createPanels() {
     // Digital audio scrub (p.676): moving the position while stopped plays
     // the frames around it, with Shift held or the Digital Audio Scrub
     // button on.
-    connect(composer_, &Composer::changed, this, [this] { scrubIfMoved(); });
+    connect(composer_, &Composer::changed, this, [this] {
+        scrubIfMoved();
+        followRecordWithPopUps(); // Gang (p.495)
+    });
     // A clip loaded from the Source Browser goes into the target bin when it
     // is edited into a sequence (p.316).
     composer_->setCommitter([this](const model::BinItem& item) -> QString {
@@ -1092,6 +1100,15 @@ void MainWindow::createPanels() {
             }
         }
         if (const model::BinItem* item = doc ? doc->bin().item(itemId) : nullptr) {
+            // "Alt+double-click ... By default, the material opens in a pop-up monitor. If you have the 'Double-click
+            // loads clip in' option in the Bin Settings dialog box set to 'New Pop-up Monitor,' the material opens in the
+            // Source or Record monitor" (p.394), and plain double-click the other way round (p.1153).
+            const bool alt = QApplication::keyboardModifiers() & Qt::AltModifier;
+            const bool popUpSetting = settings_->text(QStringLiteral("Bin"), QStringLiteral("doubleClickLoads")) == QLatin1String("popup");
+            if (alt != popUpSetting) {
+                openPopUpMonitor(binId, *item);
+                return;
+            }
             composer_->loadDefault(binId, *item);
             panels_->showPanel(panels_->panel(QStringLiteral("Composer")));
         }
@@ -1384,9 +1401,17 @@ void MainWindow::installProjectHandlers(bool projectOpen) {
     sidebarOnly->setChecked(bins->isSidebarOnly());
     handle("bin.show_sidebar_only", [bins, sidebarOnly] { bins->setSidebarOnly(sidebarOnly->isChecked()); });
     handle("windows.close_all_bins_but_active", [bins] { bins->closeAllBinsButActive(); });
-    // "To close all but active bins, scripts, and pop-up monitors" (p.296): there are no scripts or
-    // pop-up monitors yet, so it closes the other bins.
-    handle("windows.close_all_but_active", [bins] { bins->closeAllBinsButActive(); });
+    // "To close all but active bins, scripts, and pop-up monitors" (p.296).
+    handle("windows.close_all_but_active", [this] { closeAllButActive(); });
+    // Tools > Clipboard Monitor (p.480).
+    handle("tools.clipboard_monitor", [this] { openClipboardMonitor(); });
+    // Composer > Resize Monitor to Image (p.381): the Composer setting's Viewer tab option, as a check item.
+    QAction* resizeToImage = commands_.action(QStringLiteral("composer.resize_monitor_to_image"));
+    resizeToImage->setCheckable(true);
+    handle("composer.resize_monitor_to_image", [this] {
+        settings_->setValue(QStringLiteral("Composer"), QStringLiteral("resizeToImage"),
+                            !settings_->flag(QStringLiteral("Composer"), QStringLiteral("resizeToImage")));
+    });
     handle("file.reveal_file", [this] {
         if (revealFile().isEmpty()) {
             QMessageBox::information(this, tr("Reveal File"), tr("Select a clip whose media file exists in a bin."));
@@ -2467,8 +2492,14 @@ std::optional<std::pair<model::BinItem, std::int64_t>> MainWindow::frameAt(Monit
     // A clip's own frame; a sequence's from its top video track, in the
     // order Match Frame uses (p.432-434).
     const model::LoadedClip* loaded = composer_->state(monitor).current();
-    if (!loaded || position < 0) return std::nullopt;
-    model::BinItem item = loaded->item;
+    if (!loaded) return std::nullopt;
+    return frameOfItem(loaded->item, position);
+}
+
+std::optional<std::pair<model::BinItem, std::int64_t>> MainWindow::frameOfItem(const model::BinItem& loadedItem,
+                                                                               std::int64_t position) const {
+    if (position < 0) return std::nullopt;
+    model::BinItem item = loadedItem;
     std::int64_t frame = position;
     // A multigroup shows as its sequence of groups (p.1125), a synced subclip as its sequence (sync_clips.h).
     if (const auto seq = model::multigroupSequence(item)) item = *seq;
@@ -9105,6 +9136,9 @@ void MainWindow::applySettings() {
     composer_->setDisplayColorSpace(MonitorId::Record, media::displayColorSpaceOfValue(s.text(QStringLiteral("Composer"), QStringLiteral("recordColorSpace"))));
     composer_->setTargetMask(MonitorId::Source, model::targetMaskFrom(s.text(QStringLiteral("Composer"), QStringLiteral("sourceTargetMask"))));
     composer_->setTargetMask(MonitorId::Record, model::targetMaskFrom(s.text(QStringLiteral("Composer"), QStringLiteral("recordTargetMask"))));
+    // Resize Monitor to Image (p.381, p.1161), and its Composer menu check item.
+    composer_->setResizeToImage(s.flag(QStringLiteral("Composer"), QStringLiteral("resizeToImage")));
+    if (QAction* a = commands_.action(QStringLiteral("composer.resize_monitor_to_image"))) a->setChecked(composer_->resizeToImage());
     // "Media Composer can only play back interlaced stereoscopic material using one of the Full Quality options" (p.403;
     // ours: in an interlaced project whose Stereoscopic option is on).
     composer_->setFullQualityOnly(project_ && project_->settings.format.scan == ScanMode::Interlaced &&
@@ -9399,6 +9433,8 @@ void MainWindow::applySettings() {
     // ToolTips Delay, in seconds (p.1200).
     setToolTipDelay(s.value(ui, QStringLiteral("toolTipDelay")).toInt() * 1000);
     composer_->setSourceRecordColors(s.flag(ui, QStringLiteral("composerColors")));
+    // "Popup monitor timelines will also be green" (p.383).
+    for (PopUpMonitor* p : popUpMonitors()) p->setSourceColors(composer_->sourceRecordColors());
     timeline_->setSourceRecordColors(s.flag(ui, QStringLiteral("timelineColors")));
     timeline_->setMismatchedRates(s.flag(QStringLiteral("Audio Project"), QStringLiteral("showMismatchedRates")), projectSampleRate());
     if (audioPunchIn_) audioPunchIn_->setRemoveExtraFiller(s.flag(QStringLiteral("Audio Project"), QStringLiteral("removeExtraFiller")));

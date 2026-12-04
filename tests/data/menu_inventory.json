@@ -852,6 +852,10 @@
           "page": 204
         },
         {
+          "text": "Resize Monitor to Image",
+          "page": 381
+        },
+        {
           "text": "Show Single/Dual Monitor",
           "page": 381
         },
@@ -921,6 +925,10 @@
           "page": 100,
           "shortcut": "Ctrl+2",
           "shortcutSource": "ks2009"
+        },
+        {
+          "text": "Clipboard Monitor",
+          "page": 480
         },
         {
           "text": "Command Palette",

@@ -345,6 +345,14 @@ public:
     // Composer > Show Single/Dual Monitor (p.381).
     void setSingleMonitor(bool single);
     bool isSingleMonitor() const { return single_; }
+    // Resize Monitor to Image (p.381; the Composer setting's Viewer tab, p.1161): "the window size of the popup
+    // monitors or Composer window will be adjusted to exactly fit the aspect ratio of the project". Ours: a floating
+    // Composer's window is resized after each resize so its pictures have no letterbox or pillarbox; a docked one keeps
+    // the size its panel gives it.
+    void setResizeToImage(bool on);
+    bool resizeToImage() const { return resizeToImage_; }
+    // The window size that fits the pictures, from `current` (the same when it fits, or when nothing is shown).
+    QSize sizeForImage(QSize current) const;
 
     // Tracking displays (p.384-387), one per monitor here (one information
     // row), and the center duration display (p.380).
@@ -852,6 +860,9 @@ private:
     MonitorId active_ = MonitorId::Source;
     Rational aspect_{16, 9};
     bool single_ = false;
+    bool resizeToImage_ = false;
+    bool fittingImage_ = false;
+    void fitWindowToImage();
     bool colors_ = false;
     bool ganged_ = false;
     // K is held down (K+J / K+L step a frame).

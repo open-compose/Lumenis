@@ -153,6 +153,7 @@ class PrintDocument;
 class SequenceReportDialog;
 class CommandRegistry;
 class Composer;
+class PopUpMonitor;
 class KeyboardMap;
 class KeyboardPalette;
 class MarkersWindow;
@@ -755,6 +756,13 @@ public:
     // numeric keypad key) or by number; false when nothing changed (8.1b; p.1131-1132).
     bool splitClicked(MonitorId monitor, QPointF fraction, Qt::MouseButton button);
     bool multiCamKey(int key);
+    // Pop-up monitors (popup_monitor.h; p.379, p.393-394): a new one with the item loaded, from a bin's double-click
+    // (Alt, or the Bin setting's "New Pop-up Monitor", p.1153) or Tools > Clipboard Monitor (p.480); the open ones.
+    PopUpMonitor* openPopUpMonitor(const QString& binId, const model::BinItem& item);
+    QList<PopUpMonitor*> popUpMonitors() const;
+    bool openClipboardMonitor();
+    // Windows > Close All But Active (p.296): the other bins and the pop-up monitors but the active window.
+    void closeAllButActive();
     // Transcripts (8.2a; Editing Guide p.442-450). The engine: `provider` (tests) in place of the best usable
     // ext::TranscriptionProvider in the registry (whisper.cpp's when installed); none means no transcription.
     void setTranscriber(std::shared_ptr<ext::TranscriptionProvider> provider);
@@ -1446,6 +1454,16 @@ private:
     int scrubToken_ = 0;
     bool scrubbing_ = false;
     bool playingTone_ = false;
+    // Pop-up monitors (main_window_popup.cpp): the open ones, the one used last, Gang's bookkeeping (the Record
+    // monitor's item and position last seen; whether a gang move is being passed on).
+    QList<QPointer<PopUpMonitor>> popUps_;
+    QPointer<PopUpMonitor> activePopUp_;
+    std::pair<QString, std::int64_t> gangRecord_;
+    bool followingGang_ = false;
+    QImage popUpPicture(const model::LoadedClip& loaded, std::int64_t at, QSize size);
+    bool startPopUpSound(const model::LoadedClip& loaded, std::int64_t frame, int speed);
+    void popUpMoved(PopUpMonitor* monitor, std::int64_t frames);
+    void followRecordWithPopUps();
     bool metersLive_ = false; // the meters show something; updateMeters() clears them once sound stops
     std::function<bool(CreateToneMediaDialog&)> toneMediaHook_;
 
@@ -1479,6 +1497,8 @@ private:
     // The Render setting's Image Interpolation into `c`.
     void fillCompositionQuality(media::Composition& c) const;
     std::optional<std::pair<model::BinItem, std::int64_t>> frameAt(MonitorId monitor, std::int64_t position) const;
+    // The same for an item that is not in a monitor (a pop-up monitor's).
+    std::optional<std::pair<model::BinItem, std::int64_t>> frameOfItem(const model::BinItem& item, std::int64_t position) const;
     // An unrendered motion effect clip's frame as its source clip and that clip's frame
     // (model::motionEffectOf); nothing for other clips.
     std::optional<std::pair<model::BinItem, std::int64_t>> followMotion(const model::BinItem& clip, std::int64_t frame) const;

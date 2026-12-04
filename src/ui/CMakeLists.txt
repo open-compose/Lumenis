@@ -88,7 +88,9 @@ add_library(lumenis_ui STATIC
     export_drag.cpp
     main_window_report.cpp
     main_window_transcode_offer.cpp
+    main_window_popup.cpp
     main_window_proxy.cpp
+    popup_monitor.cpp
     proxy_dialogs.cpp
     dynamic_media_folders_window.cpp
     source_settings_dialog.cpp
@@ -143,6 +145,7 @@ add_library(lumenis_ui STATIC
     include/lumenis/ui/imf_window.h
     include/lumenis/ui/update_check.h
     include/lumenis/ui/source_settings_dialog.h
+    include/lumenis/ui/popup_monitor.h
     include/lumenis/ui/proxy_dialogs.h
     include/lumenis/ui/bin_container.h
     include/lumenis/ui/bin_dialogs.h

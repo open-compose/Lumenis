@@ -190,10 +190,10 @@ private slots:
     void unavailableOptionsKeepTheirDefaults() {
         Settings settings;
         settings.setValue("Interface", "classicCharacterMapping", true);   // later
-        settings.setValue("Bin", "doubleClickLoads", QStringLiteral("popup")); // later choice
+        settings.setValue("Export", "exportAs", QStringLiteral("omfi1")); // later choice
         settings.setValue("Bin", "autoSaveMinutes", QStringLiteral("x")); // wrong type
         QCOMPARE(settings.flag("Interface", "classicCharacterMapping"), false);
-        QCOMPARE(settings.text("Bin", "doubleClickLoads"), QStringLiteral("monitor"));
+        QCOMPARE(settings.text("Export", "exportAs"), QStringLiteral("aaf"));
         QCOMPARE(settings.number("Bin", "autoSaveMinutes"), 15);
         QVERIFY(settings.value("Nope", "nothing").isNull());
     }
@@ -314,7 +314,7 @@ private slots:
         favorites->setCurrentIndex(favorites->findData(QStringLiteral("bottom")));
         auto* loads = qobject_cast<QComboBox*>(bin.editor("doubleClickLoads"));
         auto* items = qobject_cast<QStandardItemModel*>(loads->model());
-        QVERIFY(!items->item(loads->findData(QStringLiteral("popup")))->isEnabled());
+        QVERIFY(items->item(loads->findData(QStringLiteral("popup")))->isEnabled()); // pop-up monitors are made
         QCOMPARE(bin.values().value("autoSaveMinutes").toInt(), 30);
         QCOMPARE(bin.values().value("favoritesAt").toString(), QStringLiteral("bottom"));
 
@@ -364,15 +364,14 @@ private slots:
         QCOMPARE(general.values().value("defaultStartTc").toString(), QStringLiteral("00:01:00;02"));
 
         // The controls start from what Settings::value() would return: a
-        // stored value of the wrong type, an unknown choice or a choice not
-        // available yet shows the default.
+        // stored value of the wrong type or an unknown choice shows the default; a choice now available shows itself.
         SettingsDialog wrong(kind("Bin"), SettingEntry{QStringLiteral("Bin"), {}, true,
                                                        {{QStringLiteral("autoSaveMinutes"), QStringLiteral("x")},
                                                         {QStringLiteral("favoritesAt"), QStringLiteral("nowhere")},
                                                         {QStringLiteral("doubleClickLoads"), QStringLiteral("popup")}}});
         QCOMPARE(qobject_cast<QSpinBox*>(wrong.editor("autoSaveMinutes"))->value(), 15);
         auto* wrongLoads = qobject_cast<QComboBox*>(wrong.editor("doubleClickLoads"));
-        QCOMPARE(wrongLoads->currentData().toString(), kind("Bin").option("doubleClickLoads")->defaultValue.toString());
+        QCOMPARE(wrongLoads->currentData().toString(), QStringLiteral("popup"));
         auto* wrongFavorites = qobject_cast<QComboBox*>(wrong.editor("favoritesAt"));
         QCOMPARE(wrongFavorites->currentData().toString(), kind("Bin").option("favoritesAt")->defaultValue.toString());
     }

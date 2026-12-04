@@ -231,6 +231,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Load Filler |  | p.99 | works | ☐ | | |
 | MultiCamera Mode |  | p.1129 | works | ☐ | | |
 | Remote Play |  | p.204 | *later* | ☐ | | |
+| Resize Monitor to Image |  | p.381 | works | ☐ | | |
 | Show Single/Dual Monitor |  | p.381 | works | ☐ | | |
 | Sync Point Overwrite |  | p.496 | works | ☐ | | |
 | Freeze Frame > Other |  | p.562 | works | ☐ | | |
@@ -249,6 +250,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Background Queue Window |  | p.358 | works | ☐ | | |
 | Background Services |  | p.376 | works | ☐ | | |
 | Calculator | Ctrl+2 | p.100 | works | ☐ | | |
+| Clipboard Monitor |  | p.480 | works | ☐ | | |
 | Command Palette | Ctrl+3 | p.98 | works | ☐ | | |
 | Console | Ctrl+6 | p.101 | works | ☐ | | |
 | Dynamic Media Folders |  | p.372 | works | ☐ | | |
@@ -336,6 +338,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 232 menu commands, 210 of them working with a project open; the
+* 234 menu commands, 212 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

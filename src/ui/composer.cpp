@@ -1848,6 +1848,42 @@ void Composer::applyRows() {
 void Composer::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     if (display_.flowData) applyRows();
+    // The layout gives the pictures their sizes after this event.
+    if (resizeToImage_) QTimer::singleShot(0, this, &Composer::fitWindowToImage);
+}
+
+void Composer::setResizeToImage(bool on) {
+    if (resizeToImage_ == on) return;
+    resizeToImage_ = on;
+    if (on) QTimer::singleShot(0, this, &Composer::fitWindowToImage);
+}
+
+QSize Composer::sizeForImage(QSize current) const {
+    // The pictures shown side by side: what is left of each beside or above its picture comes off the window.
+    QList<MonitorPicture*> shown;
+    for (MonitorId m : {MonitorId::Source, MonitorId::Record}) {
+        if (MonitorPicture* p = picture(m); p && p->isVisible() && p->width() > 0 && p->height() > 0) shown << p;
+    }
+    if (shown.isEmpty()) return current;
+    const MonitorPicture* p = shown.first();
+    const QRect pic = p->pictureRect();
+    const int spareW = p->width() - pic.width();
+    const int spareH = p->height() - pic.height();
+    if (spareW > 1) return {current.width() - spareW * static_cast<int>(shown.size()), current.height()};
+    if (spareH > 1) return {current.width(), current.height() - spareH};
+    return current;
+}
+
+void Composer::fitWindowToImage() {
+    if (!resizeToImage_ || fittingImage_) return;
+    QWidget* w = window();
+    // A docked Composer: its panel decides its size.
+    if (!w || w == this || w->inherits("lumenis::ui::MainWindow")) return;
+    const QSize want = sizeForImage(w->size());
+    if (want == w->size()) return;
+    fittingImage_ = true;
+    w->resize(want);
+    fittingImage_ = false;
 }
 
 void Composer::setSecondTracking(MonitorId monitor, model::TrackingFormat format) {
@@ -3200,6 +3236,12 @@ QMenu* Composer::contextMenu() {
     menu->setAttribute(Qt::WA_DeleteOnClose);
     QAction* single = menu->addAction(tr("Show Single/Dual Monitor"));
     connect(single, &QAction::triggered, this, [this] { perform(QStringLiteral("composer.show_single_dual_monitor")); });
+    // "Right click in the Composer monitor and select Resize Monitor to Image" (p.381).
+    QAction* resize = menu->addAction(tr("Resize Monitor to Image"));
+    resize->setObjectName(QStringLiteral("resizeMonitorToImage"));
+    resize->setCheckable(true);
+    resize->setChecked(resizeToImage_);
+    connect(resize, &QAction::triggered, this, [this] { emit commandRequested(QStringLiteral("composer.resize_monitor_to_image")); });
     // The Markers window (p.420).
     QAction* markers = menu->addAction(tr("Markers Window"));
     connect(markers, &QAction::triggered, this, [this] { emit commandRequested(QStringLiteral("tools.markers")); });

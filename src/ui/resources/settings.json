@@ -89,7 +89,7 @@
             {"key": "atticMaxFiles", "type": "int", "label": "Maximum files in a project's attic:", "min": 1, "max": 99999, "default": 1000, "page": 1153},
             {"key": "atticMaxVersions", "type": "int", "label": "Max versions of a file in the attic:", "min": 1, "max": 9999, "default": 50, "page": 1153},
             {"key": "doubleClickLoads", "type": "choice", "style": "menu", "label": "Double-click loads object in:", "default": "monitor", "page": 1153,
-             "choices": [{"value": "popup", "label": "New Pop-up Monitor", "later": true}, {"value": "monitor", "label": "Source or Record Monitor"}]},
+             "choices": [{"value": "popup", "label": "New Pop-up Monitor"}, {"value": "monitor", "label": "Source or Record Monitor"}]},
             {"key": "favoritesAt", "type": "choice", "style": "menu", "label": "Favorite Bins show at:", "default": "top", "page": 1153,
              "choices": [{"value": "top", "label": "Top of the Bin Container Sidebar"}, {"value": "bottom", "label": "Bottom of the Bin Container Sidebar"}]},
             {"key": "quickFilter", "type": "choice", "style": "menu", "label": "If no column is selected in the Bin, typing in the Quick Filter text box will:", "default": "name", "page": 1153,
@@ -186,7 +186,7 @@
         {
           "name": "Viewer",
           "options": [
-            {"key": "resizeToImage", "type": "bool", "label": "Resize Monitor to Image", "default": false, "page": 1161, "later": true},
+            {"key": "resizeToImage", "type": "bool", "label": "Resize Monitor to Image", "default": false, "page": 1161},
             {"key": "sourceTargetMask", "type": "choice", "style": "menu", "label": "Source Monitor Target Mask", "default": "none", "page": 1161,
              "choices": [{"value": "none", "label": "No Mask"}, {"value": "white", "label": "Mix to White"}, {"value": "black", "label": "Mix to Black"}, {"value": "blackMask", "label": "Black Mask"}]},
             {"key": "recordTargetMask", "type": "choice", "style": "menu", "label": "Record Monitor Target Mask", "default": "none", "page": 1161,

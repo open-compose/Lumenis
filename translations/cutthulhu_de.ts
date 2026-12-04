@@ -3857,6 +3857,14 @@
         <source>Segment Preview</source>
         <translation type="unfinished">Segmentvorschau</translation>
     </message>
+    <message>
+        <source>Resize Monitor to Image</source>
+        <translation type="unfinished">Monitor an Bild anpassen</translation>
+    </message>
+    <message>
+        <source>Clipboard Monitor</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -9320,6 +9328,10 @@ Erstellungsdatum: %4</translation>
     <message>
         <source>Audio Follow Video</source>
         <translation type="unfinished">Audio folgt Video</translation>
+    </message>
+    <message>
+        <source>Resize Monitor to Image</source>
+        <translation type="unfinished">Monitor an Bild anpassen</translation>
     </message>
 </context>
 <context>
@@ -15153,6 +15165,14 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
         <source>Transcribe: the clips&apos; media cannot be found in the project&apos;s bins.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Clipboard Monitor: the Clipboard is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clipboard Contents</source>
+        <translation type="unfinished">Inhalt der Zwischenablage</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -16250,6 +16270,25 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
     <message>
         <source>Blank Panel</source>
         <translation type="unfinished">Leeres Panel</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::PopUpMonitor</name>
+    <message>
+        <source>Ganged</source>
+        <translation type="unfinished">Gekoppelt</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Monitor</source>
+        <translation type="unfinished">Monitor leeren</translation>
+    </message>
+    <message>
+        <source>Clear Menu</source>
+        <translation type="unfinished">Menü leeren</translation>
     </message>
 </context>
 <context>

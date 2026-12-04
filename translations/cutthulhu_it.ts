@@ -3857,6 +3857,14 @@
         <source>Segment Preview</source>
         <translation type="unfinished">Anteprima segmento</translation>
     </message>
+    <message>
+        <source>Resize Monitor to Image</source>
+        <translation type="unfinished">Ridimensiona il monitor all&apos;immagine</translation>
+    </message>
+    <message>
+        <source>Clipboard Monitor</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -9320,6 +9328,10 @@ Data creazione: %4</translation>
     <message>
         <source>Audio Follow Video</source>
         <translation type="unfinished">Audio segue video</translation>
+    </message>
+    <message>
+        <source>Resize Monitor to Image</source>
+        <translation type="unfinished">Ridimensiona il monitor all&apos;immagine</translation>
     </message>
 </context>
 <context>
@@ -15153,6 +15165,14 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
         <source>Transcribe: the clips&apos; media cannot be found in the project&apos;s bins.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Clipboard Monitor: the Clipboard is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clipboard Contents</source>
+        <translation type="unfinished">Contenuto degli Appunti</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -16250,6 +16270,25 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
     <message>
         <source>Blank Panel</source>
         <translation type="unfinished">Pannello vuoto</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::PopUpMonitor</name>
+    <message>
+        <source>Ganged</source>
+        <translation type="unfinished">In gang</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Monitor</source>
+        <translation type="unfinished">Svuota monitor</translation>
+    </message>
+    <message>
+        <source>Clear Menu</source>
+        <translation type="unfinished">Menu Svuota</translation>
     </message>
 </context>
 <context>

@@ -76,6 +76,7 @@ lumenis_add_test(tst_background_services SOURCES tst_background_services.cpp LIB
 lumenis_add_test(tst_imf_ui SOURCES tst_imf_ui.cpp LIBS ${ui_test_libs})
 lumenis_add_test(tst_update_check SOURCES tst_update_check.cpp LIBS ${ui_test_libs})
 lumenis_add_test(tst_frameflex_ui SOURCES tst_frameflex_ui.cpp LIBS ${ui_test_libs})
+lumenis_add_test(tst_popup_monitor SOURCES tst_popup_monitor.cpp LIBS ${ui_test_libs})
 lumenis_add_test(tst_transcripts_ui SOURCES tst_transcripts_ui.cpp LIBS ${ui_test_libs})
 lumenis_add_test(tst_autosequence SOURCES tst_autosequence.cpp LIBS ${ui_test_libs})
 lumenis_add_test(tst_audio_suite_ui SOURCES tst_audio_suite_ui.cpp LIBS ${ui_test_libs} lumenis::media)

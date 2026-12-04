@@ -3858,6 +3858,14 @@
         <source>Segment Preview</source>
         <translation type="unfinished">Réamhamharc Deighleáin</translation>
     </message>
+    <message>
+        <source>Resize Monitor to Image</source>
+        <translation type="unfinished">Athraigh Méid an Mhonatóra go dtí an Íomhá</translation>
+    </message>
+    <message>
+        <source>Clipboard Monitor</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -9322,6 +9330,10 @@ Dáta Cruthaithe: %4</translation>
     <message>
         <source>Audio Follow Video</source>
         <translation type="unfinished">Leanann Fuaim an Fhís</translation>
+    </message>
+    <message>
+        <source>Resize Monitor to Image</source>
+        <translation type="unfinished">Athraigh Méid an Mhonatóra go dtí an Íomhá</translation>
     </message>
 </context>
 <context>
@@ -15204,6 +15216,14 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>Transcribe: the clips&apos; media cannot be found in the project&apos;s bins.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Clipboard Monitor: the Clipboard is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clipboard Contents</source>
+        <translation type="unfinished">Ábhar na Gearrthaisce</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -16303,6 +16323,25 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Blank Panel</source>
         <translation type="unfinished">Painéal Bán</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::PopUpMonitor</name>
+    <message>
+        <source>Ganged</source>
+        <translation type="unfinished">Nasctha le chéile</translation>
+    </message>
+    <message>
+        <source>(empty)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Monitor</source>
+        <translation type="unfinished">Glan an Monatóir</translation>
+    </message>
+    <message>
+        <source>Clear Menu</source>
+        <translation type="unfinished">Roghchlár Glanta</translation>
     </message>
 </context>
 <context>

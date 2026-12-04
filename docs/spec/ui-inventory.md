@@ -2050,7 +2050,7 @@ p.610–640, ch. 13 p.432–434).**
   it holds one item. Source monitor right-click > Clipboard Contents, or
   the Edit tab's Clipboard Contents button, loads it as "Clipboard
   Contents.n"; with Alt, Lift, Extract or Copy load it as "<sequence>.Sub".
-  Tools > Clipboard Monitor.
+  Tools > Clipboard Monitor opens it in a pop-up monitor (docs/spec/popup-monitors.md).
 * **Replace Edit (p.467–468):** the positions in the two monitors are the
   sync frames; the segment's (or the IN to OUT's) length is kept.
 * **Top and Tail (p.639):** the T-R-X and T-E-X key sequences.
@@ -2255,7 +2255,7 @@ p.610–640, ch. 13 p.432–434).**
   The labels follow the guide.
   * **Bin** (p.1152–1154).
   * **Composer** (p.1158–1161): Window, Edit, Move, MultiCam and Viewer
-    tabs (Viewer: the Target Masks, 8.5e3, and Color Spaces, 8.5e4a; Resize Monitor to Image later).
+    tabs (Viewer: the Target Masks, 8.5e3, Color Spaces, 8.5e4a, and Resize Monitor to Image, docs/spec/popup-monitors.md).
   * **Effect Editor** (p.1171–1172): the Effect Editor's options
     (docs/spec/effect-keyframes.md).
   * **General** (p.1191–1193).
