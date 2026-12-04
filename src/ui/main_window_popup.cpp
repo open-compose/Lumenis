@@ -53,14 +53,14 @@ PopUpMonitor* MainWindow::openPopUpMonitor(const QString& binId, const model::Bi
     connect(monitor, &PopUpMonitor::commandRequested, this, [this](const QString& id) {
         if (QAction* a = commands_.action(id)) a->trigger();
     });
+    // Raw pointers compared only: the object is half destroyed here.
     connect(monitor, &QObject::destroyed, this, [this, monitor] {
         popUps_.removeAll(monitor);
         if (activePopUp_ == monitor) activePopUp_ = nullptr;
     });
     // A new monitor opens a little below and right of the last one (ours), on the screen.
-    const QPoint at = popUps_.size() > 1 && popUps_.at(popUps_.size() - 2)
-                          ? popUps_.at(popUps_.size() - 2)->pos() + QPoint(24, 24)
-                          : mapToGlobal(QPoint(width() / 3, height() / 4));
+    const QPoint at = popUps_.size() > 1 ? popUps_.at(popUps_.size() - 2)->pos() + QPoint(24, 24)
+                                         : mapToGlobal(QPoint(width() / 3, height() / 4));
     monitor->move(at);
     monitor->show();
     monitor->raise();
@@ -70,10 +70,7 @@ PopUpMonitor* MainWindow::openPopUpMonitor(const QString& binId, const model::Bi
 }
 
 QList<PopUpMonitor*> MainWindow::popUpMonitors() const {
-    QList<PopUpMonitor*> out;
-    for (const QPointer<PopUpMonitor>& p : popUps_)
-        if (p) out << p;
-    return out;
+    return popUps_;
 }
 
 // The picture of a pop-up monitor's clip: a sequence (or a title, or a synced subclip) composited from all its video

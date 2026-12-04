@@ -1455,9 +1455,10 @@ private:
     bool scrubbing_ = false;
     bool playingTone_ = false;
     // Pop-up monitors (main_window_popup.cpp): the open ones, the one used last, Gang's bookkeeping (the Record
-    // monitor's item and position last seen; whether a gang move is being passed on).
-    QList<QPointer<PopUpMonitor>> popUps_;
-    QPointer<PopUpMonitor> activePopUp_;
+    // monitor's item and position last seen; whether a gang move is being passed on). Plain pointers, taken out by each
+    // monitor's QObject::destroyed: a QPointer compared there would cast the half-destroyed object (UBSan).
+    QList<PopUpMonitor*> popUps_;
+    PopUpMonitor* activePopUp_ = nullptr;
     std::pair<QString, std::int64_t> gangRecord_;
     bool followingGang_ = false;
     QImage popUpPicture(const model::LoadedClip& loaded, std::int64_t at, QSize size);
