@@ -6,6 +6,7 @@
 // a folder; AS-11 without segments; an AS-02 Export Volume.
 #include "lumenis/ext/provider.h"
 #include "lumenis/media/media.h"
+#include "lumenis/media/mixdown.h"
 #include "lumenis/media/as11.h"
 #include "lumenis/media/dcp.h"
 #include "lumenis/media/movie_export.h"
@@ -335,6 +336,42 @@ private slots:
         QVERIFY(info);
         QCOMPARE(info->firstVideo()->length, 2);
         QCOMPARE(greyAt(marked, 0), colourOf(3).red());
+
+        // Direct Out (p.877-879, p.922): each monitored track's channels as the movie's, in track order, with no mix or
+        // pan. Centred, the stereo mix would put each track at -3 dB on both sides, so both at about 0.35; Direct Out has
+        // each track's own 0.25.
+        settings.setValue(QStringLiteral("Export"), QStringLiteral("useMarks"), false);
+        settings.setValue(QStringLiteral("Export"), QStringLiteral("movieAudioFormat"), QStringLiteral("direct"));
+        settings.setValue(QStringLiteral("Export"), QStringLiteral("movieAudioCodec"), QStringLiteral("pcm"));
+        settings.setValue(QStringLiteral("Audio"), QStringLiteral("defaultPan"), QStringLiteral("centered"));
+        {
+            media::MixdownRequest request;
+            request.sequence = composer.state(MonitorId::Record).current()->item;
+            const model::Sequence cut = model::Sequence::fromItem(request.sequence);
+            for (const model::Track& t : cut.tracks())
+                if (t.kind == model::TrackKind::Audio) request.tracks << t.name();
+            const QStringList outputs = media::directOutChannels(request);
+            QVERIFY(!outputs.isEmpty());
+            const QString direct = dir.filePath(QStringLiteral("Direct.mov"));
+            window.setExportHook([&](ExportAsDialog& dialog) {
+                dialog.setPath(direct);
+                return true;
+            });
+            commands.action(QStringLiteral("file.output.export_to_file"))->trigger();
+            const auto directInfo = media::probe(direct);
+            QVERIFY(directInfo);
+            QCOMPARE(directInfo->audio().size(), std::size_t(1));
+            QCOMPARE(directInfo->audio().front()->channels, static_cast<int>(outputs.size()));
+            media::AudioReader directSound;
+            QVERIFY(directSound.open(direct));
+            const std::vector<float> got = directSound.samples(0, 1920);
+            const auto channels = static_cast<std::size_t>(outputs.size());
+            QVERIFY(got.size() >= 1000 * channels);
+            for (std::size_t c = 0; c < channels; ++c) {
+                QVERIFY2(std::abs(got[1000 * channels + c] - 0.25f) < 0.02f, qPrintable(QString::number(got[1000 * channels + c])));
+            }
+        }
+        settings.setValue(QStringLiteral("Export"), QStringLiteral("movieAudioFormat"), QStringLiteral("stereo"));
 
         // A master clip through a sequence of its own, at its own timecode; Video only.
         settings.setValue(QStringLiteral("Export"), QStringLiteral("useMarks"), false);

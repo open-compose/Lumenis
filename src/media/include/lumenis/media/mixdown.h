@@ -9,6 +9,7 @@
 #include <QStringList>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -44,7 +45,18 @@ struct MixdownRequest {
     bool includeMaster = false;
     bool alternatingPan = true;   // Audio settings, Default Pan for mono tracks (p.1147)
     ClipLookup clips;
+    // Direct Out (an export's Audio Format, p.877; the Audio Mixer's Direct, p.922): no mix. "Direct maps all audio
+    // tracks in numerical sequence to existing output channels. Mono tracks are mapped to single output channels, and
+    // stereo tracks are mapped to pairs of output channels ... Direct out ignores pan effects": each channel of each
+    // track in `tracks`, in the sequence's track order, is an output of its own (up to kDirectOutChannels); `format`
+    // is not used.
+    bool direct = false;
 };
+
+// The most channels Direct Out makes ("up to sixteen channels of output", p.922).
+constexpr int kDirectOutChannels = 16;
+// Direct Out's outputs for the request: each track's channels in track order ("A1", "A2#2" ...; channelTrackKey()).
+QStringList directOutChannels(const MixdownRequest& request);
 
 // Renders `count` samples of each output track from sample `at` of the range (48 kHz) into
 // out[track] (resized to count).
@@ -61,6 +73,8 @@ private:
     std::int64_t offset_; // the range's first output sample
     std::int64_t samples_;
     AudioMix mix_;
+    // Direct Out: one mix per output, of that channel's pieces alone.
+    std::vector<std::unique_ptr<AudioMix>> direct_;
 };
 
 // The mixdown as a new audio clip ("<sequence> Mixdown", ours) of managed media on the creation's

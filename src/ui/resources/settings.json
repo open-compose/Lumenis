@@ -489,7 +489,7 @@
              "choices": [{"value": "legal", "label": "601/709 (Legal Range)"}, {"value": "full", "label": "RGB (Full Range)"}]},
             {"key": "movieAudioFormat", "type": "choice", "style": "menu", "label": "Audio Format", "default": "stereo", "page": 1180,
              "choices": [{"value": "mono", "label": "Mono"}, {"value": "stereo", "label": "Stereo"}, {"value": "5.1", "label": "5.1"},
-                         {"value": "7.1", "label": "7.1"}, {"value": "direct", "label": "Direct Out", "later": true}]},
+                         {"value": "7.1", "label": "7.1"}, {"value": "direct", "label": "Direct Out"}]},
             {"key": "movieAudioCodec", "type": "choice", "style": "menu", "label": "Audio Compression", "default": "pcm", "page": 897,
              "choices": [{"value": "pcm", "label": "PCM"}, {"value": "aac", "label": "AAC"}]},
             {"key": "movieSampleRate", "type": "choice", "style": "menu", "label": "Sample Rate", "default": "48000", "page": 879,

@@ -6931,6 +6931,14 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
     request.format = mix;
     request.alternatingPan = s.text(QStringLiteral("Audio"), QStringLiteral("defaultPan")) != QLatin1String("centered");
     request.clips = [this](const QString& bin, const QString& clipId) { return composer_->resolve(bin, clipId); };
+    // Direct Out (the MOV and MP4 tab's Audio Format, p.877-879): each monitored track's channels as the movie's, in track
+    // order, with no mix or pan (MixdownRequest::direct).
+    if (!sound && !mxf && layout == QLatin1String("direct")) {
+        request.direct = true;
+        const auto outputs = media::directOutChannels(request);
+        if (outputs.isEmpty()) request.direct = false; // no sound tracks: the stereo silence
+        else o.audioChannels = static_cast<int>(outputs.size());
+    }
     std::optional<media::MixdownRenderer> renderer;
     if (o.audio) renderer.emplace(request);
     media::MovieSource source;

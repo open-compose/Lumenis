@@ -40,7 +40,7 @@ p.898-899, the QuickTime Movie options p.1179-1180).
 | Image Size | the project raster or a preset | p.895 |
 | Source Scaling | Stretch, Pillarbox/letterbox, Center crop, Center keep size | p.895-896 |
 | Color Levels | 601/709 (Legal Range), RGB (Full Range) | p.881, p.897 |
-| Audio Format | Mono, Stereo, 5.1, 7.1 (Direct Out later) | p.1179-1180 |
+| Audio Format | Mono, Stereo, 5.1, 7.1, Direct Out | p.1179-1180 |
 | Audio Compression | PCM, AAC | p.897 |
 | Sample Rate | 48 kHz, 44.1 kHz | p.879, p.1178 |
 | Bit Depth | 16 bit, 24 bit | p.1178 |
@@ -151,14 +151,22 @@ Export As **MXF OP1a**, **XDCAM MXF OP1a** and **MXF OP1a (legacy)**
 * **Audio Format** Mono, Stereo, 5.1 or 7.1 as one sound track of that many
   channels (ours; "Up to 16 channels", p.888, later with more than the mix's
   formats); **Audio Sample Rate** 48 kHz; **Bit Depth** 16 or 24.
+* **Direct Out** (p.877-879; the Audio Mixer's Direct, p.922: "Direct maps all audio tracks in numerical sequence to
+  existing output channels. Mono tracks are mapped to single output channels, and stereo tracks are mapped to pairs of
+  output channels ... Direct out ignores pan effects"): each channel of each monitored track, in track order, is a
+  channel of the movie's one sound track, up to 16, at its volume and through its track's inserts
+  (`MixdownRequest::direct`, `media::directOutChannels`; test `tst_movie_export_ui exportSequenceAndClip`). Ours: no
+  channel map; the tracks go to the channels in order.
 * The picture is the project's raster, legal range; the item's timecode is
   embedded.
 
 ## Not yet
 
-* QuickTime Movie's Same as Source and QuickTime Reference (p.879-880),
+* QuickTime Movie's Same as Source and QuickTime Reference (p.879-880; a reference movie "contains pointers to the
+  original media in ... the Avid MediaFiles directory", which QuickTime plays only with "a third-party QuickTime
+  plug-in"; MOV data references into MXF essence, with effects and filler rendered first),
   Display Aspect Ratio, File Field Order and Create Preview (p.1179-1180).
-* MP4's Frame Rate (p.896), Direct Out, the custom Color Space (p.897),
+* MP4's Frame Rate (p.896), the custom Color Space (p.897),
   Tier (p.899) and Render Unrendered Effects (p.1175).
 * Export by dragging to a folder (p.869): with the Send To templates in 7.1c.
 * Export's "Mask Margins active area" source raster (p.894). Enable Mask Regions burns the mask margins into movie and

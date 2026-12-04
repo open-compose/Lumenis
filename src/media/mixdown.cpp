@@ -172,15 +172,63 @@ std::vector<SpeakerGains> matrixFor(const MixdownRequest& r) {
 
 } // namespace
 
+QStringList directOutChannels(const MixdownRequest& request) {
+    QStringList out;
+    const model::Sequence seq = model::Sequence::fromItem(request.sequence);
+    for (const model::Track& t : seq.tracks()) {
+        if (t.kind != model::TrackKind::Audio || !request.tracks.contains(t.name())) continue;
+        const int n = std::max(1, model::channelCount(t.format));
+        for (int c = 0; c < n && out.size() < kDirectOutChannels; ++c) out << channelTrackKey(t.name(), c);
+    }
+    return out;
+}
+
 MixdownRenderer::MixdownRenderer(const MixdownRequest& request)
     : channels_(mixdownChannels(request.format)),
       offset_(framesToSamples(request.start, request.sequence.editRate)),
       samples_(std::max<std::int64_t>(framesToSamples(request.end, request.sequence.editRate) - offset_, 0)),
-      mix_(piecesFor(request), insertsFor(request)) {
-    mix_.setOutput(matrixFor(request));
+      mix_(request.direct ? std::vector<AudioPiece>{} : piecesFor(request), request.direct ? TrackInserts{} : insertsFor(request)) {
+    if (!request.direct) {
+        mix_.setOutput(matrixFor(request));
+        return;
+    }
+    // Direct Out: each output plays its channel's pieces at their volume, on the left alone, without their pan, and
+    // through that track's inserts.
+    const QStringList keys = directOutChannels(request);
+    channels_ = static_cast<int>(keys.size());
+    const std::vector<AudioPiece> all = audioPieces(
+        request.sequence, request.clips, [&request](const QString& t) { return request.tracks.contains(t); }, request.alternatingPan);
+    const TrackInserts inserts = insertsFor(request);
+    SpeakerGains left{};
+    left[static_cast<std::size_t>(Speaker::L)] = 1.0f;
+    for (const QString& key : keys) {
+        std::vector<AudioPiece> pieces;
+        for (AudioPiece p : all) {
+            if (p.track != key) continue;
+            p.left = p.gain;
+            p.right = 0.0f;
+            p.monoGain = true;
+            p.speaker = -1;
+            p.surround.reset();
+            pieces.push_back(std::move(p));
+        }
+        TrackInserts own;
+        if (const auto it = inserts.find(key); it != inserts.end()) own.insert(*it);
+        auto mix = std::make_unique<AudioMix>(std::move(pieces), own);
+        mix->setOutput(std::vector<SpeakerGains>{left});
+        direct_.push_back(std::move(mix));
+    }
 }
 
 void MixdownRenderer::render(std::int64_t at, int count, std::vector<std::vector<float>>& out) {
+    if (!direct_.empty()) {
+        out.resize(direct_.size());
+        for (std::size_t c = 0; c < direct_.size(); ++c) {
+            out[c].assign(static_cast<std::size_t>(std::max(count, 0)), 0.0f);
+            if (count > 0) direct_[c]->render(offset_ + at, count, out[c].data());
+        }
+        return;
+    }
     const auto chs = static_cast<std::size_t>(channels_);
     std::vector<float> mixed(chs * static_cast<std::size_t>(std::max(count, 0)));
     if (count > 0) mix_.render(offset_ + at, count, mixed.data());
