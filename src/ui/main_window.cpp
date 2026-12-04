@@ -8701,7 +8701,9 @@ void MainWindow::preparePunchIn() {
 void MainWindow::prepareAudioSuite() {
     QList<QPair<QString, QString>> drives;
     for (const media::MediaDrive& d : media::mediaDrives()) drives.append({d.name, d.root});
-    const media::MediaCreation creation = mediaCreation(QStringLiteral("transcode"));
+    // The Target Drive starts at the Media Creation setting's Render tab Audio Drive (p.1207; ours: an AudioSuite render
+    // on a segment is a render).
+    const media::MediaCreation creation = mediaCreation(QStringLiteral("render"));
     audioSuite_->setDrives(drives, creation.audioDrive.isEmpty() ? creation.videoDrive : creation.audioDrive);
     QList<QPair<QString, QString>> bins;
     for (const BinDocument* d : binContainer_->openDocuments()) {
@@ -8766,7 +8768,8 @@ std::optional<model::AudioSuiteEffect> MainWindow::renderAudioSuite(const model:
         return std::nullopt;
     }
     const model::LoadedClip* rec = composer_->state(MonitorId::Record).current();
-    media::MediaCreation creation = mediaCreation(QStringLiteral("transcode"));
+    // Rendered sound goes to the Render tab's Audio Drive (p.1207) unless the tool's Target Drive says otherwise.
+    media::MediaCreation creation = mediaCreation(QStringLiteral("render"));
     if (!drive.isEmpty()) {
         creation.videoDrive = drive;
         creation.audioDrive = drive;

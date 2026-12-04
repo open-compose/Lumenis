@@ -12,6 +12,7 @@
 #include "lumenis/model/nest.h"
 #include "lumenis/model/promote3d.h"
 #include "lumenis/model/sequence.h"
+#include "lumenis/media/link.h"
 #include "lumenis/model/title_clip.h"
 #include "lumenis/model/titler.h"
 #include "lumenis/ui/bin_container.h"
@@ -222,6 +223,57 @@ private slots:
         const model::Sequence undone = model::Sequence::fromItem(window.composer().state(MonitorId::Record).current()->item);
         QVERIFY(model::isClassicTitleEffect(*undone.track(QStringLiteral("V2"))->segments.at(0).effect));
         tool->hide();
+        media::setExtraMediaDrives({});
+    }
+
+    // The Media Creation setting's Titles tab (p.1207): a title saved without a drive or resolution of its own takes
+    // the tab's Video Resolution and Video Drive.
+    void titlesTabOfMediaCreation() {
+        QTemporaryDir dir;
+        const QString first = dir.filePath(QStringLiteral("First"));
+        const QString second = dir.filePath(QStringLiteral("Second"));
+        QVERIFY(QDir().mkpath(first) && QDir().mkpath(second));
+        media::setExtraMediaDrives({first, second});
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Film"));
+        project.settings.name = QStringLiteral("Film");
+        project.settings.format.editRate = Rational(25);
+        project.settings.format.width = 320;
+        project.settings.format.height = 180;
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        const QString kind = QStringLiteral("Media Creation");
+        window.settings().setValue(kind, QStringLiteral("titlesResolution"), QStringLiteral("dnx_lb"));
+        window.settings().setValue(kind, QStringLiteral("titlesVideoDrive"), second);
+        window.settings().setValue(kind, QStringLiteral("renderAudioDrive"), first);
+        QCOMPARE(window.mediaCreation(QStringLiteral("titles")).resolution.id, QStringLiteral("dnx_lb"));
+        QCOMPARE(window.mediaCreation(QStringLiteral("titles")).videoDrive, QDir::cleanPath(second));
+        QCOMPARE(window.mediaCreation(QStringLiteral("render")).audioDrive, QDir::cleanPath(first));
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        model::ClassicTitle title;
+        model::ClassicObject box;
+        box.id = QStringLiteral("Box 1");
+        box.kind = model::ClassicKind::Box;
+        box.rect = QRectF(0, 0, 960, 540);
+        box.fill.color = QStringLiteral("#ff0000");
+        title.objects << box;
+        TitleToolWindow::SaveRequest request;
+        request.name = QStringLiteral("Tab Title");
+        request.bin = binId;
+        QString error;
+        const QString id = window.saveClassicTitle(title, request, QString(), &error);
+        QVERIFY2(!id.isEmpty(), qPrintable(error));
+        const model::TitleMedia made = model::titleMediaOf(*model::titleSegmentOf(*bin->bin().item(id)));
+        QCOMPARE(made.resolution, QStringLiteral("dnx_lb"));
+        const auto fill = media::linkOf(*bin->bin().item(made.fill));
+        QVERIFY(fill);
+        QVERIFY2(QDir::cleanPath(fill->path).startsWith(QDir::cleanPath(second)), qPrintable(fill->path));
         media::setExtraMediaDrives({});
     }
 

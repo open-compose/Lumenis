@@ -757,11 +757,11 @@
         {
           "name": "Titles",
           "options": [
-            {"key": "titlesResolution", "type": "choice", "choicesFrom": "resolutions", "style": "menu", "label": "Video Resolution", "default": "dnx_hq", "page": 1207, "later": true,
+            {"key": "titlesResolution", "type": "choice", "choicesFrom": "resolutions", "style": "menu", "label": "Video Resolution", "default": "dnx_hq", "page": 1207,
              "choices": [{"value": "dnx_lb", "label": "Avid DNx LB"}, {"value": "dnx_sq", "label": "Avid DNx SQ"}, {"value": "dnx_hq", "label": "Avid DNx HQ"}, {"value": "dnx_hqx", "label": "Avid DNx HQX"}, {"value": "dnx_444", "label": "Avid DNx 444"}]},
-            {"key": "titlesApplyResolution", "type": "applyToAll", "applies": "resolution", "label": "Apply to All", "page": 1207, "later": true},
-            {"key": "titlesVideoDrive", "type": "drive", "label": "Video Drive", "default": "", "page": 1207, "later": true},
-            {"key": "titlesApplyDrives", "type": "applyToAll", "applies": "drives", "label": "Apply to All", "page": 1207, "later": true}
+            {"key": "titlesApplyResolution", "type": "applyToAll", "applies": "resolution", "label": "Apply to All", "page": 1207},
+            {"key": "titlesVideoDrive", "type": "drive", "label": "Video Drive", "default": "", "page": 1207},
+            {"key": "titlesApplyDrives", "type": "applyToAll", "applies": "drives", "label": "Apply to All", "page": 1207}
           ]
         },
         {
@@ -802,7 +802,7 @@
              "choices": [{"value": "dnx_lb", "label": "Avid DNx LB"}, {"value": "dnx_sq", "label": "Avid DNx SQ"}, {"value": "dnx_hq", "label": "Avid DNx HQ"}, {"value": "dnx_hqx", "label": "Avid DNx HQX"}, {"value": "dnx_444", "label": "Avid DNx 444"}]},
             {"key": "renderApplyResolution", "type": "applyToAll", "applies": "resolution", "label": "Apply to All", "page": 1207},
             {"key": "renderVideoDrive", "type": "drive", "label": "Video Drive", "default": "", "page": 1207},
-            {"key": "renderAudioDrive", "type": "drive", "label": "Audio Drive", "default": "", "page": 1207, "later": true},
+            {"key": "renderAudioDrive", "type": "drive", "label": "Audio Drive", "default": "", "page": 1207},
             {"key": "renderApplyDrives", "type": "applyToAll", "applies": "drives", "label": "Apply to All", "page": 1207},
             {"key": "renderEffectsProcessing", "type": "choice", "style": "menu", "label": "Effects Processing", "default": "automatic", "page": 1208,
              "choices": [{"value": "8bit", "label": "8-bit"}, {"value": "16bit", "label": "16-bit"}, {"value": "32bit", "label": "32-bit"}, {"value": "automatic", "label": "Automatic"}]},
