@@ -6,11 +6,15 @@
 
 #include <array>
 #include <functional>
+#include <memory>
+#include <optional>
 
 // The colour transformations of the Source Settings' Color Encoding tab (Editing Guide p.539-540; 8.5c,
 // docs/spec/color-adapters.md), applied to a clip's frames before its spatial adapter (MainWindow::adaptedFrame). Values
 // are RGB from 0 to 1, full range unless a transformation's name says video levels (16-235 in 8 bits).
 namespace lumenis::media {
+
+struct LutFile; // lut_file.h
 
 // One step of a transformation: a curve applied to each channel, a 3 x 3 matrix on the three (row by row), or a mapping
 // of the whole colour (a 3D LUT, a CDL's saturation).
@@ -21,6 +25,12 @@ struct ColorStep {
     std::function<std::array<double, 3>(const std::array<double, 3>&)> mapping;
     // Whether the step mixes the channels, so that it is worked out per pixel.
     bool mixes() const { return isMatrix || static_cast<bool>(mapping); }
+    // What the GPU path (gpu.h, which cannot run a std::function) needs to run a mapping itself: a LUT file's tables, or
+    // a CDL's slope, offset and power (nine values) or saturation. A mapping with none of them is baked into a table
+    // there, and a curve tabulated.
+    std::shared_ptr<const LutFile> lut;
+    std::optional<std::array<double, 9>> cdlSop;
+    std::optional<double> cdlSaturation;
 };
 using ColorTransformation = QList<ColorStep>;
 
@@ -50,6 +60,8 @@ QString acesWorkingSpaceTransformation();
 // type's "... to ACES"); unchanged otherwise. Applied to clips' transformations in ACES projects.
 QStringList withAcesWorkingSpace(const QStringList& names);
 bool hasColorTransformation(const QString& name);
+// The steps of `names`, in order, as applyColorTransformations() runs them (unknown names skipped): for the GPU path.
+QList<ColorStep> colorTransformationSteps(const QStringList& names);
 
 // The image with `names` applied, top to bottom ("Transformations are applied cumulatively starting from top to bottom",
 // p.540). Unknown names are skipped; the image is returned unchanged for none.

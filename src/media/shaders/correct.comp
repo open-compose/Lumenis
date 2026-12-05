@@ -1,0 +1,272 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::colorCorrected (gpu.cpp): a colour correction on each pixel, as color_correction.cpp's CorrectionPlan::pixel()
+// on the premultiplied picture (colorCorrectedPicture()): the HSL, Channels, Levels, Curves and Secondary groups in the
+// tool's order, each the processor's formula in single precision. The parameters are CorrectionPlan::gpuParameters()'s,
+// whose comment in color_correction.cpp gives each vec4.
+
+// The parameters' places (color_correction.cpp, the same names).
+const int kControls = 2, kWheels = 14, kLumaCounts = 18, kLumaPoints = 19, kMaxLumaPoints = 32, kChannels = 67,
+          kLevels = 80, kCurveCounts = 92, kCurvePoints = 93, kSecondary = 157, kMaxVectors = 12;
+
+const float kR = 0.2126, kG = 0.7152, kB = 0.0722;
+const float kPi = 3.14159265358979;
+
+// Y' in 8-bit video levels (16-235), Cb and Cr -0.5 to 0.5.
+vec3 toYcc(vec3 rgb) {
+    float y = kR * rgb.r + kG * rgb.g + kB * rgb.b;
+    return vec3(16.0 + 219.0 * y, (rgb.b - y) / (2.0 * (1.0 - kB)), (rgb.r - y) / (2.0 * (1.0 - kR)));
+}
+
+vec3 toRgb(vec3 c) {
+    float y = (c.x - 16.0) / 219.0;
+    float r = y + 2.0 * (1.0 - kR) * c.z;
+    float b = y + 2.0 * (1.0 - kB) * c.y;
+    float g = (y - kR * r - kB * b) / kG;
+    return clamp(vec3(r, g, b), 0.0, 1.0);
+}
+
+float rad(float degrees) { return degrees * kPi / 180.0; }
+// std::fmod's, then into -180 to 180 (model's hueDifference()).
+float hueDifference(float x, float y) {
+    float d = x - y;
+    d = d - 360.0 * trunc(d / 360.0);
+    if (d > 180.0) d -= 360.0;
+    if (d < -180.0) d += 360.0;
+    return d;
+}
+// std::remainder(x, 360).
+float remainder360(float x) { return x - 360.0 * roundEven(x / 360.0); }
+
+// One range's Controls tab (color_correction.cpp's controls()), from its three vec4s at `at`.
+vec3 controls(int at, vec3 c) {
+    int mask = int(p[at].x);
+    if ((mask & 1) != 0) c.yz = vec2(c.y * p[at].y - c.z * p[at].z, c.y * p[at].z + c.z * p[at].y);
+    if ((mask & 2) != 0) c.yz *= p[at].w;
+    if ((mask & 4) != 0) {
+        c.x = 125.5 + (c.x - 125.5) * p[at + 1].x;
+        c.yz *= p[at + 1].y;
+    }
+    if ((mask & 8) != 0) c.x += p[at + 1].z;
+    if ((mask & (16 | 32 | 64)) != 0) {
+        float l = (c.x - 16.0) / 219.0;
+        if ((mask & 16) != 0) l *= p[at + 1].w;
+        if ((mask & 32) != 0 && l > 0.0) l = pow(l, p[at + 2].x);
+        if ((mask & 64) != 0) l += p[at + 2].y;
+        c.x = 16.0 + 219.0 * l;
+    }
+    return c;
+}
+
+vec2 lumaPoint(int range, int i) {
+    vec4 v = p[kLumaPoints + range * (kMaxLumaPoints / 2) + i / 2];
+    return (i % 2) == 0 ? v.xy : v.zw;
+}
+
+// model::lumaRangeWeights().
+vec3 rangeWeights(float brightness) {
+    vec3 w;
+    for (int r = 0; r < 3; ++r) {
+        int n = int(p[kLumaCounts][r]);
+        float v = lumaPoint(r, 0).y;
+        if (brightness >= lumaPoint(r, n - 1).x) {
+            v = lumaPoint(r, n - 1).y;
+        } else {
+            for (int i = 1; i < n; ++i) {
+                vec2 b = lumaPoint(r, i);
+                if (brightness > b.x) continue;
+                vec2 a = lumaPoint(r, i - 1);
+                float t = b.x > a.x ? (brightness - a.x) / (b.x - a.x) : 0.0;
+                v = a.y + (b.y - a.y) * clamp(t, 0.0, 1.0);
+                break;
+            }
+        }
+        w[r] = max(0.0, v);
+    }
+    float sum = w.x + w.y + w.z;
+    if (sum <= 0.0) return vec3(0.0, 1.0, 0.0);
+    return w / sum;
+}
+
+bool anyControl(int at) { return int(p[at].x) != 0; }
+
+vec3 hslPixel(vec3 rgb) {
+    int flags = int(p[0].y);
+    vec3 c = toYcc(rgb);
+    if ((flags & 1) != 0) c.yz = -c.yz;
+    if ((flags & 2) != 0) c.x = 251.0 - c.x;
+    vec3 w = (flags & 4) != 0 ? rangeWeights(clamp(c.x, 0.0, 255.0)) : vec3(0.0);
+    c = controls(kControls, c);
+    for (int r = 0; r < 3; ++r) {
+        if (anyControl(kControls + 3 + r * 3)) c = mix(c, controls(kControls + 3 + r * 3, c), w[r]);
+    }
+    for (int i = 0; i < 4; ++i) {
+        vec4 wheel = p[kWheels + i];
+        if (wheel.x < 0.5) continue;
+        float share = i == 3 ? 1.0 : w[i];
+        c.y += wheel.y * share;
+        c.z += wheel.z * share;
+    }
+    if ((flags & 8) != 0 && c.x <= p[0].z) c = vec3(16.0, 0.0, 0.0);
+    if ((flags & 16) != 0 && c.x >= p[0].w) c = vec3(235.0, 0.0, 0.0);
+    return toRgb(c);
+}
+
+vec3 channelsPixel(vec3 rgb) {
+    float y = kR * rgb.r + kG * rgb.g + kB * rgb.b;
+    vec3 ycc = toYcc(rgb);
+    // Red, Green, Blue, Luma, Cr, Cb, Offset (color_correction.cpp's Component).
+    float components[8] = float[8](rgb.r, rgb.g, rgb.b, y, 0.5 + ycc.z, 0.5 + ycc.y, 1.0, 0.0);
+    vec3 out_ = rgb;
+    for (int ch = 0; ch < 3; ++ch) {
+        if (p[kChannels][ch] < 0.5) continue;
+        float v = 0.0;
+        for (int n = 0; n < 4; ++n) {
+            vec4 part = p[kChannels + 1 + ch * 4 + n];
+            v += part.x * components[clamp(int(part.y), 0, 7)];
+        }
+        out_[ch] = clamp(v, 0.0, 1.0);
+    }
+    return out_;
+}
+
+// model::levelsValue() with the tab's two vec4s at `at`.
+float levelsValue(int at, float value) {
+    vec4 a = p[at], b = p[at + 1];
+    float inBlack = a.y, inWhite = a.z, outBlack = a.w, outWhite = b.x, inGray = b.y, outGray = b.z;
+    if (value <= inBlack) return outBlack;
+    if (value >= inWhite) return outWhite;
+    float x = (value - inBlack) / (inWhite - inBlack);
+    float y = x;
+    if (b.w > 0.5) {
+        float g = clamp((inGray - inBlack) / (inWhite - inBlack), 0.01, 0.99);
+        float h = outWhite != outBlack ? clamp((outGray - outBlack) / (outWhite - outBlack), 0.01, 0.99) : 0.5;
+        y = x > 0.0 ? pow(x, log(h) / log(g)) : 0.0;
+    }
+    return outBlack + (outWhite - outBlack) * y;
+}
+
+float level8(int at, float v) { return (levelsValue(at, 16.0 + 219.0 * v) - 16.0) / 219.0; }
+
+vec3 levelsPixel(vec3 rgb) {
+    if (p[kLevels].x > 0.5) rgb = vec3(level8(kLevels, rgb.r), level8(kLevels, rgb.g), level8(kLevels, rgb.b));
+    for (int ch = 0; ch < 3; ++ch) {
+        if (p[kLevels + 2 + ch * 2].x > 0.5) rgb[ch] = level8(kLevels + 2 + ch * 2, rgb[ch]);
+    }
+    bool luma = p[kLevels + 8].x > 0.5, composite = p[kLevels + 10].x > 0.5;
+    if (luma || composite) {
+        vec3 c = toYcc(rgb);
+        if (luma) c.x = levelsValue(kLevels + 8, c.x);
+        if (composite) {
+            float amplitude = 224.0 * length(c.yz);
+            float low = levelsValue(kLevels + 10, c.x - amplitude);
+            float high = levelsValue(kLevels + 10, c.x + amplitude);
+            float scale = amplitude > 0.0 ? (high - low) / 2.0 / amplitude : 0.0;
+            c.x = (low + high) / 2.0;
+            c.yz *= scale;
+        }
+        rgb = toRgb(c);
+    }
+    return clamp(rgb, 0.0, 1.0);
+}
+
+// model::curveValue() on a graph of `n` points (x, y, tangent) from p[kCurvePoints + 16 * graph].
+float curveValue(int graph, int n, float x) {
+    int base = kCurvePoints + graph * 16;
+    if (x <= p[base].x) return p[base].y;
+    if (x >= p[base + n - 1].x) return p[base + n - 1].y;
+    int i = 1;
+    while (i < n - 1 && p[base + i].x < x) ++i;
+    vec4 a = p[base + i - 1], b = p[base + i];
+    float h = b.x - a.x;
+    if (h <= 0.0) return b.y;
+    float t = (x - a.x) / h;
+    float t2 = t * t, t3 = t2 * t;
+    return (2.0 * t3 - 3.0 * t2 + 1.0) * a.y + (t3 - 2.0 * t2 + t) * h * a.z + (-2.0 * t3 + 3.0 * t2) * b.y + (t3 - t2) * h * b.z;
+}
+
+float curve8(int graph, int n, float v) { return clamp(curveValue(graph, n, v * 255.0) / 255.0, 0.0, 1.0); }
+
+vec3 curvesPixel(vec3 rgb) {
+    int master = int(p[kCurveCounts].x);
+    if (master > 0) rgb = vec3(curve8(0, master, rgb.r), curve8(0, master, rgb.g), curve8(0, master, rgb.b));
+    for (int ch = 0; ch < 3; ++ch) {
+        int n = int(p[kCurveCounts][ch + 1]);
+        if (n > 0) rgb[ch] = curve8(ch + 1, n, rgb[ch]);
+    }
+    return rgb;
+}
+
+// (hue, saturation) on the wheels (color_correction.cpp's wheelPlace()).
+vec2 wheelPlace(vec3 c) {
+    float hue = (atan(c.z, c.y) - p[1].x) * 180.0 / kPi;
+    return vec2(remainder360(hue), length(c.yz) / 0.5 * 100.0);
+}
+
+vec3 fromWheel(float y, float hue, float saturation) {
+    float a = p[1].x + rad(hue), m = saturation / 100.0 * 0.5;
+    return vec3(y, cos(a) * m, sin(a) * m);
+}
+
+// model::vectorMembership() of the vector at `at` (three vec4s).
+float membership(int at, vec2 place) {
+    vec4 v0 = p[at], v1 = p[at + 1], v2 = p[at + 2];
+    float hue = place.x, saturation = place.y;
+    float dh = hueDifference(hue, v0.x);
+    float dist;
+    if (v2.y > 0.5) {
+        dist = max((abs(dh) - v0.z / 2.0) / 90.0, (v0.w - saturation) / 50.0);
+    } else {
+        float radial = saturation * cos(rad(dh)) - v0.y;
+        float along = saturation * sin(rad(dh));
+        float ar = max(0.5, v1.x / 2.0), at_ = max(0.5, v0.y * tan(rad(min(v0.z, 179.0) / 2.0)));
+        dist = length(vec2(radial / ar, along / at_)) - 1.0;
+    }
+    float margin = abs(v1.y) / 255.0;
+    if (margin <= 0.0) return dist <= 0.0 ? 1.0 : 0.0;
+    if (v1.y > 0.0) return dist <= 0.0 ? 1.0 : clamp(1.0 - dist / margin, 0.0, 1.0);
+    return dist >= 0.0 ? 0.0 : clamp(-dist / margin, 0.0, 1.0);
+}
+
+vec3 secondaryPixel(vec3 rgb) {
+    int vectors = int(p[kSecondary].x);
+    bool invertLast = p[kSecondary].y > 0.5, isolate = p[kSecondary].z > 0.5;
+    if (vectors == 0 && !isolate) return rgb;
+    vec3 original = toYcc(rgb);
+    vec3 c = original;
+    for (int i = 0; i < vectors; ++i) {
+        int at = kSecondary + 1 + i * 3;
+        float w = membership(at, wheelPlace(c));
+        if (invertLast && i == vectors - 1) w = 1.0 - w;
+        if (w <= 0.0) continue;
+        vec2 place = wheelPlace(c);
+        float outHue = place.x + remainder360(p[at + 1].z - p[at].x);
+        float outSaturation = max(0.0, place.y + p[at + 1].w - p[at].y);
+        vec3 corrected = fromWheel(c.x + p[at + 2].x / 100.0 * 219.0, outHue, outSaturation);
+        c = mix(c, corrected, w);
+    }
+    if (isolate) {
+        float w = membership(kSecondary + 1 + kMaxVectors * 3, wheelPlace(original));
+        if (invertLast && p[kSecondary].w > 0.5) w = 1.0 - w;
+        c = mix(vec3(c.x, 0.0, 0.0), c, w);
+    }
+    return toRgb(c);
+}
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    vec4 px = texelFetch(a, at, 0);
+    int groups = int(p[0].x);
+    if (px.a > 0.0 && groups != 0) {
+        vec3 rgb = px.rgb / px.a;
+        if ((groups & 1) != 0) rgb = hslPixel(rgb);
+        if ((groups & 2) != 0) rgb = channelsPixel(rgb);
+        if ((groups & 4) != 0) rgb = levelsPixel(rgb);
+        if ((groups & 8) != 0) rgb = curvesPixel(rgb);
+        if ((groups & 16) != 0) rgb = secondaryPixel(rgb);
+        px.rgb = rgb * px.a;
+    }
+    imageStore(result, at, px);
+}

@@ -30,6 +30,43 @@ When there is no device: a build without Qt's private GUI headers or Qt Shader T
 CMake message says so); no graphics driver; on Linux no display (Qt's Vulkan needs its platform plug-in: Qt's offscreen
 plug-in has none); or LUMENIS_NO_GPU=1.
 
+## Chains (G2)
+
+`media::gpu::Chain` (gpu.h): a frame's operations recorded as steps, then run on the device in one offscreen frame.
+Every input picture is uploaded once, each step writes a texture of the device's pool that later steps read, and only
+the result is read back, so a chain pays one round trip however many steps it has (the owner's measurements under
+"Checking it": the round trip is most of a single blend's time). Steps after the result are not run. A step that cannot
+run (pictures of different sizes, a size the device cannot hold, a correction too big for the parameters) fails the
+chain, `run()` returns nothing, and the caller uses the processor's functions, which stay the reference.
+
+- **One layout for every kernel** (`src/media/shaders/common.glsl`, included by each): a block of parameters (an `ivec4`
+  size and 255 `vec4`s, 4 KB, one uniform buffer per step so that each keeps its values until the frame runs), two
+  pictures, a table texture (curves, LUTs: rows of 4096 RGBA texels) and the result. One compute pass per step, so each
+  sees the one before it written.
+- **Tables** are uploaded with their step on each run. G3 keeps them on the card while the effect does not change.
+
+| Step | The processor's | Kernel | Within |
+|---|---|---|---|
+| `mix`, `over`, `faded`, `solid` | compositor.cpp's `mix()`, `over()`, `faded()`, `Picture::solid()` | mix, over, faded, fill | 1e-5 |
+| `filmMix` | `filmMix()` (Film Dissolve, Film Fade) | film_mix (log2 and exp2 for log10 and pow) | 1e-4 |
+| `dissolveFamily()` | `transitionPicture()`'s Dissolve, Fade to/from Color, Dip to Color, Film Dissolve/Fade | the above | as they are |
+| `placed` | `imageEffectPicture()`'s Picture-in-Picture, Resize, Stabilize, from the same `gpu::placementOf()` | place (bilinear sample, Border band) | 1e-3 (coordinates in float) |
+| `blurred` | `blurPicture()`: three box blurs across, three down; the Blur Effect mixes it by its Opac. | box_blur | 1e-5 |
+| `colorTransformed` | `applyColorTransformations()` (8.5c-d: built-in transformations, CDLs, LUT files, providers' mappings) | transform | one 8-bit step; two after a provider's mapping |
+| `colorCorrected` | `colorCorrectedPicture()`: HSL, Channels, Levels, Curves, Secondary (6.10a) | correct, from `CorrectionPlan::gpuParameters()` | 1e-3 |
+
+How the colour transformations run on the card (ours): the curves before the first step that mixes channels are one
+table of the 8-bit values, as on the processor; matrices, CDLs (`ColorStep::cdlSop`, `cdlSaturation`) and LUT files
+(`ColorStep::lut`: domain, 1D table, cube, trilinear) run as their own formulas; a curve after a matrix is tabulated in
+4096 entries spaced evenly in asinh(v / (1/256)) over the values it can meet (worked out by running the 8-bit colours'
+corners and a grid through the steps), so the entries crowd about black where log and power curves bend; a provider's
+mapping, a `std::function` the card cannot run, is baked into a 33-point cube over the colours it meets. The cube is
+the one approximation: a steep curve after it (Rec. 709's slope of 4.5 near black) can make it two 8-bit steps.
+
+The colour correction's parameters are laid out in `color_correction.cpp` above `gpuParameters()` and read by the same
+names in `correct.comp`: up to 32 points for each luma range curve (the defaults have 18), 16 for each Curves graph (the
+tool's limit, p.662) and the twelve vectors.
+
 ## The options
 
 | Option | Where | Here |
@@ -63,7 +100,16 @@ plug-in has none); or LUMENIS_NO_GPU=1.
   16-bit, widened in the shader, not RGBA32F from the processor), keep every intermediate on the card, and read back
   only what must leave it (a render, an export) or not at all (the monitors, G4).
 
+- `tst_gpu` (G2) runs each step and the dissolve family against the processor's functions, at the tolerances above:
+  every built-in colour transformation, a CDL, a LUT file with a 1D shaper and a cube, a provider's mapping; each
+  correction group alone, Invert, Clip, Isolate and Invert Last Vector, and all groups together; Picture-in-Picture with
+  a border, level, move and crop, Resize up and to nothing, Stabilize; blurs to a radius of 45; a long chain, run twice
+  (the pool's textures reused), and the refusals.
+- `cutthulhu --gpu-info` also times a chain of a frame's effects at 1080p: a dissolve, a colour correction, a blur and a
+  Picture-in-Picture over a third picture, each picture uploaded once. On llvmpipe (4 cores): 376 ms against the
+  processor's 232 ms (llvmpipe is the processor too); the owner's cards are to be measured.
+
 ## The steps
 
-G1 the device (done), G2 the core operations, G3 frames composed on the GPU, G4 display from the GPU, G5 the heavy
+G1 the device (done), G2 the core operations as chains (done), G3 frames composed on the GPU, G4 display from the GPU, G5 the heavy
 effects: ROADMAP Phase 13.

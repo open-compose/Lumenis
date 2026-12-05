@@ -1,14 +1,7 @@
 #version 440
-// media::gpu::over (gpu.cpp): `a` (the top picture) over `b`, premultiplied, as compositor.cpp's over():
-// top + bottom * (1 - top's alpha).
-layout(local_size_x = 16, local_size_y = 16) in;
-layout(std140, binding = 0) uniform Params {
-    vec4 values; // unused
-    ivec4 size;  // x, y: the pictures' width and height
-};
-layout(binding = 1) uniform sampler2D a;
-layout(binding = 2) uniform sampler2D b;
-layout(binding = 3, rgba32f) uniform writeonly image2D result;
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::over (gpu.cpp): the premultiplied `a` over `b`, as compositor.cpp's over(): top + bottom * (1 - top's alpha).
 
 void main() {
     ivec2 at = ivec2(gl_GlobalInvocationID.xy);

@@ -1,11 +1,16 @@
 // The GPU path's device (gpu.h, docs/spec/gpu.md): a QRhi on a thread of its own, the compute shaders of
 // src/media/shaders/ (baked into the program by qt_add_shaders, CMakeLists.txt), and the operations that run them.
 //
-// Each operation uploads its pictures as 32-bit float RGBA textures, runs one compute shader over them and reads the
-// result back. That round trip costs more than the CPU's blend for one picture; the GPU pays once whole chains stay on
-// it (ROADMAP Phase 13, G3 and G4). These first operations are the path's groundwork and its self-test.
+// A chain (gpu.h, G2) uploads its input pictures as 32-bit float RGBA textures, runs one compute shader per step, each
+// writing a texture of the device's pool that later steps read, and reads the last back: one round trip however long
+// the chain. Every kernel shares one layout of bindings (src/media/shaders/common.glsl's): a block of parameters, two
+// pictures, a table (curves, LUTs) and the result.
 
 #include "lumenis/media/gpu.h"
+
+#include "lumenis/media/color_correction.h"
+#include "lumenis/media/color_transform.h"
+#include "lumenis/media/lut_file.h"
 
 #include <QtGlobal>
 
@@ -37,6 +42,8 @@
 #endif // LUMENIS_HAVE_GPU
 
 #include <algorithm>
+#include <array>
+#include <iterator>
 #include <atomic>
 #include <cmath>
 #include <chrono>
@@ -76,13 +83,366 @@ QString describe(const Status& s) {
     return text;
 }
 
+
+// ---------------------------------------------------------------- the chain's steps
+
+namespace {
+
+// The compute shaders, in the order of kShaderFiles.
+enum class Kernel { Mix, Over, Faded, FilmMix, Fill, Place, BoxBlur, Transform, Correct, Count };
+
+} // namespace
+
+// One picture of a chain: an input (`picture` or `owned`) or a step (a kernel over images a and b).
+struct Chain::Data {
+    struct Node {
+        int kernel = -1; // -1 for an input
+        Image a = -1, b = -1;
+        QSize size;
+        const Picture* picture = nullptr;
+        std::shared_ptr<const Picture> owned;
+        // The kernel's parameters, as common.glsl's block lays them out after its ivec4 size: p[0] ... p[254].
+        std::array<float, 1020> params{};
+        // A table the kernel reads (curves, a LUT), RGBA rows of tableSize.width().
+        std::vector<float> table;
+        QSize tableSize;
+    };
+    std::vector<Node> nodes;
+    bool failed = false;
+
+    bool has(Image i) const { return i >= 0 && i < static_cast<Image>(nodes.size()); }
+    // A step of `kernel` over a and b, or -1 (and the chain failed) when an image is missing or sizes differ.
+    Image step(Kernel kernel, Image a, Image b, QSize size, bool sameSizes) {
+        if ((a >= 0 && !has(a)) || (b >= 0 && !has(b)) || size.isEmpty()) return fail();
+        if (sameSizes && a >= 0 && b >= 0 && nodes[static_cast<std::size_t>(a)].size != nodes[static_cast<std::size_t>(b)].size) return fail();
+        Node n;
+        n.kernel = static_cast<int>(kernel);
+        n.a = a;
+        n.b = b;
+        n.size = size;
+        nodes.push_back(std::move(n));
+        return static_cast<Image>(nodes.size() - 1);
+    }
+    Image fail() {
+        failed = true;
+        return -1;
+    }
+    Node& last() { return nodes.back(); }
+};
+
+Chain::Chain() : d_(std::make_unique<Data>()) {}
+Chain::~Chain() = default;
+
+Chain::Image Chain::input(const Picture& picture) {
+    if (picture.isNull()) return d_->fail();
+    Data::Node n;
+    n.picture = &picture;
+    n.size = QSize(picture.width(), picture.height());
+    d_->nodes.push_back(std::move(n));
+    return static_cast<Image>(d_->nodes.size() - 1);
+}
+
+Chain::Image Chain::input(Picture&& picture) {
+    if (picture.isNull()) return d_->fail();
+    Data::Node n;
+    n.owned = std::make_shared<const Picture>(std::move(picture));
+    n.picture = n.owned.get();
+    n.size = QSize(n.picture->width(), n.picture->height());
+    d_->nodes.push_back(std::move(n));
+    return static_cast<Image>(d_->nodes.size() - 1);
+}
+
+Chain::Image Chain::solid(int width, int height, const QColor& colour) {
+    const Image i = d_->step(Kernel::Fill, -1, -1, QSize(width, height), false);
+    if (i < 0) return i;
+    // As Picture::solid(): the colour premultiplied by its alpha, in single precision.
+    const float a = static_cast<float>(colour.alphaF());
+    auto& p = d_->last().params;
+    p[0] = static_cast<float>(colour.redF()) * a;
+    p[1] = static_cast<float>(colour.greenF()) * a;
+    p[2] = static_cast<float>(colour.blueF()) * a;
+    p[3] = a;
+    return i;
+}
+
+Chain::Image Chain::mix(Image a, Image b, double t) {
+    const Image i = d_->step(Kernel::Mix, a, b, size(a), true);
+    if (i >= 0) d_->last().params[0] = static_cast<float>(std::clamp(t, 0.0, 1.0));
+    return i;
+}
+
+Chain::Image Chain::over(Image top, Image bottom) {
+    return d_->step(Kernel::Over, top, bottom, size(top), true);
+}
+
+Chain::Image Chain::faded(Image picture, double level) {
+    const Image i = d_->step(Kernel::Faded, picture, -1, size(picture), false);
+    if (i >= 0) d_->last().params[0] = static_cast<float>(std::clamp(level, 0.0, 1.0));
+    return i;
+}
+
+Chain::Image Chain::filmMix(Image a, Image b, double t) {
+    const Image i = d_->step(Kernel::FilmMix, a, b, size(a), true);
+    if (i >= 0) d_->last().params[0] = static_cast<float>(std::clamp(t, 0.0, 1.0));
+    return i;
+}
+
+Chain::Image Chain::placed(Image layer, const Placement& pl) {
+    if (!d_->has(layer) || size(layer) != QSize(pl.width, pl.height)) return d_->fail();
+    const Image i = d_->step(Kernel::Place, layer, -1, QSize(pl.width, pl.height), false);
+    if (i < 0) return i;
+    // place.comp's parameters; the processor works in double, the card in float (a ten-thousandth of a pixel at HD).
+    auto& p = d_->last().params;
+    auto f = [](double v) { return static_cast<float>(v); };
+    const float values[] = {f(pl.sx), f(pl.sy), f(pl.dx), f(pl.dy),                          // p[0]
+                            f(pl.x0), f(pl.y0), f(pl.x1), f(pl.y1),                          // p[1]
+                            pl.background[0], pl.background[1], pl.background[2], pl.background[3], // p[2]
+                            pl.level, f(pl.borderWidth), f(pl.borderEdge), (pl.empty ? 1.0f : 0.0f) + (pl.transparent ? 2.0f : 0.0f), // p[3]
+                            f(pl.borderColour[0]), f(pl.borderColour[1]), f(pl.borderColour[2]), 0.0f, // p[4]
+                            f(pl.borderBlend[0]), f(pl.borderBlend[1]), f(pl.borderBlend[2]), 0.0f};   // p[5]
+    std::copy(std::begin(values), std::end(values), p.begin());
+    return i;
+}
+
+Chain::Image Chain::blurred(Image picture, int rx, int ry) {
+    if (!d_->has(picture)) return d_->fail();
+    // As color_effects.cpp's boxBlur(), three times across and three times down; a radius of 0 leaves it.
+    Image at = picture;
+    for (const auto& [radius, across] : {std::pair{rx, 1.0f}, std::pair{ry, 0.0f}}) {
+        if (radius <= 0) continue;
+        for (int pass = 0; pass < 3; ++pass) {
+            at = d_->step(Kernel::BoxBlur, at, -1, size(at), false);
+            if (at < 0) return at;
+            d_->last().params[0] = static_cast<float>(radius);
+            d_->last().params[1] = across;
+        }
+    }
+    // A blur of nothing is the picture itself: faded by 1 so the chain still has a step to run.
+    return at == picture ? faded(picture, 1.0) : at;
+}
+
+namespace {
+
+// transform.comp's operations: each five vec4s of the parameters, a header (type, table row, entries, another row) and
+// four of values; the tables in rows of kTableWidth texels.
+enum class ColorOp { Curve = 0, Matrix = 1, CdlSop = 2, CdlSaturation = 3, LutFile = 4, Cube = 5, Bytes = 6 };
+constexpr int kTableWidth = 4096;
+constexpr int kOpVectors = 5;
+constexpr int kMaxColorOps = (255 - 1) / kOpVectors;
+constexpr int kCurveEntries = 4096; // a tabulated curve's
+constexpr int kCubeSize = 33;       // a baked mapping's
+
+// The parameters and table of a colorTransformed() step, as they are built.
+struct ColorProgram {
+    std::array<float, 1020>* params;
+    std::vector<float>* table;
+    int ops = 0;
+    int rows = 0;
+    // Room for `entries` RGBA texels from a new row; its first row.
+    int reserve(int entries) {
+        const int row = rows;
+        rows += (entries + kTableWidth - 1) / kTableWidth;
+        table->resize(static_cast<std::size_t>(rows) * kTableWidth * 4, 0.0f);
+        return row;
+    }
+    void texel(int row, int index, const std::array<double, 3>& rgb) {
+        const std::size_t at = (static_cast<std::size_t>(row) * kTableWidth + static_cast<std::size_t>(index)) * 4;
+        for (std::size_t c = 0; c < 3; ++c) (*table)[at + c] = static_cast<float>(rgb[c]);
+    }
+    // A new operation's header and values (p[1 + 5n] ...); false when there is no room for it.
+    bool add(ColorOp type, std::array<float, 4> header, std::initializer_list<std::array<double, 4>> values) {
+        if (ops >= kMaxColorOps) return false;
+        header[0] = static_cast<float>(type);
+        float* p = params->data() + (1 + ops * kOpVectors) * 4;
+        std::copy(header.begin(), header.end(), p);
+        int k = 1;
+        for (const auto& v : values) {
+            for (std::size_t c = 0; c < 4; ++c) p[k * 4 + static_cast<int>(c)] = static_cast<float>(v[c]);
+            ++k;
+        }
+        ++ops;
+        (*params)[0] = static_cast<float>(ops);
+        return true;
+    }
+};
+
+// The lowest and highest value each step after `from` meets on its input, any channel, over the 8-bit colours' corners
+// and a grid between them (a matrix's extremes are at the corners), for tabulating curves and baking mappings.
+std::vector<std::array<double, 6>> stepRanges(const QList<ColorStep>& steps, qsizetype from, const std::array<double, 256>& lead) {
+    std::vector<std::array<double, 6>> ranges(static_cast<std::size_t>(steps.size()),
+                                              std::array<double, 6>{1e300, 1e300, 1e300, -1e300, -1e300, -1e300});
+    auto visit = [&](std::array<double, 3> c) {
+        for (qsizetype i = from; i < steps.size(); ++i) {
+            auto& r = ranges[static_cast<std::size_t>(i)];
+            for (std::size_t k = 0; k < 3; ++k) {
+                r[k] = std::min(r[k], c[k]);
+                r[3 + k] = std::max(r[3 + k], c[k]);
+            }
+            const ColorStep& s = steps.at(i);
+            if (s.mapping) {
+                c = s.mapping(c);
+            } else if (s.isMatrix) {
+                const auto& m = s.matrix;
+                c = {m[0] * c[0] + m[1] * c[1] + m[2] * c[2], m[3] * c[0] + m[4] * c[1] + m[5] * c[2], m[6] * c[0] + m[7] * c[1] + m[8] * c[2]};
+            } else if (s.curve) {
+                for (double& v : c) v = s.curve(v);
+            }
+        }
+    };
+    constexpr int kGrid = 18; // every 15th code value, 0 to 255
+    for (int r = 0; r < kGrid; ++r) {
+        for (int g = 0; g < kGrid; ++g) {
+            for (int b = 0; b < kGrid; ++b) {
+                visit({lead[static_cast<std::size_t>(r * 15)], lead[static_cast<std::size_t>(g * 15)], lead[static_cast<std::size_t>(b * 15)]});
+            }
+        }
+    }
+    for (std::size_t v = 0; v < 256; ++v) visit({lead[v], lead[v], lead[v]});
+    return ranges;
+}
+
+} // namespace
+
+Chain::Image Chain::colorTransformed(Image picture, const QStringList& names) {
+    if (!d_->has(picture)) return d_->fail();
+    const QList<ColorStep> steps = colorTransformationSteps(names);
+    if (steps.isEmpty()) return faded(picture, 1.0); // nothing to apply: the picture, as a step
+    const Image i = d_->step(Kernel::Transform, picture, -1, size(picture), false);
+    if (i < 0) return i;
+    Data::Node& node = d_->last();
+    ColorProgram program{&node.params, &node.table};
+    // The curves before the first step that mixes channels, as applyColorTransformations()' table of the 8-bit values.
+    qsizetype first = 0;
+    while (first < steps.size() && !steps.at(first).mixes()) ++first;
+    std::array<double, 256> lead{};
+    for (std::size_t v = 0; v < 256; ++v) {
+        double x = static_cast<double>(v) / 255.0;
+        for (qsizetype k = 0; k < first; ++k) {
+            if (steps.at(k).curve) x = steps.at(k).curve(x);
+        }
+        lead[v] = x;
+    }
+    bool ok = true;
+    const int leadRow = program.reserve(256);
+    for (std::size_t v = 0; v < 256; ++v) program.texel(leadRow, static_cast<int>(v), {lead[v], lead[v], lead[v]});
+    ok = ok && program.add(ColorOp::Bytes, {0, float(leadRow), 256, 0}, {});
+    const auto ranges = stepRanges(steps, first, lead);
+    for (qsizetype k = first; k < steps.size() && ok; ++k) {
+        const ColorStep& s = steps.at(k);
+        const auto& range = ranges[static_cast<std::size_t>(k)];
+        if (s.cdlSop) {
+            const auto& n = *s.cdlSop;
+            ok = program.add(ColorOp::CdlSop, {}, {{n[0], n[1], n[2], 0}, {n[3], n[4], n[5], 0}, {n[6], n[7], n[8], 0}});
+        } else if (s.cdlSaturation) {
+            ok = program.add(ColorOp::CdlSaturation, {}, {{*s.cdlSaturation, 0, 0, 0}});
+        } else if (s.lut) {
+            const LutFile& lut = *s.lut;
+            const int entries1D = lut.table1D.size() >= 2 ? static_cast<int>(lut.table1D.size()) : 0;
+            const bool cube = lut.size3D >= 2 && lut.table3D.size() == static_cast<qsizetype>(lut.size3D) * lut.size3D * lut.size3D;
+            const int row1D = entries1D ? program.reserve(entries1D) : 0;
+            for (int e = 0; e < entries1D; ++e) {
+                program.texel(row1D + e / kTableWidth, e % kTableWidth, lut.table1D.at(e));
+            }
+            const int entries3D = cube ? static_cast<int>(lut.table3D.size()) : 0;
+            const int row3D = entries3D ? program.reserve(entries3D) : 0;
+            for (int e = 0; e < entries3D; ++e) program.texel(row3D + e / kTableWidth, e % kTableWidth, lut.table3D.at(e));
+            ok = program.add(ColorOp::LutFile, {0, float(row1D), float(entries1D), float(row3D)},
+                             {{cube ? static_cast<double>(lut.size3D) : 0.0, 0, 0, 0},
+                              {lut.domainMin[0], lut.domainMin[1], lut.domainMin[2], 0},
+                              {lut.domainMax[0], lut.domainMax[1], lut.domainMax[2], 0}});
+        } else if (s.isMatrix) {
+            const auto& m = s.matrix;
+            ok = program.add(ColorOp::Matrix, {}, {{m[0], m[1], m[2], 0}, {m[3], m[4], m[5], 0}, {m[6], m[7], m[8], 0}});
+        } else if (s.mapping) {
+            // A provider's mapping: a cube over the colours it meets, looked up trilinearly.
+            std::array<double, 3> low{range[0], range[1], range[2]}, high{range[3], range[4], range[5]};
+            for (std::size_t c = 0; c < 3; ++c) {
+                if (high[c] - low[c] < 1e-6) high[c] = low[c] + 1e-6;
+            }
+            const int row = program.reserve(kCubeSize * kCubeSize * kCubeSize);
+            int e = 0;
+            for (int b = 0; b < kCubeSize; ++b) {
+                for (int g = 0; g < kCubeSize; ++g) {
+                    for (int r = 0; r < kCubeSize; ++r, ++e) {
+                        const std::array<int, 3> at{r, g, b};
+                        std::array<double, 3> c{};
+                        for (std::size_t x = 0; x < 3; ++x) c[x] = low[x] + (high[x] - low[x]) * at[x] / (kCubeSize - 1.0);
+                        program.texel(row + e / kTableWidth, e % kTableWidth, s.mapping(c));
+                    }
+                }
+            }
+            ok = program.add(ColorOp::Cube, {0, 0, 0, float(row)},
+                             {{kCubeSize, 0, 0, 0}, {low[0], low[1], low[2], 0}, {high[0], high[1], high[2], 0}});
+        } else if (s.curve) {
+            // A curve after a mixing step: tabulated over the values it meets, spaced evenly in asinh(v / s) so that the
+            // entries crowd about black, where log and power curves bend most, and thin out over a scene-linear range's
+            // highlights (an even spacing over 0 to 80 was two 8-bit steps out near black).
+            constexpr double scale = 1.0 / 256.0;
+            const double low = std::asinh(std::min({range[0], range[1], range[2]}) / scale) - 0.01;
+            const double high = std::asinh(std::max({range[3], range[4], range[5]}) / scale) + 0.01;
+            const int row = program.reserve(kCurveEntries);
+            for (int e = 0; e < kCurveEntries; ++e) {
+                const double v = s.curve(scale * std::sinh(low + (high - low) * e / (kCurveEntries - 1.0)));
+                program.texel(row, e, {v, v, v});
+            }
+            ok = program.add(ColorOp::Curve, {0, float(row), kCurveEntries, 0}, {{low, high, scale, 0}});
+        }
+    }
+    if (!ok) return d_->fail(); // more steps than the parameters hold: the processor's
+    node.tableSize = QSize(kTableWidth, std::max(program.rows, 1));
+    return i;
+}
+
+Chain::Image Chain::colorCorrected(Image picture, const model::ColorCorrection& correction) {
+    if (!d_->has(picture)) return d_->fail();
+    const Image i = d_->step(Kernel::Correct, picture, -1, size(picture), false);
+    if (i < 0) return i;
+    if (!CorrectionPlan(correction).gpuParameters(d_->last().params.data(), d_->last().params.size())) return d_->fail();
+    return i;
+}
+
+QSize Chain::size(Image image) const {
+    return d_->has(image) ? d_->nodes[static_cast<std::size_t>(image)].size : QSize();
+}
+
+bool Chain::failed() const {
+    return d_->failed;
+}
+
+std::optional<Chain::Image> dissolveFamily(Chain& chain, const QString& name, Chain::Image outgoing, Chain::Image incoming,
+                                           double progress, const QColor& colour) {
+    // As transitionPicture() in compositor.cpp, step for step.
+    const QSize size = chain.size(outgoing);
+    if (name == QLatin1String("Dissolve")) return chain.mix(outgoing, incoming, progress);
+    if (name == QLatin1String("Fade to Color")) return chain.mix(outgoing, chain.solid(size.width(), size.height(), colour), progress);
+    if (name == QLatin1String("Fade from Color")) return chain.mix(chain.solid(size.width(), size.height(), colour), incoming, progress);
+    if (name == QLatin1String("Dip to Color")) {
+        const Chain::Image solid = chain.solid(size.width(), size.height(), colour);
+        return progress < 0.5 ? chain.mix(outgoing, solid, progress * 2.0) : chain.mix(solid, incoming, progress * 2.0 - 1.0);
+    }
+    if (name == QLatin1String("Film Dissolve") || name == QLatin1String("Film Fade")) return chain.filmMix(outgoing, incoming, progress);
+    return std::nullopt;
+}
+
+std::optional<Picture> mix(const Picture& a, const Picture& b, double t) {
+    Chain chain;
+    return chain.run(chain.mix(chain.input(a), chain.input(b), t));
+}
+
+std::optional<Picture> over(const Picture& top, const Picture& bottom) {
+    Chain chain;
+    return chain.run(chain.over(chain.input(top), chain.input(bottom)));
+}
+
 #if LUMENIS_HAVE_GPU
 
 namespace {
 
-// The compute shaders, in the order of Device::pipelines_.
-enum class Kernel { Mix, Over, Count };
-const char* const kShaderFiles[] = {":/lumenis/gpu/mix.comp.qsb", ":/lumenis/gpu/over.comp.qsb"};
+const char* const kShaderFiles[] = {":/lumenis/gpu/mix.comp.qsb", ":/lumenis/gpu/over.comp.qsb", ":/lumenis/gpu/faded.comp.qsb",
+                                    ":/lumenis/gpu/film_mix.comp.qsb", ":/lumenis/gpu/fill.comp.qsb", ":/lumenis/gpu/place.comp.qsb",
+                                    ":/lumenis/gpu/box_blur.comp.qsb", ":/lumenis/gpu/transform.comp.qsb",
+                                    ":/lumenis/gpu/correct.comp.qsb"};
+static_assert(std::size(kShaderFiles) == static_cast<std::size_t>(Kernel::Count));
 
 // The work queue of the device's thread: run() hands a job over and waits for it.
 class Thread {
@@ -146,68 +506,156 @@ private:
     std::thread thread_; // last: it starts with the members above made
 };
 
-// Textures and bindings for one picture size, kept for the next picture of that size (a sequence's frames).
-struct Slot {
-    QSize size;
-    std::unique_ptr<QRhiTexture> a, b, result;
-    std::unique_ptr<QRhiShaderResourceBindings> bindings;
-};
-
 // The device, made and used on the device's thread only.
 class Device {
 public:
     explicit Device(bool preferSoftware) { make(preferSoftware); }
-    ~Device() {
-        slots_.clear();
-        for (auto& p : pipelines_) p.reset();
-        layout_.reset();
-        sampler_.reset();
-        uniforms_.reset();
-        rhi_.reset();
-#if LUMENIS_GPU_VULKAN
-        vulkan_.reset();
-#endif
-    }
+    ~Device() { release(); }
 
     const Status& status() const { return status_; }
 
-    // One kernel over `a` and `b` (the same size), `value` its parameter. Nothing when it fails.
-    std::optional<Picture> run(Kernel kernel, const Picture& a, const Picture& b, float value) {
-        if (!rhi_ || a.isNull() || a.width() != b.width() || a.height() != b.height()) return std::nullopt;
-        Slot* slot = slotFor(QSize(a.width(), a.height()));
-        if (!slot) return std::nullopt;
+    // A chain's steps on the device and `result` read back; nothing when it fails.
+    std::optional<Picture> run(const Chain::Data& chain, Chain::Image result) {
+        if (!rhi_ || chain.failed || !chain.has(result)) return std::nullopt;
+        const std::size_t count = static_cast<std::size_t>(result) + 1; // nodes after the result are not needed
+        const int largest = rhi_->resourceLimit(QRhi::TextureSizeMax);
+        for (std::size_t i = 0; i < count; ++i) {
+            const QSize size = chain.nodes[i].size;
+            if (size.width() > largest || size.height() > largest) return std::nullopt;
+        }
+        // A texture for every node, from the pool; given back when the chain is done.
+        std::vector<QRhiTexture*> textures(count, nullptr);
+        struct GiveBack {
+            Device* device;
+            std::vector<QRhiTexture*>* textures;
+            ~GiveBack() {
+                for (QRhiTexture*& t : *textures) device->giveBack(t);
+            }
+        } giveBack{this, &textures};
+        for (std::size_t i = 0; i < count; ++i) {
+            textures[i] = take(chain.nodes[i].size);
+            if (!textures[i]) return std::nullopt;
+        }
+        std::size_t steps = 0;
+        for (std::size_t i = 0; i < count; ++i) steps += chain.nodes[i].kernel >= 0 ? 1u : 0u;
+        if (steps == 0) return std::nullopt; // nothing to run: the caller has the picture already
+        while (uniforms_.size() < steps) {
+            std::unique_ptr<QRhiBuffer> buffer(rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, kParamsBytes));
+            if (!buffer->create()) return std::nullopt;
+            uniforms_.push_back(std::move(buffer));
+        }
+        tables_.resize(std::max(tables_.size(), steps));
+
         QRhiCommandBuffer* cb = nullptr;
         if (rhi_->beginOffscreenFrame(&cb) != QRhi::FrameOpSuccess) return std::nullopt;
-        QRhiResourceUpdateBatch* in = rhi_->nextResourceUpdateBatch();
-        in->uploadTexture(slot->a.get(), upload(a));
-        in->uploadTexture(slot->b.get(), upload(b));
-        struct {
-            float values[4];
-            qint32 size[4];
-        } params{{value, 0, 0, 0}, {a.width(), a.height(), 0, 0}};
-        in->updateDynamicBuffer(uniforms_.get(), 0, sizeof(params), &params);
-        cb->beginComputePass(in);
-        cb->setComputePipeline(pipelines_[static_cast<int>(kernel)].get());
-        cb->setShaderResources(slot->bindings.get());
-        cb->dispatch((a.width() + 15) / 16, (a.height() + 15) / 16, 1);
-        QRhiResourceUpdateBatch* out = rhi_->nextResourceUpdateBatch();
+        QRhiResourceUpdateBatch* updates = rhi_->nextResourceUpdateBatch();
+        // The steps' bindings, made for this run (they name its textures) and kept until the frame is done.
+        std::vector<std::unique_ptr<QRhiShaderResourceBindings>> bindings;
+        std::size_t step = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            const Chain::Data::Node& n = chain.nodes[i];
+            if (n.kernel < 0) {
+                updates->uploadTexture(textures[i], upload(*n.picture));
+                continue;
+            }
+            struct {
+                qint32 size[4];
+                float params[1020];
+            } block{};
+            block.size[0] = n.size.width();
+            block.size[1] = n.size.height();
+            std::copy(n.params.begin(), n.params.end(), block.params);
+            static_assert(sizeof(block) == kParamsBytes);
+            updates->updateDynamicBuffer(uniforms_[step].get(), 0, kParamsBytes, &block);
+            QRhiTexture* table = dummy_.get();
+            if (!n.table.empty()) {
+                std::unique_ptr<QRhiTexture>& kept = tables_[step];
+                if (!kept || kept->pixelSize() != n.tableSize) {
+                    kept.reset(rhi_->newTexture(QRhiTexture::RGBA32F, n.tableSize));
+                    if (!kept->create()) {
+                        kept.reset();
+                        rhi_->endOffscreenFrame();
+                        return std::nullopt;
+                    }
+                }
+                const QByteArray raw = QByteArray::fromRawData(reinterpret_cast<const char*>(n.table.data()),
+                                                               static_cast<qsizetype>(n.table.size() * sizeof(float)));
+                updates->uploadTexture(kept.get(), QRhiTextureUploadDescription({0, 0, QRhiTextureSubresourceUploadDescription(raw)}));
+                table = kept.get();
+            }
+            auto texture = [&](Chain::Image image) { return image >= 0 ? textures[static_cast<std::size_t>(image)] : dummy_.get(); };
+            std::unique_ptr<QRhiShaderResourceBindings> b(rhi_->newShaderResourceBindings());
+            b->setBindings({
+                QRhiShaderResourceBinding::uniformBuffer(0, QRhiShaderResourceBinding::ComputeStage, uniforms_[step].get()),
+                QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::ComputeStage, texture(n.a), sampler_.get()),
+                QRhiShaderResourceBinding::sampledTexture(2, QRhiShaderResourceBinding::ComputeStage, texture(n.b), sampler_.get()),
+                QRhiShaderResourceBinding::sampledTexture(3, QRhiShaderResourceBinding::ComputeStage, table, sampler_.get()),
+                QRhiShaderResourceBinding::imageStore(4, QRhiShaderResourceBinding::ComputeStage, textures[i], 0),
+            });
+            if (!b->create()) {
+                rhi_->endOffscreenFrame();
+                return std::nullopt;
+            }
+            bindings.push_back(std::move(b));
+            ++step;
+        }
+        // One compute pass a step, so each sees the one before it written (the backends put the barriers between
+        // passes); the uploads before the first, the read-back after the last.
         QRhiReadbackResult read;
-        out->readBackTexture(QRhiReadbackDescription(slot->result.get()), &read);
-        cb->endComputePass(out);
+        step = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            const Chain::Data::Node& n = chain.nodes[i];
+            if (n.kernel < 0) continue;
+            cb->beginComputePass(step == 0 ? updates : nullptr);
+            cb->setComputePipeline(pipelines_[static_cast<std::size_t>(n.kernel)].get());
+            cb->setShaderResources(bindings[step].get());
+            cb->dispatch((n.size.width() + 15) / 16, (n.size.height() + 15) / 16, 1);
+            QRhiResourceUpdateBatch* out = nullptr;
+            if (step + 1 == steps) {
+                out = rhi_->nextResourceUpdateBatch();
+                out->readBackTexture(QRhiReadbackDescription(textures[static_cast<std::size_t>(result)]), &read);
+            }
+            cb->endComputePass(out);
+            ++step;
+        }
         if (rhi_->endOffscreenFrame() != QRhi::FrameOpSuccess) return std::nullopt;
-        const qsizetype bytes = static_cast<qsizetype>(a.width()) * a.height() * 4 * qsizetype(sizeof(float));
+        const QSize size = chain.nodes[static_cast<std::size_t>(result)].size;
+        const qsizetype bytes = static_cast<qsizetype>(size.width()) * size.height() * 4 * qsizetype(sizeof(float));
         if (read.data.size() < bytes) return std::nullopt;
-        Picture result = Picture::uninitialized(a.width(), a.height());
-        std::memcpy(result.data().data(), read.data.constData(), static_cast<std::size_t>(bytes));
-        return result;
+        Picture picture = Picture::uninitialized(size.width(), size.height());
+        std::memcpy(picture.data().data(), read.data.constData(), static_cast<std::size_t>(bytes));
+        return picture;
     }
 
 private:
+    static constexpr quint32 kParamsBytes = 4096; // common.glsl's block: an ivec4 and 255 vec4s
+    static constexpr std::size_t kPoolLimit = 24;  // textures kept between chains
+
     static QRhiTextureUploadDescription upload(const Picture& p) {
         const qsizetype bytes = static_cast<qsizetype>(p.data().size()) * qsizetype(sizeof(float));
         // No copy: the picture outlives the frame, which uploads before endOffscreenFrame() returns.
         const QByteArray raw = QByteArray::fromRawData(reinterpret_cast<const char*>(p.data().data()), bytes);
         return QRhiTextureUploadDescription({0, 0, QRhiTextureSubresourceUploadDescription(raw)});
+    }
+
+    // A texture of `size` from the pool (the latest given back first, so a sequence's frames reuse theirs), or a new one.
+    QRhiTexture* take(QSize size) {
+        for (auto it = pool_.begin(); it != pool_.end(); ++it) {
+            if ((*it)->pixelSize() == size) {
+                QRhiTexture* t = it->release();
+                pool_.erase(it);
+                return t;
+            }
+        }
+        std::unique_ptr<QRhiTexture> t(rhi_->newTexture(QRhiTexture::RGBA32F, size, 1, QRhiTexture::UsedWithLoadStore));
+        return t->create() ? t.release() : nullptr;
+    }
+
+    void giveBack(QRhiTexture*& t) {
+        if (!t) return;
+        pool_.emplace_front(t);
+        t = nullptr;
+        while (pool_.size() > kPoolLimit) pool_.pop_back();
     }
 
     void make(bool preferSoftware) {
@@ -255,15 +703,28 @@ private:
         if (!rhi_->isTextureFormatSupported(QRhiTexture::RGBA32F, QRhiTexture::UsedWithLoadStore)) {
             return fail(QStringLiteral("the device cannot write 32-bit float pictures"));
         }
-        uniforms_.reset(rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, 32));
         sampler_.reset(rhi_->newSampler(QRhiSampler::Nearest, QRhiSampler::Nearest, QRhiSampler::None,
                                         QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
-        if (!uniforms_->create() || !sampler_->create()) return fail(QStringLiteral("could not make its buffers"));
-        // The bindings' layout, for the pipelines; each size's slot has its own set of the same layout.
-        Slot probe;
-        if (!makeSlot(probe, QSize(16, 16))) return fail(QStringLiteral("could not make textures"));
-        layout_ = std::move(probe.bindings);
-        for (int k = 0; k < static_cast<int>(Kernel::Count); ++k) {
+        // Bound where a kernel has no picture or table, so that every kernel has the same layout of bindings.
+        dummy_.reset(rhi_->newTexture(QRhiTexture::RGBA32F, QSize(1, 1)));
+        std::unique_ptr<QRhiBuffer> uniforms(rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, kParamsBytes));
+        std::unique_ptr<QRhiTexture> output(rhi_->newTexture(QRhiTexture::RGBA32F, QSize(1, 1), 1, QRhiTexture::UsedWithLoadStore));
+        if (!sampler_->create() || !dummy_->create() || !uniforms->create() || !output->create()) {
+            return fail(QStringLiteral("could not make its buffers"));
+        }
+        // The layout the pipelines are made with; each run's bindings are of the same layout.
+        layout_.reset(rhi_->newShaderResourceBindings());
+        layout_->setBindings({
+            QRhiShaderResourceBinding::uniformBuffer(0, QRhiShaderResourceBinding::ComputeStage, uniforms.get()),
+            QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::ComputeStage, dummy_.get(), sampler_.get()),
+            QRhiShaderResourceBinding::sampledTexture(2, QRhiShaderResourceBinding::ComputeStage, dummy_.get(), sampler_.get()),
+            QRhiShaderResourceBinding::sampledTexture(3, QRhiShaderResourceBinding::ComputeStage, dummy_.get(), sampler_.get()),
+            QRhiShaderResourceBinding::imageStore(4, QRhiShaderResourceBinding::ComputeStage, output.get(), 0),
+        });
+        if (!layout_->create()) return fail(QStringLiteral("could not make its bindings"));
+        uniforms_.push_back(std::move(uniforms));
+        layoutOutput_ = std::move(output);
+        for (std::size_t k = 0; k < std::size(kShaderFiles); ++k) {
             QFile file(QString::fromLatin1(kShaderFiles[k]));
             if (!file.open(QIODevice::ReadOnly)) return fail(QStringLiteral("its shaders are missing"));
             const QShader shader = QShader::fromSerialized(file.readAll());
@@ -277,51 +738,28 @@ private:
         if (!status_.available) fail(QStringLiteral("its results differ from the processor's"));
     }
 
+    void release() {
+        pool_.clear();
+        tables_.clear();
+        for (auto& p : pipelines_) p.reset();
+        layout_.reset();
+        layoutOutput_.reset();
+        uniforms_.clear();
+        dummy_.reset();
+        sampler_.reset();
+        rhi_.reset();
+#if LUMENIS_GPU_VULKAN
+        vulkan_.reset();
+#endif
+    }
+
     void fail(const QString& why) {
         status_.reason = why;
         status_.available = false;
-        slots_.clear();
-        for (auto& p : pipelines_) p.reset();
-        layout_.reset();
-        sampler_.reset();
-        uniforms_.reset();
-        rhi_.reset();
+        release();
     }
 
-    bool makeSlot(Slot& slot, QSize size) {
-        slot.size = size;
-        slot.a.reset(rhi_->newTexture(QRhiTexture::RGBA32F, size));
-        slot.b.reset(rhi_->newTexture(QRhiTexture::RGBA32F, size));
-        slot.result.reset(rhi_->newTexture(QRhiTexture::RGBA32F, size, 1, QRhiTexture::UsedWithLoadStore));
-        if (!slot.a->create() || !slot.b->create() || !slot.result->create()) return false;
-        slot.bindings.reset(rhi_->newShaderResourceBindings());
-        slot.bindings->setBindings({
-            QRhiShaderResourceBinding::uniformBuffer(0, QRhiShaderResourceBinding::ComputeStage, uniforms_.get()),
-            QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::ComputeStage, slot.a.get(), sampler_.get()),
-            QRhiShaderResourceBinding::sampledTexture(2, QRhiShaderResourceBinding::ComputeStage, slot.b.get(), sampler_.get()),
-            QRhiShaderResourceBinding::imageStore(3, QRhiShaderResourceBinding::ComputeStage, slot.result.get(), 0),
-        });
-        return slot.bindings->create();
-    }
-
-    // The slot for a size, made when there is none; the four most recent sizes are kept, the latest first.
-    Slot* slotFor(QSize size) {
-        for (auto it = slots_.begin(); it != slots_.end(); ++it) {
-            if (it->size == size) {
-                slots_.splice(slots_.begin(), slots_, it);
-                return &slots_.front();
-            }
-        }
-        slots_.emplace_front();
-        if (!makeSlot(slots_.front(), size)) {
-            slots_.pop_front();
-            return nullptr;
-        }
-        if (slots_.size() > 4) slots_.pop_back();
-        return &slots_.front();
-    }
-
-    // The kernels against the CPU's blends (compositor.cpp) on a small picture of varied values.
+    // The blends against the processor's (compositor.cpp) on a small picture of varied values, as one chain.
     bool selfTest() {
         Picture a = Picture::uninitialized(37, 23);
         Picture b = Picture::uninitialized(37, 23);
@@ -329,15 +767,16 @@ private:
             a.data()[i] = static_cast<float>((i * 37) % 101) / 100.0f;
             b.data()[i] = static_cast<float>((i * 53) % 97) / 96.0f;
         }
-        auto close = [](const std::optional<Picture>& got, const Picture& want) {
-            if (!got || got->data().size() != want.data().size()) return false;
-            for (std::size_t i = 0; i < want.data().size(); ++i) {
-                if (std::abs(got->data()[i] - want.data()[i]) > 1e-5f) return false;
-            }
-            return true;
-        };
-        return close(run(Kernel::Mix, a, b, 0.3f), media::mix(a, b, 0.3)) &&
-               close(run(Kernel::Over, a, b, 0.0f), media::over(a, b));
+        Chain chain;
+        const Chain::Image x = chain.input(a), y = chain.input(b);
+        const Chain::Image result = chain.over(chain.mix(x, y, 0.3), y);
+        const std::optional<Picture> got = run(chain.data(), result);
+        const Picture want = media::over(media::mix(a, b, 0.3), b);
+        if (!got || got->data().size() != want.data().size()) return false;
+        for (std::size_t i = 0; i < want.data().size(); ++i) {
+            if (std::abs(got->data()[i] - want.data()[i]) > 1e-5f) return false;
+        }
+        return true;
     }
 
     Status status_;
@@ -345,11 +784,14 @@ private:
     std::unique_ptr<QVulkanInstance> vulkan_; // declared first, so it goes after the device made on it
 #endif
     std::unique_ptr<QRhi> rhi_;
-    std::unique_ptr<QRhiBuffer> uniforms_;
     std::unique_ptr<QRhiSampler> sampler_;
+    std::unique_ptr<QRhiTexture> dummy_;
+    std::unique_ptr<QRhiTexture> layoutOutput_;
     std::unique_ptr<QRhiShaderResourceBindings> layout_;
     std::unique_ptr<QRhiComputePipeline> pipelines_[static_cast<int>(Kernel::Count)];
-    std::list<Slot> slots_;
+    std::vector<std::unique_ptr<QRhiBuffer>> uniforms_; // one a step: each step's parameters stand until the frame runs
+    std::vector<std::unique_ptr<QRhiTexture>> tables_;  // one a step, kept while its size stays
+    std::list<std::unique_ptr<QRhiTexture>> pool_;      // results and inputs, the latest given back first
 };
 
 // The thread and the device on it. The device is made on first use, or again when the software choice changes.
@@ -403,7 +845,7 @@ std::shared_future<void> ensureStarted() {
     return p.ready;
 }
 
-std::optional<Picture> runKernel(Kernel kernel, const Picture& a, const Picture& b, float value) {
+std::optional<Picture> runChain(const Chain::Data& chain, Chain::Image result) {
     if (!usable()) return std::nullopt;
     Path& p = path();
     Thread* thread = nullptr;
@@ -415,7 +857,7 @@ std::optional<Picture> runKernel(Kernel kernel, const Picture& a, const Picture&
     return thread->run([&]() -> std::optional<Picture> {
         Device* device = path().device.get();
         if (!device || !device->status().available) return std::nullopt;
-        return device->run(kernel, a, b, value);
+        return device->run(chain, result);
     });
 }
 
@@ -463,12 +905,9 @@ bool usable() {
     return s.available;
 }
 
-std::optional<Picture> mix(const Picture& a, const Picture& b, double t) {
-    return runKernel(Kernel::Mix, a, b, static_cast<float>(std::clamp(t, 0.0, 1.0)));
-}
-
-std::optional<Picture> over(const Picture& top, const Picture& bottom) {
-    return runKernel(Kernel::Over, top, bottom, 0.0f);
+std::optional<Picture> Chain::run(Image result) {
+    if (d_->failed || !d_->has(result)) return std::nullopt;
+    return runChain(*d_, result);
 }
 
 void shutdown() {
@@ -502,10 +941,7 @@ void setPreferSoftware(bool) {}
 bool usable() {
     return false;
 }
-std::optional<Picture> mix(const Picture&, const Picture&, double) {
-    return std::nullopt;
-}
-std::optional<Picture> over(const Picture&, const Picture&) {
+std::optional<Picture> Chain::run(Image) {
     return std::nullopt;
 }
 void shutdown() {}

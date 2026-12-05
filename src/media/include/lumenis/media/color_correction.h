@@ -12,6 +12,7 @@
 #include "lumenis/media/compositor.h"
 #include "lumenis/model/color_correction.h"
 
+#include <cstddef>
 #include <memory>
 
 namespace lumenis::media {
@@ -30,6 +31,10 @@ public:
     bool isEmpty() const;
     // One pixel (straight RGB, 0 to 1) through the correction.
     std::array<double, 3> pixel(const std::array<double, 3>& rgb) const;
+    // The plan as the GPU path's correct.comp reads it (gpu.cpp, Chain::colorCorrected), in `params` (vec4s of four
+    // floats, laid out in color_correction.cpp); false when it does not fit (a curve of more points than the layout
+    // holds), and the processor corrects.
+    bool gpuParameters(float* params, std::size_t count) const;
 
     struct Data;
 

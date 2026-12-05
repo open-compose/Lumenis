@@ -1,4 +1,5 @@
 #include "effect_drawing.h"
+#include "lumenis/media/gpu.h"
 #include "lumenis/media/ofx_host.h"
 #include "lumenis/media/plasma_wipe.h"
 #include "lumenis/model/subcap.h"
@@ -275,27 +276,22 @@ Picture imageEffectPicture(const model::Effect& e, const Picture& layer, double 
         // (trackedEffect) and its Tracking category's map in `layer` (compositor.cpp): "The tracking process exposes
         // black around the edges of the frames" (p.276). Ours: the cropped picture is scaled about the frame's
         // centre, then moved.
-        const bool pip = e.name == QLatin1String("Picture-in-Picture");
-        const Rect crop = cropOf(e, time, span, W, H);
-        const Placement pl = placementOf(e, time, span, W);
-        const detail::Border border = pip || e.name == QLatin1String("Stabilize") ? detail::Border::of(e, time, span, width) : detail::Border{};
-        const float level = pip ? static_cast<float>(std::clamp(model::numberAt(e, QStringLiteral("Foreground"), QStringLiteral("Level"), time, span).value_or(100.0), 0.0, 100.0) / 100.0)
-                                : 1.0f;
-        // The crop's rectangle where it lands.
-        const double x0 = (crop.x0 - W / 2.0) * pl.sx + W / 2.0 + pl.dx;
-        const double x1 = (crop.x1 - W / 2.0) * pl.sx + W / 2.0 + pl.dx;
-        const double y0 = (crop.y0 - H / 2.0) * pl.sy + H / 2.0 + pl.dy;
-        const double y1 = (crop.y1 - H / 2.0) * pl.sy + H / 2.0 + pl.dy;
-        const bool empty = pl.sx <= 0.0 || pl.sy <= 0.0 || crop.x1 <= crop.x0 || crop.y1 <= crop.y0;
+        // The values are gpu::placementOf()'s, which the GPU path draws from too (Chain::placed).
+        const gpu::Placement pl = *gpu::placementOf(e, time, span, width, height);
+        detail::Border border;
+        border.width = pl.borderWidth;
+        border.edge = pl.borderEdge;
+        border.colour = {pl.borderColour[0], pl.borderColour[1], pl.borderColour[2]};
+        border.blend = {pl.borderBlend[0], pl.borderBlend[1], pl.borderBlend[2]};
         for (int y = 0; y < height; ++y) {
             for (int x = 0; x < width; ++x) {
                 float* o = out.pixel(x, y);
-                if (!pip) std::copy(bg, bg + 4, o);
-                if (empty) continue;
+                if (!pl.transparent) std::copy(pl.background.begin(), pl.background.end(), o);
+                if (pl.empty) continue;
                 const double px = x + 0.5;
                 const double py = y + 0.5;
                 sample(layer, (px - W / 2.0 - pl.dx) / pl.sx + W / 2.0, (py - H / 2.0 - pl.dy) / pl.sy + H / 2.0, in);
-                border.draw(o, boxDistance(px, py, x0, y0, x1, y1), in, level);
+                border.draw(o, boxDistance(px, py, pl.x0, pl.y0, pl.x1, pl.y1), in, pl.level);
             }
         }
         return out;
@@ -355,6 +351,39 @@ Picture imageEffectPicture(const model::Effect& e, const Picture& layer, double 
         return out;
     }
     return layer;
+}
+
+std::optional<gpu::Placement> gpu::placementOf(const model::Effect& e, double time, const model::EffectSpan& span, int width, int height) {
+    if (!is(e, "Blend", "Picture-in-Picture") && !is(e, "Image", "Resize") && !is(e, "Image", "Stabilize")) return std::nullopt;
+    const double W = width;
+    const double H = height;
+    const bool pip = e.name == QLatin1String("Picture-in-Picture");
+    const Rect crop = cropOf(e, time, span, W, H);
+    const ::lumenis::media::Placement placing = ::lumenis::media::placementOf(e, time, span, W);
+    gpu::Placement pl;
+    pl.width = width;
+    pl.height = height;
+    pl.sx = placing.sx;
+    pl.sy = placing.sy;
+    pl.dx = placing.dx;
+    pl.dy = placing.dy;
+    // The crop's rectangle where it lands.
+    pl.x0 = (crop.x0 - W / 2.0) * pl.sx + W / 2.0 + pl.dx;
+    pl.x1 = (crop.x1 - W / 2.0) * pl.sx + W / 2.0 + pl.dx;
+    pl.y0 = (crop.y0 - H / 2.0) * pl.sy + H / 2.0 + pl.dy;
+    pl.y1 = (crop.y1 - H / 2.0) * pl.sy + H / 2.0 + pl.dy;
+    pl.empty = pl.sx <= 0.0 || pl.sy <= 0.0 || crop.x1 <= crop.x0 || crop.y1 <= crop.y0;
+    pl.transparent = pip;
+    const Picture fill = Picture::solid(1, 1, backgroundOf(e, time, span));
+    std::copy(fill.pixel(0, 0), fill.pixel(0, 0) + 4, pl.background.begin());
+    pl.level = pip ? static_cast<float>(std::clamp(model::numberAt(e, QStringLiteral("Foreground"), QStringLiteral("Level"), time, span).value_or(100.0), 0.0, 100.0) / 100.0)
+                   : 1.0f;
+    const detail::Border border = pip || e.name == QLatin1String("Stabilize") ? detail::Border::of(e, time, span, width) : detail::Border{};
+    pl.borderWidth = border.width;
+    pl.borderEdge = border.edge;
+    pl.borderColour = {border.colour.red, border.colour.green, border.colour.blue};
+    pl.borderBlend = {border.blend.red, border.blend.green, border.blend.blue};
+    return pl;
 }
 
 Picture reformatPicture(const model::Effect& e, const Picture& picture, double time, const model::EffectSpan& span) {

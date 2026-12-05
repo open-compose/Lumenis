@@ -2143,8 +2143,13 @@ Direct3D's WARP).
   line and Help > About's Hardware tab; the Render setting's Disable GPU effects (p.1216) and the Video Display setting's
   Software OpenGL (p.1224); LUMENIS_NO_GPU; the build (`LUMENIS_GPU`, `LUMENIS_REQUIRE_GPU`, Qt Shader Tools in CI and
   the release builds). Test `tst_gpu`.
-- **G2, the core operations:** dissolves and the blend family, colour correction, LUTs and colour adapters, Resize and
-  PIP, Blur; each against the processor's in `tst_gpu`.
+- **G2, the core operations — done (2026-12-05).** In four parts: G2a, chains (`gpu::Chain`: each picture uploaded
+  once, every step's result kept on the card, one read-back; one layout of bindings for every kernel in
+  `src/media/shaders/common.glsl`) and the dissolve and blend family (mix, over, faded, solid, Film Dissolve,
+  `gpu::dissolveFamily`); G2b, Picture-in-Picture, Resize and Stabilize (`gpu::placementOf`, shared with
+  `imageEffectPicture`) and Blur; G2c, the colour transformations and LUT files (`ColorStep::lut`, `cdlSop`,
+  `cdlSaturation`, `colorTransformationSteps`); G2d, colour correction (`CorrectionPlan::gpuParameters`, `correct.comp`).
+  Each against the processor's in `tst_gpu` (docs/spec/gpu.md "Chains"), and `--gpu-info` times a chain of them.
 - **G3, frames on the GPU:** the compositor keeps a frame's layers on the GPU from upload to the composed picture when
   every effect in it has a GPU version, and otherwise composes on the processor; the decoded frames uploaded once.
 - **G4, display:** the monitors and Full Screen Playback draw the composed texture without reading it back; Use
@@ -2152,10 +2157,13 @@ Direct3D's WARP).
   Copy Engine (p.1225) only if uploads prove the limit.
 - **G5, the heavy effects:** optical flow (FluidMotion), 3D Warp and the Illusion FX, as far as each pays.
 
-**Status (Phase 13, 2026-12-05):** G1 is done. G1 alone makes nothing faster: one blend with its upload and read-back
-costs more than the processor's (1080p: 21.5 ms against 2.7 ms on the owner's RTX 5060 Ti, 15.8 ms against 2.1 ms on
-their M1, 96 ms against 2.7 ms on llvmpipe; docs/spec/gpu.md "Checking it"); the gain comes from G3 and G4, when frames
-stay on the card, uploaded once in their own bit depth.
+**Status (Phase 13, 2026-12-05):** G1 and G2 are done. Neither makes playback faster yet: the compositor still works on
+the processor until G3 hands it chains. One blend with its upload and read-back costs more than the processor's
+(1080p: 21.5 ms against 2.7 ms on the owner's RTX 5060 Ti, 15.8 ms against 2.1 ms on their M1, 96 ms against 2.7 ms on
+llvmpipe; docs/spec/gpu.md "Checking it"); a chain pays that round trip once for all its steps, and `--gpu-info` now
+times one (dissolve, colour correction, blur, Picture-in-Picture) for the owner to run on their machines. Next, G3:
+the compositor builds a chain for a frame whose effects all have GPU steps, with decoded frames uploaded once in their
+own bit depth and tables kept on the card.
 
 ## 6. Immediate next steps
 
@@ -2190,7 +2198,7 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Phase 13, the GPU path: G2 to G5 (G1 is done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
+11. Phase 13, the GPU path: G3 to G5 (G1 and G2 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
 12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 

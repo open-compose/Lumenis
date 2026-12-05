@@ -463,6 +463,129 @@ std::array<double, 3> CorrectionPlan::pixel(const std::array<double, 3>& rgb) co
     return out;
 }
 
+// correct.comp's parameters, vec4 by vec4, from the index named (the shader has the same names):
+//   0  groups (1 HSL, 2 Channels, 4 Levels, 8 Curves, 16 Secondary), HSL flags (1 invert chroma, 2 invert luma, 4 ranges
+//      used, 8 clip low, 16 clip high), clip low, clip high
+//   1  the red angle, 0, 0, 0
+//   kControls  the Master, Shadows, Midtones and Highlights controls, three each: (set mask: 1 hue, 2 saturation,
+//      4 contrast, 8 brightness, 16 gain, 32 gamma, 64 setup; hue cos, hue sin, saturation factor), (contrast factor,
+//      contrast chroma, brightness, gain factor), (gamma power, setup offset, 0, 0)
+//   kWheels  the wheels (shadows, midtones, highlights, master): (used, cb, cr, 0)
+//   kLumaCounts  the luma range curves' point counts;  kLumaPoints  their points, two (x, y) to a vec4, sixteen vec4s a curve
+//   kChannels  the channel rows adjusted (red, green, blue), then their components: (signed amount / 100, type, 0, 0)
+//   kLevels  the Levels tabs (master, red, green, blue, luma, composite): (present, in black, in white, out black),
+//      (out white, in gray, out gray, gray)
+//   kCurveCounts  the Curves graphs' point counts (master, red, green, blue; 0 for none);  kCurvePoints  their points
+//      (x, y, tangent), sixteen a graph
+//   kSecondary  vectors, invert last, isolate, selected is last; then the vectors, three vec4s each: (hue, saturation,
+//      hue width, saturation min), (saturation width, softness, out hue, out saturation), (out luminance, standard, 0, 0);
+//      then Isolate's selected vector
+namespace {
+constexpr int kControls = 2, kWheels = 14, kLumaCounts = 18, kLumaPoints = 19, kMaxLumaPoints = 32, kChannels = 67,
+              kLevels = 80, kCurveCounts = 92, kCurvePoints = 93, kSecondary = 157, kMaxVectors = 12;
+constexpr std::size_t kGpuVectors = kSecondary + 1 + (kMaxVectors + 1) * 3; // 197
+} // namespace
+
+bool CorrectionPlan::gpuParameters(float* params, std::size_t count) const {
+    if (count < kGpuVectors * 4) return false;
+    const Data& d = *d_;
+    std::fill(params, params + kGpuVectors * 4, 0.0f);
+    auto set = [params](int index, double x, double y = 0, double z = 0, double w = 0) {
+        float* v = params + static_cast<std::size_t>(index) * 4;
+        v[0] = static_cast<float>(x);
+        v[1] = static_cast<float>(y);
+        v[2] = static_cast<float>(z);
+        v[3] = static_cast<float>(w);
+    };
+    if (d.empty) return true;
+    const int groups = (d.hsl ? 1 : 0) | (d.channels ? 2 : 0) | (d.levels ? 4 : 0) | (d.curves ? 8 : 0) | (d.secondary ? 16 : 0);
+    const int hslFlags = (d.invertChroma ? 1 : 0) | (d.invertLuma ? 2 : 0) | (d.rangesUsed ? 4 : 0) | (d.clipLow ? 8 : 0) | (d.clipHigh ? 16 : 0);
+    set(0, groups, hslFlags, d.clipLow.value_or(0.0), d.clipHigh.value_or(0.0));
+    set(1, redAngle());
+    auto controlsAt = [&](int index, const Controls& k) {
+        const int mask = (k.hue ? 1 : 0) | (k.saturation ? 2 : 0) | (k.contrast ? 4 : 0) | (k.brightness ? 8 : 0) | (k.gain ? 16 : 0) |
+                         (k.gamma ? 32 : 0) | (k.setup ? 64 : 0);
+        set(index, mask, k.hueCos, k.hueSin, k.saturationFactor);
+        set(index + 1, k.contrastFactor, k.contrastChroma, k.brightness.value_or(0.0), k.gainFactor);
+        set(index + 2, k.gammaPower, k.setupOffset);
+    };
+    controlsAt(kControls, d.master);
+    for (int r = 0; r < 3; ++r) controlsAt(kControls + 3 + r * 3, d.ranges[static_cast<std::size_t>(r)]);
+    for (int i = 0; i < 4; ++i) {
+        const Wheel& w = d.wheels[static_cast<std::size_t>(i)];
+        set(kWheels + i, w.used ? 1 : 0, w.cb, w.cr);
+    }
+    std::array<double, 3> counts{};
+    for (int r = 0; r < 3 && d.rangesUsed; ++r) {
+        const QList<QPointF>& curve = d.lumaCurves[static_cast<std::size_t>(r)];
+        if (curve.size() < 1 || curve.size() > kMaxLumaPoints) return false;
+        counts[static_cast<std::size_t>(r)] = static_cast<double>(curve.size());
+        for (qsizetype i = 0; i < curve.size(); i += 2) {
+            const QPointF a = curve.at(i);
+            const QPointF b = i + 1 < curve.size() ? curve.at(i + 1) : QPointF();
+            set(kLumaPoints + r * (kMaxLumaPoints / 2) + static_cast<int>(i / 2), a.x(), a.y(), b.x(), b.y());
+        }
+    }
+    set(kLumaCounts, counts[0], counts[1], counts[2]);
+    for (int ch = 0; ch < 3; ++ch) {
+        const Data::Channel& row = d.channelRows[static_cast<std::size_t>(ch)];
+        params[kChannels * 4 + ch] = row.adjusted ? 1.0f : 0.0f;
+        for (int n = 0; n < model::kChannelComponents; ++n) {
+            const Data::Channel::Part& part = row.parts[static_cast<std::size_t>(n)];
+            set(kChannels + 1 + ch * 4 + n, (part.invert ? -1.0 : 1.0) * part.amount / 100.0, static_cast<int>(part.type));
+        }
+    }
+    auto levelsAt = [&](int index, const std::optional<model::LevelsPoints>& points) {
+        if (!points) return;
+        set(index, 1, points->inBlack, points->inWhite, points->outBlack);
+        set(index + 1, points->outWhite, points->inGray, points->outGray, points->gray ? 1 : 0);
+    };
+    levelsAt(kLevels, d.levelsMaster);
+    for (int ch = 0; ch < 3; ++ch) levelsAt(kLevels + 2 + ch * 2, d.levelsChannels[static_cast<std::size_t>(ch)]);
+    levelsAt(kLevels + 8, d.levelsLuma);
+    levelsAt(kLevels + 10, d.levelsComposite);
+    // The Curves graphs with model::curveValue()'s tangents worked out once (Fritsch-Carlson).
+    const std::array<const std::optional<QList<QPointF>>*, 4> graphs{&d.curveMaster, &d.curveChannels[0], &d.curveChannels[1], &d.curveChannels[2]};
+    std::array<double, 4> graphCounts{};
+    for (int g = 0; g < 4; ++g) {
+        const auto& graph = *graphs[static_cast<std::size_t>(g)];
+        if (!graph) continue;
+        const QList<QPointF>& points = *graph;
+        const qsizetype n = points.size();
+        if (n > 16) return false;
+        graphCounts[static_cast<std::size_t>(g)] = static_cast<double>(n);
+        if (n < 2) continue;
+        std::vector<double> secant(static_cast<std::size_t>(n - 1));
+        for (qsizetype i = 0; i + 1 < n; ++i) {
+            const double dx = points.at(i + 1).x() - points.at(i).x();
+            secant[static_cast<std::size_t>(i)] = dx > 0.0 ? (points.at(i + 1).y() - points.at(i).y()) / dx : 0.0;
+        }
+        for (qsizetype i = 0; i < n; ++i) {
+            double tangent = 0.0;
+            if (i == 0) {
+                tangent = secant.front();
+            } else if (i == n - 1) {
+                tangent = secant.back();
+            } else {
+                const double a = secant[static_cast<std::size_t>(i - 1)], b = secant[static_cast<std::size_t>(i)];
+                tangent = a * b <= 0.0 ? 0.0 : 2.0 / (1.0 / a + 1.0 / b);
+            }
+            set(kCurvePoints + g * 16 + static_cast<int>(i), points.at(i).x(), points.at(i).y(), tangent);
+        }
+    }
+    set(kCurveCounts, graphCounts[0], graphCounts[1], graphCounts[2], graphCounts[3]);
+    if (d.vectors.size() > kMaxVectors) return false;
+    set(kSecondary, static_cast<double>(d.vectors.size()), d.invertLast ? 1 : 0, d.isolate ? 1 : 0, d.selectedIsLast ? 1 : 0);
+    auto vectorAt = [&](int index, const model::SecondaryVector& v) {
+        set(index, v.hue, v.saturation, v.hueWidth, v.satMin);
+        set(index + 1, v.satWidth, v.softness, v.outHue, v.outSaturation);
+        set(index + 2, v.outLuminance, v.standard ? 1 : 0);
+    };
+    for (qsizetype i = 0; i < d.vectors.size(); ++i) vectorAt(kSecondary + 1 + static_cast<int>(i) * 3, d.vectors.at(i));
+    if (d.isolate) vectorAt(kSecondary + 1 + kMaxVectors * 3, d.selected);
+    return true;
+}
+
 std::array<double, 3> colorCorrectedPixel(const ColorCorrection& c, const std::array<double, 3>& rgb) {
     return CorrectionPlan(c).pixel(rgb);
 }

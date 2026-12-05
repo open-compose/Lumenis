@@ -1226,8 +1226,12 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   (ROADMAP; docs/spec/gpu.md), has started: G1, the device (`src/media/gpu.*` through QRhi on its own thread, compute
   shaders in `src/media/shaders/` baked by `qt_add_shaders`, a self-test against the processor's blends, `--gpu-info`,
   Disable GPU effects and Software OpenGL, LUMENIS_NO_GPU; `LUMENIS_GPU`/`LUMENIS_REQUIRE_GPU`, Qt Shader Tools in CI and
-  releases; test `tst_gpu`, run under `xvfb-run` on Linux), is done. Every GPU operation returns nothing when it cannot
-  run, and the caller uses the processor's: keep that. Left from the release gate: the
+  releases; test `tst_gpu`, run under `xvfb-run` on Linux), is done. G2, the core operations as chains (`gpu::Chain`:
+  pictures uploaded once, steps kept on the card, one read-back; kernels share `src/media/shaders/common.glsl`'s layout;
+  the dissolve family, `placed` from `gpu::placementOf`, `blurred`, `colorTransformed` with `ColorStep::lut`/`cdlSop`,
+  `colorCorrected` from `CorrectionPlan::gpuParameters`; test `tst_gpu`, docs/spec/gpu.md "Chains"), is done. A new GPU
+  step mirrors a processor function and is tested against it; change both together. Every GPU operation returns nothing
+  when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
   `PRODUCT_VERSION` for a release. The About box names no other company (the owner's decision, 2026-11-15).

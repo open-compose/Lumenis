@@ -293,7 +293,8 @@ std::optional<LutFile> readLutData(const QByteArray& data, const QString& fileSu
 
 ColorTransformation lutTransformation(const LutFile& lut) {
     ColorStep step;
-    step.mapping = [lut](const std::array<double, 3>& c) { return lut.apply(c); };
+    step.lut = std::make_shared<const LutFile>(lut);
+    step.mapping = [kept = step.lut](const std::array<double, 3>& c) { return kept->apply(c); };
     return {step};
 }
 

@@ -1,0 +1,21 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::blurred (gpu.cpp): one box blur of radius r = p[0].x across (p[0].y 1) or down (0), as color_effects.cpp's
+// boxBlur(): the mean of the 2r + 1 pixels about each, the picture's edge pixels held beyond it. The chain runs three
+// across and three down for the near-Gaussian.
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    int r = int(p[0].x);
+    bool across = p[0].y > 0.5;
+    int n = across ? size.x : size.y;
+    int i = across ? at.x : at.y;
+    vec4 sum = vec4(0.0);
+    for (int k = -r; k <= r; ++k) {
+        int j = clamp(i + k, 0, n - 1);
+        sum += texelFetch(a, across ? ivec2(j, at.y) : ivec2(at.x, j), 0);
+    }
+    imageStore(result, at, sum * (1.0 / (2.0 * float(r) + 1.0)));
+}

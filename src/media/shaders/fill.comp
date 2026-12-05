@@ -1,0 +1,10 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::solid (gpu.cpp): every pixel the premultiplied colour p[0], as Picture::solid().
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    imageStore(result, at, p[0]);
+}

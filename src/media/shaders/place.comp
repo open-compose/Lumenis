@@ -1,0 +1,63 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::placed (gpu.cpp): Picture-in-Picture, Resize and Stabilize, as image_effects.cpp draws them from the same
+// gpu::Placement. Each pixel samples the layer bilinearly where the scaling and move take it back to (effect_drawing.h's
+// sample(): transparent outside, edge pixels held to the picture's edge), then draws the Border band and the sample over
+// the background (effect_drawing.cpp's Border::draw), by the pixel's distance outside the cropped picture.
+//   p[0] sx sy dx dy   p[1] x0 y0 x1 y1 (the cropped picture where it lands)   p[2] background (premultiplied)
+//   p[3] level, border width, edge softness, flags (1 empty, 2 transparent)   p[4] border colour   p[5] blend colour
+
+vec4 sampleLayer(float x, float y) {
+    ivec2 n = textureSize(a, 0);
+    if (x < 0.0 || y < 0.0 || x > float(n.x) || y > float(n.y)) return vec4(0.0);
+    float fx = x - 0.5;
+    float fy = y - 0.5;
+    int x0 = int(floor(fx));
+    int y0 = int(floor(fy));
+    float ax = fx - float(x0);
+    float ay = fy - float(y0);
+    int xa = clamp(x0, 0, n.x - 1), xb = clamp(x0 + 1, 0, n.x - 1);
+    int ya = clamp(y0, 0, n.y - 1), yb = clamp(y0 + 1, 0, n.y - 1);
+    vec4 v = vec4(0.0);
+    v += texelFetch(a, ivec2(xa, ya), 0) * ((1.0 - ax) * (1.0 - ay));
+    v += texelFetch(a, ivec2(xb, ya), 0) * (ax * (1.0 - ay));
+    v += texelFetch(a, ivec2(xa, yb), 0) * ((1.0 - ax) * ay);
+    v += texelFetch(a, ivec2(xb, yb), 0) * (ax * ay);
+    return v;
+}
+
+// effect_drawing.cpp's boxDistance(): negative inside.
+float boxDistance(float x, float y, vec4 box) {
+    float dx = max(box.x - x, x - box.z);
+    float dy = max(box.y - y, y - box.w);
+    if (dx <= 0.0 && dy <= 0.0) return max(dx, dy);
+    return length(vec2(max(dx, 0.0), max(dy, 0.0)));
+}
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    int flags = int(p[3].w);
+    bool empty = (flags & 1) != 0;
+    bool transparent = (flags & 2) != 0;
+    vec4 o = transparent ? vec4(0.0) : p[2];
+    if (!empty) {
+        float W = float(size.x), H = float(size.y);
+        float px = float(at.x) + 0.5;
+        float py = float(at.y) + 0.5;
+        vec4 inside = sampleLayer((px - W / 2.0 - p[0].z) / p[0].x + W / 2.0, (py - H / 2.0 - p[0].w) / p[0].y + H / 2.0);
+        float d = boxDistance(px, py, p[1]);
+        float level = p[3].x, width = p[3].y, edge = p[3].z;
+        if (width > 0.0 && d < width + edge) {
+            float ba = level * clamp(0.5 - (d - width) / edge, 0.0, 1.0);
+            float t = clamp(d / width, 0.0, 1.0);
+            vec3 rgb = p[4].rgb + (p[5].rgb - p[4].rgb) * t;
+            o.rgb = rgb * ba + o.rgb * (1.0 - ba);
+            o.a = ba + o.a * (1.0 - ba);
+        }
+        float fa = level * clamp(0.5 - d / edge, 0.0, 1.0);
+        if (fa > 0.0) o = inside * fa + o * (1.0 - fa * inside.a);
+    }
+    imageStore(result, at, o);
+}

@@ -27,6 +27,7 @@
 #include "lumenis/ui/capture.h"
 #include "lumenis/media/clap_host.h"
 #include "lumenis/media/ofx_host.h"
+#include "lumenis/media/color_correction.h"
 #include "lumenis/media/gpu.h"
 #include "lumenis/media/link.h"
 #include "lumenis/media/managed.h"
@@ -240,27 +241,56 @@ void printProviders(const lumenis::ext::ProviderRegistry& registry,
     }
 }
 
-// --gpu-info: the device, then mix() at 1080p on the GPU (upload, blend, read back) and on the processor, averaged
-// over 20 runs after a first. Exits 0 when the GPU path has a device.
+// --gpu-info: the device, then at 1080p on the GPU (upload, steps, read back) and on the processor, averaged over 20
+// runs after a first: one dissolve (one step: the round trip is most of it), and a chain of a frame's effects (a
+// dissolve, a colour correction, a blur and a Picture-in-Picture over a third picture), which uploads each picture once.
+// Exits 0 when the GPU path has a device.
 int printGpuInfo() {
     namespace gpu = lumenis::media::gpu;
+    namespace media = lumenis::media;
+    namespace model = lumenis::model;
     const gpu::Status status = gpu::status();
     std::printf("GPU path: %s\n", qPrintable(gpu::describe(status)));
     if (!gpu::usable()) return 1;
     using lumenis::media::Picture;
     const Picture a = Picture::solid(1920, 1080, QColor(200, 40, 90));
     const Picture b = Picture::solid(1920, 1080, QColor(10, 160, 220));
+    const Picture c = Picture::solid(1920, 1080, QColor(90, 90, 30));
     constexpr int kRuns = 20;
-    auto time = [&](auto&& blend) {
-        (void)blend();
+    auto time = [&](auto&& work) {
+        (void)work();
         QElapsedTimer timer;
         timer.start();
-        for (int i = 0; i < kRuns; ++i) (void)blend();
+        for (int i = 0; i < kRuns; ++i) (void)work();
         return static_cast<double>(timer.nsecsElapsed()) / 1e6 / kRuns;
     };
     const double onGpu = time([&] { return gpu::mix(a, b, 0.5); });
-    const double onCpu = time([&] { return lumenis::media::mix(a, b, 0.5); });
+    const double onCpu = time([&] { return media::mix(a, b, 0.5); });
     std::printf("1080p dissolve: GPU %.2f ms (with upload and read-back), processor %.2f ms\n", onGpu, onCpu);
+
+    model::ColorCorrection correction;
+    correction.set(QStringLiteral("hsl/controls/master/saturation"), 120);
+    correction.set(QStringLiteral("hsl/controls/midtones/gamma"), 1.2);
+    model::setColorCurve(correction, QStringLiteral("master"), {QPointF(0, 8), QPointF(128, 140), QPointF(255, 250)});
+    const model::Effect blur{QStringLiteral("Image"), QStringLiteral("Blur Effect"),
+                             QJsonObject{{QStringLiteral("Blur Effect Blur Parameters"),
+                                          QJsonObject{{QStringLiteral("Hor"), 8}, {QStringLiteral("Vert"), 8}}}}};
+    const model::Effect pip{QStringLiteral("Blend"), QStringLiteral("Picture-in-Picture"), {}};
+    const model::EffectSpan span(10);
+    const auto placement = gpu::placementOf(pip, 0.0, span, 1920, 1080);
+    const double chainGpu = time([&] {
+        gpu::Chain chain;
+        auto step = chain.mix(chain.input(a), chain.input(b), 0.5);
+        step = chain.blurred(chain.colorCorrected(step, correction), 8, 8);
+        return chain.run(chain.over(chain.placed(step, *placement), chain.input(c)));
+    });
+    const double chainCpu = time([&] {
+        Picture step = media::colorCorrectedPicture(correction, media::mix(a, b, 0.5));
+        step = media::imageEffectPicture(blur, step, 0.0, span);
+        return media::over(media::imageEffectPicture(pip, step, 0.0, span), c);
+    });
+    std::printf("1080p effects (dissolve, colour correction, blur, Picture-in-Picture): GPU %.2f ms, processor %.2f ms\n",
+                chainGpu, chainCpu);
     return 0;
 }
 

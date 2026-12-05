@@ -154,6 +154,7 @@ QList<ColorStep> cdlSteps(const QString& name) {
     if (n.isEmpty()) return {};
     const double saturation = sat < 0 ? 1.0 : name.mid(sat + 8).trimmed().toDouble();
     ColorStep sop;
+    sop.cdlSop = std::array<double, 9>{n.at(0), n.at(1), n.at(2), n.at(3), n.at(4), n.at(5), n.at(6), n.at(7), n.at(8)};
     sop.mapping = [n](const std::array<double, 3>& c) {
         std::array<double, 3> out{};
         for (std::size_t i = 0; i < 3; ++i) {
@@ -164,6 +165,7 @@ QList<ColorStep> cdlSteps(const QString& name) {
         return out;
     };
     ColorStep sat709;
+    sat709.cdlSaturation = saturation;
     sat709.mapping = [saturation](const std::array<double, 3>& c) {
         const double luma = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         std::array<double, 3> out{};
@@ -274,6 +276,10 @@ QStringList withAcesWorkingSpace(const QStringList& names) {
 bool hasColorTransformation(const QString& name) {
     std::unique_lock lock(registryMutex());
     return registry().steps.contains(name);
+}
+
+QList<ColorStep> colorTransformationSteps(const QStringList& names) {
+    return stepsOf(names);
 }
 
 std::array<double, 3> transformColor(std::array<double, 3> rgb, const QStringList& names) {

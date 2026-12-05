@@ -13,9 +13,15 @@
 // without them status().built is false and every operation returns nothing.
 
 #include "lumenis/media/compositor.h"
+#include "lumenis/model/color_correction.h"
 
+#include <QColor>
+#include <QSize>
 #include <QString>
+#include <QStringList>
 
+#include <array>
+#include <memory>
 #include <optional>
 
 namespace lumenis::media::gpu {
@@ -51,10 +57,101 @@ bool usable();
 // LUMENIS_NO_GPU=1 turns the GPU path off for this run, as Disable GPU effects does (tests, a driver that hangs).
 bool disabledByEnvironment();
 
-// The compositor's blends (compositor.h), on the GPU: the same pictures in and out. Nothing when the GPU is not
-// usable or the operation failed; the caller then uses the CPU's.
+// Picture-in-Picture, Resize and Stabilize placing a layer (FX Guide p.458, p.470, p.276): the cropped layer scaled about
+// the frame's centre and moved, a Border band round it, and outside it the tracks below (Picture-in-Picture) or the
+// Background Color. image_effects.cpp draws it on the processor from the same values, and Chain::placed on the GPU.
+struct Placement {
+    int width = 0, height = 0;             // the result's, the layer's own
+    double sx = 1, sy = 1, dx = 0, dy = 0; // Scaling and Position, in pixels
+    double x0 = 0, y0 = 0, x1 = 0, y1 = 0; // the cropped picture where it lands
+    bool empty = false;                    // nothing of the layer shows (no scaling or all cropped)
+    bool transparent = false;              // Picture-in-Picture: transparent outside, over the tracks below
+    std::array<float, 4> background{};     // otherwise this premultiplied colour
+    float level = 1.0f;                    // the Foreground Level
+    double borderWidth = 0, borderEdge = 1;
+    std::array<double, 3> borderColour{1, 1, 1}, borderBlend{1, 1, 1};
+};
+// The placement of a Picture-in-Picture, Resize or Stabilize effect at `time` on a layer of width x height, or nothing
+// for another effect.
+std::optional<Placement> placementOf(const model::Effect& effect, double time, const model::EffectSpan& span, int width, int height);
+
+// A chain of operations on the GPU (G2): pictures uploaded once, every step's result kept on the card for the next,
+// and only the last read back, one round trip for the whole chain (docs/spec/gpu.md "Chains"). Each step gives the
+// processor's result for the same pictures within 32-bit floating point (gpu.md gives each step's tolerance); a step
+// that cannot run on the GPU (pictures of different sizes, a size the device cannot hold) makes run() return nothing,
+// and the caller works on the processor.
+//
+//     gpu::Chain chain;
+//     const auto out = chain.input(outgoing), in = chain.input(incoming);
+//     if (auto picture = chain.run(chain.mix(out, in, 0.25))) ...  // else the processor's mix()
+//
+// A chain is built on any thread and run once; run() hands it to the device's thread and waits.
+class Chain {
+public:
+    // A picture of the chain: an input, or a step's result.
+    using Image = int;
+
+    Chain();
+    ~Chain();
+    Chain(const Chain&) = delete;
+    Chain& operator=(const Chain&) = delete;
+
+    // A picture uploaded when the chain runs. The first is kept by reference, not copied: it must outlive run().
+    Image input(const Picture& picture);
+    Image input(Picture&& picture);
+    // A picture of one colour (straight RGBA 0-1, premultiplied on the card), as Picture::solid().
+    Image solid(int width, int height, const QColor& colour);
+
+    // The compositor's blends (compositor.h): mix(), over(), faded(), filmMix(). Pictures of one size.
+    Image mix(Image a, Image b, double t);
+    Image over(Image top, Image bottom);
+    Image faded(Image picture, double level);
+    Image filmMix(Image a, Image b, double t);
+
+    // G2b. The layer placed (Picture-in-Picture, Resize, Stabilize: placementOf()), as imageEffectPicture() draws it;
+    // a picture of the placement's size.
+    Image placed(Image layer, const Placement& placement);
+    // The near-Gaussian blur of blurPicture() (three box blurs across, then three down), radius rx and ry pixels; the
+    // Blur Effect is this mixed with the layer by its Opac. (detailEffectPicture()).
+    Image blurred(Image picture, int rx, int ry);
+
+    // G2c. The Color Encoding tab's transformations (color_transform.h: applyColorTransformations(), top to bottom) on the
+    // picture's straight colour. Their curves before the first step that mixes channels are one table of the 8-bit
+    // values, as on the processor; matrices, CDLs and LUT files run as they do there; a curve after a matrix is
+    // tabulated over the values it can meet, and a provider's mapping baked into a cube (docs/spec/gpu.md). Within one
+    // 8-bit step of the processor's image.
+    Image colorTransformed(Image picture, const QStringList& names);
+
+    // G2d. A colour correction (color_correction.h's colorCorrectedPicture(): the HSL, Channels, Levels, Curves and
+    // Secondary groups) on the premultiplied picture, from CorrectionPlan::gpuParameters(). Refused (the chain fails)
+    // for a correction whose curves have more points than the parameters hold.
+    Image colorCorrected(Image picture, const model::ColorCorrection& correction);
+
+    // The picture's width and height (0 for an image this chain does not have).
+    QSize size(Image image) const;
+    // Whether a step was refused (sizes); run() then returns nothing.
+    bool failed() const;
+    // Runs the chain on the GPU and reads `result` back. Nothing when the GPU is not usable, a step was refused, or the
+    // device failed: the caller then uses the processor's.
+    std::optional<Picture> run(Image result);
+
+    struct Data; // the steps (gpu.cpp)
+    const Data& data() const { return *d_; }
+
+private:
+    std::unique_ptr<Data> d_;
+};
+
+// One blend as a chain of its own (G1's operations): the same pictures in and out as compositor.h's. Nothing when the
+// GPU is not usable or the operation failed; the caller then uses the processor's.
 std::optional<Picture> mix(const Picture& a, const Picture& b, double t);
 std::optional<Picture> over(const Picture& top, const Picture& bottom);
+
+// The dissolve family of transitions (FX Guide ch.4; compositor.cpp's transitionPicture): Dissolve, Fade to Color, Fade
+// from Color, Dip to Color, Film Dissolve and Film Fade at `progress` (0-1), as a step of `chain`; nothing for another
+// transition.
+std::optional<Chain::Image> dissolveFamily(Chain& chain, const QString& name, Chain::Image outgoing, Chain::Image incoming,
+                                           double progress, const QColor& colour);
 
 // Ends the device's thread (at exit, before Qt goes; also after the last test).
 void shutdown();

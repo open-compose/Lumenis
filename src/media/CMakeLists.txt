@@ -144,7 +144,10 @@ if(LUMENIS_GPU_FOUND)
         GLSL "430"
         HLSL 50
         MSL 12
-        FILES shaders/mix.comp shaders/over.comp)
+        # Each kernel includes shaders/common.glsl; qt_add_shaders does not follow includes, so a change to it rebakes
+        # nothing until the kernels change too (touch them, or build afresh).
+        FILES shaders/mix.comp shaders/over.comp shaders/faded.comp shaders/film_mix.comp shaders/fill.comp
+              shaders/place.comp shaders/box_blur.comp shaders/transform.comp shaders/correct.comp)
 else()
     target_compile_definitions(lumenis_media PRIVATE LUMENIS_HAVE_GPU=0)
 endif()

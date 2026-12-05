@@ -1,0 +1,10 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::faded (gpu.cpp): every value of `a` times the level p[0].x, as compositor.cpp's faded().
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    imageStore(result, at, texelFetch(a, at, 0) * p[0].x);
+}

@@ -1,0 +1,24 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::filmMix (gpu.cpp): Film Dissolve's blend in density, as compositor.cpp's filmMix(): each colour's density
+// -log10(max(v, floor)) blended by t = p[0].x and turned back into light, at most the blended alpha; the floor stands
+// for black, so black ends stay black.
+
+const float kDensityFloor = 1e-3;
+const float kLog10Of2 = 0.30102999566;
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    vec4 x = texelFetch(a, at, 0);
+    vec4 y = texelFetch(b, at, 0);
+    float t = p[0].x;
+    float alpha = x.a + (y.a - x.a) * t;
+    vec3 da = -log2(max(x.rgb, vec3(kDensityFloor))) * kLog10Of2;
+    vec3 db = -log2(max(y.rgb, vec3(kDensityFloor))) * kLog10Of2;
+    vec3 v = exp2(-(da + (db - da) * t) / kLog10Of2);
+    vec3 o = min(v, vec3(alpha));
+    o = mix(o, vec3(0.0), lessThanEqual(v, vec3(kDensityFloor * 1.0001)));
+    imageStore(result, at, vec4(o, alpha));
+}
