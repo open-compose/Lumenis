@@ -2019,10 +2019,16 @@ Avid's services, XAVC Intra and DNxUncompressed (no open encoder), DNxHD 10 and 
 - for the seat or samples: OMFI and the AAF render track of Mixdown with Video Edits (11.6e);
 - for an open encoder: XAVC Intra, DNxUncompressed, DNxHD 10 and 100;
 - for Windows: Windows Media;
-- for linking volumes and sources of several resolutions: the Link setting's Quality and Volume Mounting tabs;
+- for linking volumes and sources of several resolutions: the Link setting's Quality and Volume Mounting tabs (real
+  camera cards with proxies needed);
 - for a project edit timebase: the lower edit timebase default;
-- because the guide describes them only by name or in the Help: Effect Apertures, Thumbwheels, Maximum Real Time
-  Streams and Ignore Real Time Stream Counts.
+- because the guide describes it only by name or in the Help: Thumbwheels;
+- for an MXF writer of our own (FFmpeg's take neither uncompressed nor run-length-encoded pictures): the Import
+  setting's Alpha Encoding; and QuickTime Reference export (reference movies into MXF media);
+- because neither guide describes them: stereo correction effects.
+Since then (2026-12-04, after 2026.7): pop-up monitors and Resize Monitor to Image, the Media Creation Titles tab and
+Render Audio Drive, MXF OP1a and PCM (MXF OP1a), Direct Out, DPX's Set to highest scaling quality, Effect Apertures and
+Maximum Real Time Streams with Ignore Real Time Stream Counts (FX Guide p.41-43, p.138-139; Editing Guide p.1224).
 
 ### Phase 12 — Finishing Phase 10
 
@@ -2071,7 +2077,14 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
-**Status (Phase 12, 2026-12-02): Cutthulhu 2026.6 was published on 2026-12-02** (tag `v2026.6`, the same 17 files),
+**Status (Phase 12, 2026-12-05): Cutthulhu 2026.7 was published on 2026-12-05** (tag `v2026.7`, the same 17 files),
+from an editor's report that Create Script from Clip waited for transcripts that never came: the releases have no
+transcription engine, and the message said the clips were being transcribed. Now asking for a transcript without
+whisper.cpp says what is missing and where it goes (INSTALL.md "Transcription"), clips asked for show the Background
+Queue, the script opens when they are done, and engine failures are told (BUILDING.md "Create Script from Clip says the
+clips are being transcribed, and they never are"). Its macOS job was given no runner twice; the third re-run passed.
+
+Cutthulhu 2026.6 was published on 2026-12-02 (tag `v2026.6`, the same 17 files),
 from an editor's report: Extract closes a marked blank at the end of a sequence on tracks not selected, where it is
 plain trailing filler (BUILDING.md "Extract says there is no material in the blank at the end of a sequence"), and
 zoomed-in waveforms are drawn smoothly (BUILDING.md "A zoomed-in waveform is blocky"). Its release run passed first

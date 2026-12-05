@@ -1188,7 +1188,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   a runner, re-run the failed jobs: the draft and the other uploads stay). **Cutthulhu 2026.4 was published on 2026-11-29**
   (buttons showing their command's state; its run passed first time). **Cutthulhu 2026.5 was published on 2026-12-01**
   (the MP3 fix below; its run passed first time). **Cutthulhu 2026.6 was published on 2026-12-02**
-  (Extract at the end and smooth waveforms below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
+  (Extract at the end and smooth waveforms below; its run passed first time). **Cutthulhu 2026.7 was published on
+  2026-12-05** (transcription's messages below; its macOS job needed three tries for want of a runner). The next release: Actions > Release on `main` with no version. Before a release run, run
   a changed packaging step's shell locally on a dummy folder (each run takes an hour). Media Foundation's encoders
   refuse the GUI thread's single-threaded COM apartment, so `MediaWriter` calls them on an `EncoderThread`
   (`LUMENIS_ENCODER_THREAD=1` sends every encoder there, for tests); a new encoder call goes through `onEncoder`.
@@ -1203,7 +1204,16 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   samples so playback at other rates does not seek each block (test `tst_media coverArtAndOtherRates`). In
   2026.6: Extract also closes plain trailing filler on tracks not selected (`removeMaterial`, scenario
   `54-extract-blank-at-end.json`), and zoomed-in waveforms are an antialiased outline through `Waveform::smoothAt`
-  (tests `tst_waveform smoothPeaks`, `tst_waveform_ui waveforms`). Left from the release gate: the
+  (tests `tst_waveform smoothPeaks`, `tst_waveform_ui waveforms`). In 2026.7: asking for a transcript without
+  whisper.cpp says what is missing and where (`MainWindow::transcriptionUnavailable`; whisper-cli and any `ggml-*.bin` in
+  the user's `Whisper` folder, INSTALL.md "Transcription"), clips asked for show the Background Queue, Create Script from
+  Clip opens the script when they are done, engine failures are told once (test `tst_transcripts_ui
+  createScriptWaitsForTranscripts`). After 2026.7, on main: pop-up monitors and Resize Monitor to Image
+  (docs/spec/popup-monitors.md: `src/ui/popup_monitor.*`, `main_window_popup.cpp`, Tools > Clipboard Monitor; test
+  `tst_popup_monitor`), the Media Creation Titles tab and Render Audio Drive, MXF OP1a and PCM (MXF OP1a) managed media
+  (`MediaCreation::videoOp1a`/`audioOp1a`, `WriterSettings::op1aLabel`; test `tst_media transcodeOp1a`), Direct Out
+  (`MixdownRequest::direct`), DPX's highest scaling quality, Effect Apertures and the real-time stream limit
+  (docs/spec/compositor.md; `Composition::dv25Aperture`/`streamLimit`). Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
   `PRODUCT_VERSION` for a release. The About box names no other company (the owner's decision, 2026-11-15).
