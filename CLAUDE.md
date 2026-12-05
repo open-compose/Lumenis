@@ -1189,7 +1189,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   (buttons showing their command's state; its run passed first time). **Cutthulhu 2026.5 was published on 2026-12-01**
   (the MP3 fix below; its run passed first time). **Cutthulhu 2026.6 was published on 2026-12-02**
   (Extract at the end and smooth waveforms below; its run passed first time). **Cutthulhu 2026.7 was published on
-  2026-12-05** (transcription's messages below; its macOS job needed three tries for want of a runner). The next release: Actions > Release on `main` with no version. Before a release run, run
+  2026-12-05** (transcription's messages below; its macOS job needed three tries for want of a runner). **Cutthulhu 2026.8 was
+  published on 2026-12-05** (the bundled transcription engine and the items below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
   a changed packaging step's shell locally on a dummy folder (each run takes an hour). Media Foundation's encoders
   refuse the GUI thread's single-threaded COM apartment, so `MediaWriter` calls them on an `EncoderThread`
   (`LUMENIS_ENCODER_THREAD=1` sends every encoder there, for tests); a new encoder call goes through `onEncoder`.
@@ -1208,7 +1209,12 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   whisper.cpp says what is missing and where (`MainWindow::transcriptionUnavailable`; whisper-cli and any `ggml-*.bin` in
   the user's `Whisper` folder, INSTALL.md "Transcription"), clips asked for show the Background Queue, Create Script from
   Clip opens the script when they are done, engine failures are told once (test `tst_transcripts_ui
-  createScriptWaitsForTranscripts`). After 2026.7, on main: pop-up monitors and Resize Monitor to Image
+  createScriptWaitsForTranscripts`). In 2026.8: the packages carry whisper.cpp's whisper-cli with ggml-base.bin
+  (`cmake/Whisper.cmake` with `LUMENIS_WHISPER_BUNDLE`, built by `scripts/build-whisper.sh`/`.ps1` with Metal on macOS
+  and Vulkan on Windows and Linux, checked by `scripts/check-whisper.py` in the workflow "Transcription engine" and the
+  installer gates; the model from the `whisper-models-1` pre-release, checked by its hashes), the largest model found is
+  used unless the Transcript setting's Transcription Model names one (`media::whisperModels`/`setWhisperModelChoice`;
+  test `tst_transcription modelChoice`); pop-up monitors and Resize Monitor to Image
   (docs/spec/popup-monitors.md: `src/ui/popup_monitor.*`, `main_window_popup.cpp`, Tools > Clipboard Monitor; test
   `tst_popup_monitor`), the Media Creation Titles tab and Render Audio Drive, MXF OP1a and PCM (MXF OP1a) managed media
   (`MediaCreation::videoOp1a`/`audioOp1a`, `WriterSettings::op1aLabel`; test `tst_media transcodeOp1a`), Direct Out

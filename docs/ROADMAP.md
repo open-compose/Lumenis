@@ -2026,7 +2026,7 @@ Avid's services, XAVC Intra and DNxUncompressed (no open encoder), DNxHD 10 and 
 - for an MXF writer of our own (FFmpeg's take neither uncompressed nor run-length-encoded pictures): the Import
   setting's Alpha Encoding; and QuickTime Reference export (reference movies into MXF media);
 - because neither guide describes them: stereo correction effects.
-Since then (2026-12-04, after 2026.7): pop-up monitors and Resize Monitor to Image, the Media Creation Titles tab and
+In 2026.8 (2026-12-05), with the bundled transcription engine: pop-up monitors and Resize Monitor to Image, the Media Creation Titles tab and
 Render Audio Drive, MXF OP1a and PCM (MXF OP1a), Direct Out, DPX's Set to highest scaling quality, Effect Apertures and
 Maximum Real Time Streams with Ignore Real Time Stream Counts (FX Guide p.41-43, p.138-139; Editing Guide p.1224).
 
@@ -2077,7 +2077,16 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
-**Status (Phase 12, 2026-12-05): Cutthulhu 2026.7 was published on 2026-12-05** (tag `v2026.7`, the same 17 files),
+**Status (Phase 12, 2026-12-05): Cutthulhu 2026.8 was published on 2026-12-05** (tag `v2026.8`, the same 17 files),
+the owner's request that transcription work without installing anything: each package carries whisper.cpp's
+whisper-cli (v1.9.6; Metal on macOS, Vulkan with CPU variants on Windows and Linux) and the base model from the
+`whisper-models-1` pre-release; the largest model found is used, or the one the Transcript setting's Transcription
+Model names (INSTALL.md "Transcription"). The installer gates run the installed engine on synthesised speech. It also
+carries what came after 2026.7 (Phase 11's status): pop-up monitors, the Titles tab and Render Audio Drive, MXF OP1a
+media, Direct Out, DPX's highest scaling quality, Effect Apertures and the real-time stream limit. Its release run
+passed first time. The GPU options come next (the owner's decision).
+
+Cutthulhu 2026.7 was published on 2026-12-05 (tag `v2026.7`, the same 17 files),
 from an editor's report that Create Script from Clip waited for transcripts that never came: the releases have no
 transcription engine, and the message said the clips were being transcribed. Now asking for a transcript without
 whisper.cpp says what is missing and where it goes (INSTALL.md "Transcription"), clips asked for show the Background
