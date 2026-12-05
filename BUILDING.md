@@ -513,6 +513,8 @@ Import makes managed media: each file is decoded and encoded again in the Media 
 one after another while the DNx encoder kept only about three processors busy. Now Import transcodes several clips at
 once (one for every three processors, up to four; `LUMENIS_IMPORT_JOBS=<n>` sets it), and `tst_managed_media
 importsSeveralClipsAtOnce` checks that each clip gets its own media, in order (docs/spec/performance.md "Import").
+On Windows two clips starting at once made the same `MXF\1` folder and one failed ("Cannot make the folder", CI); the
+folder is now made one thread at a time and taken as made when it is there (`mxfFolder`).
 What is left is the encoder's own time. To be quicker still:
 * link the files instead (Input > Link, or the Source Browser's Link), and transcode later, or in the background through
   Dynamic Media Folders;

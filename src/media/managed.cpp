@@ -1637,6 +1637,11 @@ QString mediaFilesFolder(const QString& drive) {
 
 // Takes the highest-numbered folder (by its name as a number) and makes it, or "1", if needed.
 QString mxfFolder(const QString& drive, QString* error) {
+    // Import makes several clips' media at once (MainWindow::importJobs()): on Windows, a folder made by another thread
+    // between QDir::mkpath()'s check and its CreateDirectory() made it fail ("Cannot make the folder", CI 2026-12-05).
+    // One thread at a time, and a folder that is there is fine however it got there.
+    static std::mutex lock;
+    const std::lock_guard<std::mutex> hold(lock);
     const QDir mxf(QDir(mediaFilesFolder(drive)).filePath(QStringLiteral("MXF")));
     int highest = 0;
     for (const QString& name : mxf.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -1645,7 +1650,7 @@ QString mxfFolder(const QString& drive, QString* error) {
         if (ok && n > highest) highest = n;
     }
     const QString folder = mxf.filePath(QString::number(std::max(highest, 1)));
-    if (!QDir().mkpath(folder)) {
+    if (!QDir().mkpath(folder) && !QFileInfo(folder).isDir()) {
         if (error) *error = QObject::tr("Cannot make the folder %1.").arg(QDir::toNativeSeparators(folder));
         return {};
     }
