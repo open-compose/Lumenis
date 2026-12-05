@@ -26,6 +26,7 @@
 #include "lumenis/ui/source_browser.h"
 #include "lumenis/ui/theme.h"
 #include "lumenis/ui/timeline.h"
+#include "lumenis/ui/tool_windows.h"
 
 #include <QApplication>
 #include <QMessageBox>
@@ -136,6 +137,10 @@ private slots:
         QCOMPARE(MainWindow::importJobs(), 3);
         const QStringList ids = window.importFiles(binId, files);
         qunsetenv("LUMENIS_IMPORT_JOBS");
+        // Why a clip was not imported is told in the Console (reportFailure).
+        if (ids.size() != 5) {
+            for (const QString& line : ConsoleLog::instance().lines()) qWarning().noquote() << line;
+        }
         QCOMPARE(ids.size(), 5);
         QSet<QString> paths;
         for (int i = 0; i < 5; ++i) {
