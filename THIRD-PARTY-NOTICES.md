@@ -6,7 +6,7 @@ commercial distribution.
 
 | Component | Version | Licence | Use |
 |---|---|---|---|
-| [Qt](https://www.qt.io) | 6.8 (6.4+ on Linux distributions) | LGPL-3.0, linked dynamically | GUI toolkit (Core, Gui, Widgets, Print Support, Network) |
+| [Qt](https://www.qt.io) | 6.8 (6.4+ on Linux distributions) | LGPL-3.0, linked dynamically | GUI toolkit (Core, Gui, Widgets, Print Support, Network); QtGui's rendering hardware interface (QRhi) for the GPU path |
 | [Inter](https://github.com/rsms/inter) | 4.1 | SIL Open Font License 1.1 (`src/ui/resources/fonts/Inter-LICENSE.txt`) | Interface font, embedded as a resource |
 | [FFmpeg](https://ffmpeg.org) | 6.0 or later | LGPL-2.1-or-later (`packaging/licenses/FFmpeg-LGPL-2.1.txt`), linked dynamically | Reading and writing media (Phase 2) |
 | [CLAP](https://github.com/free-audio/clap) | 1.2.9 | MIT (`packaging/licenses/clap-LICENSE.txt`); headers built in from `third_party/clap` | Hosting CLAP audio plug-ins (Phase 5.5b) |
@@ -16,7 +16,14 @@ commercial distribution.
 
 Qt's source is available from https://download.qt.io. Because Qt is linked
 dynamically, users can replace the Qt libraries that ship with the
-application with their own build.
+application with their own build. The GPU path (docs/spec/gpu.md) uses QRhi,
+which before Qt 6.6 is QtGui's private part: a replacement Qt must then be the
+same version.
+
+Qt Shader Tools (its `qsb` baker, GPL-3.0 or Qt's commercial licence, with
+glslang and SPIRV-Cross inside) is used only while building, to turn the GPU
+path's shaders (`src/media/shaders/`, ours) into the forms each graphics
+interface reads. Nothing of it is linked or shipped.
 
 FFmpeg's source is available from https://ffmpeg.org. Development builds
 use the platform's FFmpeg:

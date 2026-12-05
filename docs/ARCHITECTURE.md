@@ -109,7 +109,9 @@ headers in `include/lumenis/<library>/`.
   the optional OpenColorIO), `audio_suite.*` (AudioSuite processes and
   rendering, docs/spec/audiosuite.md), `time_stretch.*` (the WSOLA time stretch, rhythmic stretch, varispeed and
   pitch shift behind its time processes, docs/spec/time-stretch.md), `compositor.*` (sequence frames
-  from the video tracks with their effects, docs/spec/compositor.md), `wipes.cpp` (the 2D
+  from the video tracks with their effects, docs/spec/compositor.md), `gpu.*` and `shaders/` (the GPU path's device on
+  its own thread through Qt's QRhi and its compute shaders, the processor's path the reference, docs/spec/gpu.md),
+  `wipes.cpp` (the 2D
   transitions, docs/spec/wipes.md), `image_effects.cpp` and `color_effects.cpp` (Picture-in-Picture,
   Resize, masks, Reformat, Color Effect, Blur, Mosaic, docs/spec/image-effects.md), `key_effects.cpp`
   (the keys, docs/spec/keys.md), `burn_in.cpp` (Timecode Burn-In, docs/spec/burn-in.md), `illusion_fx.cpp` and `illusion_transitions.cpp` (the Illusion FX segment effects

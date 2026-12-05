@@ -104,6 +104,7 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
+          modules: qtshadertools
           cache: true
       - name: Install build tools
         run: brew install ninja pkg-config nasm dav1d svt-av1 opus openjpeg
@@ -173,6 +174,7 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
+          modules: qtshadertools
           cache: true
       - uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -265,7 +267,9 @@ jobs:
           host: linux
           target: desktop
           arch: linux_gcc_64
-          # No modules: Qt 6.8's Linux package has the Wayland plug-ins in it (aqt has no "qtwayland" module for it;
+          modules: qtshadertools
+          # Shader Tools for the GPU path's shaders. No Wayland module: Qt 6.8's Linux package has the Wayland plug-ins in it
+          # (aqt has no "qtwayland" module for it;
           # check-appimage-wayland.sh below checks the AppImage opens on Wayland).
           cache: true
       - name: FFmpeg (LGPL, ours)

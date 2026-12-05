@@ -77,6 +77,7 @@ add_library(lumenis_media STATIC
     mixdown.cpp
     dynamic_media_folders.cpp
     surround.cpp
+    gpu.cpp
     include/lumenis/media/media.h
     include/lumenis/media/compositor.h
     include/lumenis/media/pict.h
@@ -117,6 +118,7 @@ add_library(lumenis_media STATIC
     include/lumenis/media/consolidate.h
     include/lumenis/media/relink.h
     include/lumenis/media/mixdown.h
+    include/lumenis/media/gpu.h
 )
 add_library(lumenis::media ALIAS lumenis_media)
 
@@ -129,6 +131,22 @@ target_compile_definitions(lumenis_media PRIVATE LUMENIS_PATENT_CODECS=$<BOOL:${
 if(TARGET OpenColorIO::OpenColorIO)
     target_link_libraries(lumenis_media PRIVATE OpenColorIO::OpenColorIO)
     target_compile_definitions(lumenis_media PRIVATE LUMENIS_HAVE_OCIO=1)
+endif()
+# The GPU path (gpu.cpp, docs/spec/gpu.md): QRhi, Qt's rendering hardware interface (QtGui's private part; a public
+# header from Qt 6.6), and the compute shaders baked by Qt Shader Tools. Without either, gpu.cpp builds its stand-ins and
+# everything runs on the processor.
+if(LUMENIS_GPU_FOUND)
+    target_link_libraries(lumenis_media PRIVATE Qt6::GuiPrivate)
+    target_compile_definitions(lumenis_media PRIVATE LUMENIS_HAVE_GPU=1)
+    qt_add_shaders(lumenis_media "lumenis_gpu_shaders"
+        PREFIX "/lumenis/gpu"
+        BASE shaders
+        GLSL "430"
+        HLSL 50
+        MSL 12
+        FILES shaders/mix.comp shaders/over.comp)
+else()
+    target_compile_definitions(lumenis_media PRIVATE LUMENIS_HAVE_GPU=0)
 endif()
 lumenis_set_warnings(lumenis_media)
 # GCC's -O2 leaves a loop with a comparison in it unvectorised while floating-point exceptions may be observed

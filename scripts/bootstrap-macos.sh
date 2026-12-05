@@ -13,7 +13,7 @@ fi
 brew install cmake ninja python@3.12 pkg-config ffmpeg
 
 python3 -m pip install --user --upgrade aqtinstall
-python3 -m aqt install-qt mac desktop "$qt_version" clang_64 -O "$HOME/Qt"
+python3 -m aqt install-qt mac desktop "$qt_version" clang_64 -m qtshadertools -O "$HOME/Qt"
 
 echo
 echo "Qt installed. Before building:"

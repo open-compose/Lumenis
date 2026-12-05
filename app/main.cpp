@@ -27,6 +27,7 @@
 #include "lumenis/ui/capture.h"
 #include "lumenis/media/clap_host.h"
 #include "lumenis/media/ofx_host.h"
+#include "lumenis/media/gpu.h"
 #include "lumenis/media/link.h"
 #include "lumenis/media/managed.h"
 #include "lumenis/media/media.h"
@@ -59,6 +60,7 @@
 #include <QCommandLineParser>
 #include <QDateTime>
 #include <QDir>
+#include <QThread>
 #include <QFileInfo>
 #include <QTimeZone>
 #include <QFile>
@@ -238,6 +240,30 @@ void printProviders(const lumenis::ext::ProviderRegistry& registry,
     }
 }
 
+// --gpu-info: the device, then mix() at 1080p on the GPU (upload, blend, read back) and on the processor, averaged
+// over 20 runs after a first. Exits 0 when the GPU path has a device.
+int printGpuInfo() {
+    namespace gpu = lumenis::media::gpu;
+    const gpu::Status status = gpu::status();
+    std::printf("GPU path: %s\n", qPrintable(gpu::describe(status)));
+    if (!gpu::usable()) return 1;
+    using lumenis::media::Picture;
+    const Picture a = Picture::solid(1920, 1080, QColor(200, 40, 90));
+    const Picture b = Picture::solid(1920, 1080, QColor(10, 160, 220));
+    constexpr int kRuns = 20;
+    auto time = [&](auto&& blend) {
+        (void)blend();
+        QElapsedTimer timer;
+        timer.start();
+        for (int i = 0; i < kRuns; ++i) (void)blend();
+        return static_cast<double>(timer.nsecsElapsed()) / 1e6 / kRuns;
+    };
+    const double onGpu = time([&] { return gpu::mix(a, b, 0.5); });
+    const double onCpu = time([&] { return lumenis::media::mix(a, b, 0.5); });
+    std::printf("1080p dissolve: GPU %.2f ms (with upload and read-back), processor %.2f ms\n", onGpu, onCpu);
+    return 0;
+}
+
 } // namespace
 
 // Order matters: the console and crash report first, the Wayland fallback before the
@@ -279,6 +305,10 @@ int main(int argc, char** argv) {
     parser.setApplicationDescription(QString::fromUtf8(lumenis::branding::kDescription));
     parser.addHelpOption();
     parser.addVersionOption();
+    const QCommandLineOption gpuInfo(
+        QStringLiteral("gpu-info"),
+        QStringLiteral("Say which graphics device the GPU path uses (or why none), time a 1080p blend on it and on the "
+                       "processor, then exit (docs/spec/gpu.md)."));
     const QCommandLineOption listProviders(
         QStringLiteral("list-providers"), QStringLiteral("List loaded modules and extension providers, then exit."));
     const QCommandLineOption smokeTest(
@@ -436,6 +466,7 @@ int main(int argc, char** argv) {
     parser.addOption(mediaDrive);
     parser.addOption(mediaResolution);
     parser.addOption(listProviders);
+    parser.addOption(gpuInfo);
     parser.addOption(probeMedia);
     parser.addOption(frameMd5);
     parser.addOption(shuffle);
@@ -1067,6 +1098,18 @@ int main(int argc, char** argv) {
     lumenis::ui::applyTheme(guiApp);
     // Warnings and errors also go to Tools > Console (p.101).
     lumenis::ui::ConsoleLog::installMessageHandler();
+
+    // --gpu-info: the GPU path's device and its speed against the processor's, for the owner's machines (G1).
+    if (parser.isSet(gpuInfo)) return printGpuInfo();
+    // The GPU path's device (docs/spec/gpu.md) is made on its own thread while the rest starts; the Console says which.
+    lumenis::media::gpu::start();
+    QThread* gpuCheck = QThread::create([] {
+        // Console only: which graphics device the GPU path found, for support (p.101).
+        lumenis::ui::ConsoleLog::instance().append(
+            QObject::tr("GPU: %1").arg(lumenis::media::gpu::describe(lumenis::media::gpu::status())));
+    });
+    QObject::connect(gpuCheck, &QThread::finished, gpuCheck, &QObject::deleteLater);
+    gpuCheck->start();
     // Title bars, the taskbar and the Dock while running (Linux uses it in
     // place of the installed SVG when the desktop file is not installed).
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/lumenis/ui/icons/app.png")));

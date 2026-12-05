@@ -99,6 +99,7 @@
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/popup_monitor.h"
+#include "lumenis/media/gpu.h"
 #include "lumenis/media/transcription.h"
 #include "lumenis/ui/correction_monitors.h"
 #include "lumenis/ui/correction_shape_host.h"
@@ -194,6 +195,9 @@
 #include <QToolButton>
 #include <QToolTip>
 
+#include <thread>
+#include <atomic>
+#include <QThread>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -7134,8 +7138,8 @@ QJsonObject MainWindow::importSettingsSnapshot() const {
     return o;
 }
 
-std::optional<model::BinItem> MainWindow::importClipMedia(model::BinItem clip, const QJsonObject& importSettings,
-                                                          media::MediaCreation creation, QString* error) {
+MainWindow::PreparedImport MainWindow::prepareImport(model::BinItem clip, const QJsonObject& importSettings,
+                                                    media::MediaCreation creation) const {
     auto flag = [&](const char* key) { return importSettings.value(QString::fromLatin1(key)).toBool(); };
     const Rational editRate = linkOptions().editRate;
     const auto link = media::linkOf(clip);
@@ -7179,17 +7183,35 @@ std::optional<model::BinItem> MainWindow::importClipMedia(model::BinItem clip, c
             }
         }
     }
-    auto made = media::transcodeClip(clip, 0, -1, creation, error);
-    if (!made) return std::nullopt;
+    return {std::move(clip), std::move(creation)};
+}
+
+void MainWindow::finishImport(model::BinItem& made, const model::BinItem& clip, const QJsonObject& importSettings) {
+    auto flag = [&](const char* key) { return importSettings.value(QString::fromLatin1(key)).toBool(); };
     // "Automatically center pan monophonic clips" (p.1198).
-    if (flag("centerPanMono") && made->fields.value(QStringLiteral("Tracks")) == QLatin1String("A1")) model::centerClipPan(*made);
+    if (flag("centerPanMono") && made.fields.value(QStringLiteral("Tracks")) == QLatin1String("A1")) model::centerClipPan(made);
     // "Apply attenuation/gain effect on import" (p.215, p.1198): the clip's gain, as Clip > Audio > Apply Gain sets it
     // ("If you later apply gain from the Clip menu ... the pre-import gain is ignored"); with CD only, for files on a disc.
-    if (flag("applyGain") && made->fields.value(QStringLiteral("Tracks")).contains(QLatin1Char('A')) &&
+    if (flag("applyGain") && made.fields.value(QStringLiteral("Tracks")).contains(QLatin1Char('A')) &&
         (!flag("cdOnly") || media::isOnDisc(media::lastImportPath(clip)))) {
-        model::applyClipGain(*made, importSettings.value(QStringLiteral("importGain")).toDouble());
+        model::applyClipGain(made, importSettings.value(QStringLiteral("importGain")).toDouble());
     }
-    made->sourceSettings.insert(QStringLiteral("import"), importSettings);
+    made.sourceSettings.insert(QStringLiteral("import"), importSettings);
+}
+
+int MainWindow::importJobs() {
+    bool ok = false;
+    const int asked = qEnvironmentVariableIntValue("LUMENIS_IMPORT_JOBS", &ok);
+    if (ok && asked > 0) return std::min(asked, 16);
+    return std::clamp((QThread::idealThreadCount() + 2) / 3, 1, 4);
+}
+
+std::optional<model::BinItem> MainWindow::importClipMedia(model::BinItem clip, const QJsonObject& importSettings,
+                                                          media::MediaCreation creation, QString* error) {
+    PreparedImport prepared = prepareImport(std::move(clip), importSettings, std::move(creation));
+    auto made = media::transcodeClip(prepared.clip, 0, -1, prepared.creation, error);
+    if (!made) return std::nullopt;
+    finishImport(*made, prepared.clip, importSettings);
     return made;
 }
 
@@ -7313,33 +7335,102 @@ QStringList MainWindow::importFiles(const QString& binId, const QStringList& all
         if (progress.wasCanceled()) break;
     }
     const media::AlphaHandling alpha = importAlphaHandling(importSettings);
-    for (int i = 0; i < clips.size(); ++i) {
-        const model::BinItem& clip = clips.at(i);
-        progress.setLabelText(tr("Importing %1 (%2 of %3)").arg(clip.name).arg(i + 1).arg(clips.size()));
-        const std::function<bool(double)> step = progressOn(progress);
-        creation.progress = [&](double done) { return step((i + done) / static_cast<double>(clips.size())); };
+    // Pictures with alpha become Matte Key clips here, one after another; the other clips are transcoded several at
+    // once (importJobs()), each on a thread of its own, and go into the bin in the order they were given.
+    struct Job {
+        PreparedImport prepared;
+        std::optional<model::BinItem> made;
         QString error;
+        std::atomic<double> done{0.0};
+    };
+    std::vector<std::unique_ptr<Job>> jobs;
+    std::vector<int> slotOf(static_cast<std::size_t>(clips.size()), -1); // a clip's job, or -1 when it was made here (its id in `keyIds`)
+    QHash<int, QString> keyIds;
+    bool cancelled = false;
+    for (int i = 0; i < clips.size() && !cancelled; ++i) {
+        const model::BinItem& clip = clips.at(i);
         // A picture with an alpha channel is a Matte Key clip, without its sound (p.1196), unless the alpha is ignored.
         if (alpha != media::AlphaHandling::Ignore) {
             const auto link = media::linkOf(clip);
             if (const auto source = link && link->videoStream >= 0 ? media::alphaSourceOf(link->path) : std::nullopt) {
+                progress.setLabelText(tr("Importing %1 (%2 of %3)").arg(clip.name).arg(i + 1).arg(clips.size()));
+                const std::function<bool(double)> step = progressOn(progress);
+                creation.progress = [&](double done) { return step((i + done) / static_cast<double>(clips.size())); };
+                QString error;
                 if (const auto key = importMatteKeyClip(clip, *source, importSettings, creation, *doc, &error)) {
-                    ids << key->id;
+                    keyIds.insert(i, key->id);
                 } else {
                     reportFailure(this, tr("Import: %1: %2").arg(clip.name, error));
-                    if (progress.wasCanceled()) break;
+                    cancelled = progress.wasCanceled();
                 }
                 continue;
             }
         }
-        const auto made = importClipMedia(clip, importSettings, creation, &error);
-        if (!made) {
-            reportFailure(this, tr("Import: %1: %2").arg(clip.name, error));
-            if (progress.wasCanceled()) break;
+        auto job = std::make_unique<Job>();
+        job->prepared = prepareImport(clip, importSettings, creation);
+        slotOf[static_cast<std::size_t>(i)] = static_cast<int>(jobs.size());
+        jobs.push_back(std::move(job));
+    }
+    if (!cancelled && !jobs.empty()) {
+        // Each job reports its own fraction; this thread shows their sum and passes a cancel on.
+        std::atomic<bool> stop{false};
+        std::atomic<std::size_t> next{0};
+        const std::size_t keyCount = static_cast<std::size_t>(keyIds.size());
+        auto work = [&] {
+            for (std::size_t j = next++; j < jobs.size(); j = next++) {
+                Job& job = *jobs[j];
+                if (stop) {
+                    job.error = tr("Cancelled.");
+                    continue;
+                }
+                media::MediaCreation c = job.prepared.creation;
+                c.progress = [&](double done) {
+                    job.done = done;
+                    return !stop.load();
+                };
+                job.made = media::transcodeClip(job.prepared.clip, 0, -1, c, &job.error);
+                job.done = 1.0;
+            }
+        };
+        const int threads = std::min<int>(importJobs(), static_cast<int>(jobs.size()));
+        std::vector<std::thread> workers;
+        for (int t = 0; t < threads; ++t) workers.emplace_back(work);
+        progressOn(progress);
+        progress.setLabelText(jobs.size() == 1 ? tr("Importing %1").arg(jobs.front()->prepared.clip.name)
+                                               : tr("Importing %n clip(s)", "", static_cast<int>(jobs.size())));
+        const double total = static_cast<double>(clips.size());
+        for (;;) {
+            double sum = static_cast<double>(keyCount);
+            bool finished = true;
+            for (const auto& job : jobs) {
+                sum += job->done;
+                finished = finished && job->done >= 1.0;
+            }
+            progress.setValue(static_cast<int>(sum / total * 1000));
+            if (finished) break;
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 30);
+            if (progress.wasCanceled()) stop = true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(15));
+        }
+        for (std::thread& w : workers) w.join();
+        cancelled = stop;
+    }
+    for (int i = 0; i < clips.size(); ++i) {
+        if (keyIds.contains(i)) {
+            ids << keyIds.value(i);
             continue;
         }
-        doc->addItem(*made);
-        ids << made->id;
+        const int j = slotOf[static_cast<std::size_t>(i)];
+        if (j < 0) continue;
+        Job& job = *jobs[static_cast<std::size_t>(j)];
+        if (!job.made) {
+            // A cancel ends the import quietly, as before; other failures are told clip by clip.
+            if (!cancelled) reportFailure(this, tr("Import: %1: %2").arg(clips.at(i).name, job.error));
+            continue;
+        }
+        finishImport(*job.made, job.prepared.clip, importSettings);
+        doc->addItem(*job.made);
+        ids << job.made->id;
     }
     progress.reset();
     ids = fromAaf + ids;
@@ -9127,6 +9218,10 @@ void MainWindow::applySettings() {
     applyTranscriptSharing();
     // The Transcript setting's Transcription Model (ours): a model by name, or the largest found.
     media::setWhisperModelChoice(s.text(QStringLiteral("Transcript"), QStringLiteral("whisperModel")));
+    // The GPU path (docs/spec/gpu.md): the Render setting's Disable GPU effects (p.1216), and the Video Display setting's
+    // Software OpenGL (p.1224), a software renderer in place of the graphics card.
+    media::gpu::setEnabled(!s.flag(QStringLiteral("Render"), QStringLiteral("disableGpuEffects")));
+    media::gpu::setPreferSoftware(s.text(QStringLiteral("Video Display"), QStringLiteral("openGl")) == QLatin1String("software"));
     // The Render setting's Timewarps Render Using, shown by the Motion Effect Editor's Type (FX p.183).
     if (motionEditor_) motionEditor_->setRenderUsing(s.text(QStringLiteral("Render"), QStringLiteral("timewarpsRenderUsing")));
     // The Paint Effect's Previsualization Marker tool is for 24-fps film projects (FX p.412); Scratch Removal's Frame

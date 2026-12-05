@@ -52,10 +52,12 @@ Write-Host "== Using Python: $($python -join ' ')"
 & $pyExe @pyArgs -m pip install --upgrade aqtinstall
 if ($LASTEXITCODE -ne 0) { throw 'pip install aqtinstall failed' }
 
-if (Test-Path "C:\Qt\$QtVersion\msvc2022_64\bin\qmake.exe") {
+# Qt Shader Tools (qsb) bakes the GPU path's shaders (BUILDING.md, GPU); a Qt installed before it was needed gets it
+# added by installing again.
+if ((Test-Path "C:\Qt\$QtVersion\msvc2022_64\bin\qmake.exe") -and (Test-Path "C:\Qt\$QtVersion\msvc2022_64\bin\qsb.exe")) {
     Write-Host "== Qt $QtVersion already installed in C:\Qt"
 } else {
-    & $pyExe @pyArgs -m aqt install-qt windows desktop $QtVersion win64_msvc2022_64 -O C:\Qt
+    & $pyExe @pyArgs -m aqt install-qt windows desktop $QtVersion win64_msvc2022_64 -m qtshadertools -O C:\Qt
     if ($LASTEXITCODE -ne 0) { throw 'Qt download failed' }
 }
 

@@ -506,6 +506,18 @@ encoder (libx264, libx265 are GPL), and the reason went only to the Console. Now
 
 To see which encoders your FFmpeg has: `ffmpeg -hide_banner -encoders` in its `bin` folder.
 
+### Importing into a bin is slow
+
+Import makes managed media: each file is decoded and encoded again in the Media Creation setting's Import resolution
+(owner's report, 2026-12-05). One clip took what FFmpeg's own command line takes for the same transcode, but clips went
+one after another while the DNx encoder kept only about three processors busy. Now Import transcodes several clips at
+once (one for every three processors, up to four; `LUMENIS_IMPORT_JOBS=<n>` sets it), and `tst_managed_media
+importsSeveralClipsAtOnce` checks that each clip gets its own media, in order (docs/spec/performance.md "Import").
+What is left is the encoder's own time. To be quicker still:
+* link the files instead (Input > Link, or the Source Browser's Link), and transcode later, or in the background through
+  Dynamic Media Folders;
+* choose a lighter Import resolution (DNxHR LB or SQ in place of HQ).
+
 ### get-ffmpeg: (403) Forbidden in CI
 
 The Windows job stopped at its FFmpeg step with "get-ffmpeg: The remote server returned an error: (403) Forbidden"
@@ -1344,6 +1356,22 @@ about as many instructions as it has values is running one value at a time. `obj
 that needs a remainder (work in blocks of eight, then the rest), and "complicated access pattern" (a store through a
 byte pointer, which may alias the source: fill a local block, then copy it out).
 
+## GPU
+
+The GPU path (docs/spec/gpu.md) is built when CMake finds Qt's rendering hardware interface (QRhi) and Qt Shader Tools;
+the configure step says which ("The GPU path is built" or why not). Without them everything works on the processor.
+
+* Linux: `scripts/bootstrap-linux.sh` installs them (Ubuntu's `qt6-base-private-dev`, `qt6-shadertools-dev` and
+  `qt6-shader-baker`), with Mesa's Vulkan drivers and Xvfb for `tst_gpu`, which runs under `xvfb-run` because Qt's
+  Vulkan needs a display.
+* macOS and Windows: Qt's `qtshadertools` module (`scripts/bootstrap-macos.sh`, `scripts\bootstrap-windows.ps1`, which
+  adds it to a Qt installed before it was needed).
+* `-DLUMENIS_REQUIRE_GPU=ON` (the release presets; CI sets `LUMENIS_REQUIRE_GPU=1`) makes a missing part an error;
+  `-DLUMENIS_GPU=OFF` builds without the GPU path.
+
+`cutthulhu --gpu-info` says which device is used, or why none, and times a 1080p dissolve on it and on the processor.
+LUMENIS_NO_GPU=1 runs without it, as the Render setting's Disable GPU effects does.
+
 ## Translations
 
 The interface's languages (ROADMAP 10.4; docs/spec/localisation.md; CONTRIBUTING.md, "Translations") are Qt Linguist
@@ -1580,6 +1608,8 @@ repository went public were deleted with its other old runs (ROADMAP 10.0).
 ```
 cutthulhu --version          print the version and exit
 cutthulhu --list-providers   list loaded modules and extension providers and exit
+cutthulhu --gpu-info         say which graphics device the GPU path uses, or why none, and time a
+                             1080p dissolve on it and on the processor
 cutthulhu --smoke-test       open the main window, verify it, exit 0 on success
 cutthulhu --probe FILE       print what a media file holds (streams, codecs, timecode) as JSON
 cutthulhu --framemd5 FILE    print each decoded frame's MD5 (as FFmpeg's framemd5); with --shuffle,
@@ -1640,6 +1670,10 @@ cutthulhu --dump-menus FILE  write the menu bar as JSON ('-' for stdout) and exi
 * `CUTTHULHU_FUZZ_REGRESSIONS`: set to `fuzz/regressions` when running
   `tst_cfb`, `tst_aaf` and `tst_avb`, and the tests that build the
   fuzzers' regression inputs write them there (fuzz/README.md).
+* `LUMENIS_NO_GPU=1`: run without the GPU path, as the Render setting's Disable GPU effects does
+  (docs/spec/gpu.md).
+* `LUMENIS_IMPORT_JOBS`: how many clips Import transcodes at once (one for every three processors, up to four;
+  docs/spec/performance.md "Import").
 * `LUMENIS_MEDIA_DRIVES`: folders to offer as media drives, besides the
   volumes, for Import, Consolidate/Transcode and the Media Creation setting.
   Separate them as `PATH` does (`:` on macOS and Linux, `;` on Windows).

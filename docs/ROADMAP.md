@@ -2121,6 +2121,35 @@ performance.md "Long-GOP media"); and linking long-GOP files offers to transcode
 taking its new media itself (`MainWindow::offerTranscode`, the Link setting's "Offer to transcode long-GOP clips after
 linking").
 
+After 2026.8, on main (2026-12-05): Import transcodes several clips at once, from the owner's report that importing
+into a bin was slow (docs/spec/performance.md "Import", BUILDING.md "Importing into a bin is slow"); and Phase 13's G1.
+
+### Phase 13 — The GPU path
+
+The owner's decision (2026-12-05): effects and display on the graphics card, through Qt's QRhi (Metal on macOS,
+Direct3D on Windows, Vulkan on Linux), one set of compute shaders for all three, the processor's path kept everywhere
+as the reference and the fallback (docs/spec/gpu.md). The owner measures it on their Windows PC (GeForce RTX 5060 Ti) and
+M1 Mac mini; CI checks every operation against the processor's on software renderers (Mesa's llvmpipe under Xvfb,
+Direct3D's WARP).
+
+- **G1, the groundwork — done (2026-12-05).** The device on its own thread with its self-test (`src/media/gpu.cpp`,
+  `media::gpu`), textures kept by size, upload and read-back, the first kernels (mix and over); `--gpu-info`; the Console
+  line and Help > About's Hardware tab; the Render setting's Disable GPU effects (p.1216) and the Video Display setting's
+  Software OpenGL (p.1224); LUMENIS_NO_GPU; the build (`LUMENIS_GPU`, `LUMENIS_REQUIRE_GPU`, Qt Shader Tools in CI and
+  the release builds). Test `tst_gpu`.
+- **G2, the core operations:** dissolves and the blend family, colour correction, LUTs and colour adapters, Resize and
+  PIP, Blur; each against the processor's in `tst_gpu`.
+- **G3, frames on the GPU:** the compositor keeps a frame's layers on the GPU from upload to the composed picture when
+  every effect in it has a GPU version, and otherwise composes on the processor; the decoded frames uploaded once.
+- **G4, display:** the monitors and Full Screen Playback draw the composed texture without reading it back; Use
+  Enhanced Precision in Viewer Calculations (p.1224) and Effects Quality Render Using (p.1215) where they apply; Dual
+  Copy Engine (p.1225) only if uploads prove the limit.
+- **G5, the heavy effects:** optical flow (FluidMotion), 3D Warp and the Illusion FX, as far as each pays.
+
+**Status (Phase 13, 2026-12-05):** G1 is done. G1 alone makes nothing faster: one blend with its upload and read-back
+costs more than the processor's (96 ms against 2.7 ms at 1080p on llvmpipe); the gain comes from G3 and G4, when frames
+stay on the card.
+
 ## 6. Immediate next steps
 
 Updated 2026-11-17, after the first release (2026.1, Phase 12's status). The steps that build software are done; what
@@ -2154,14 +2183,15 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
+11. Phase 13, the GPU path: G2 to G5 (G1 is done), with the owner's `--gpu-info` and playback runs on their machines.
+12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 
 **Waiting on a seat, hardware or a licence**
 
-12. With the licensed Media Composer seat again: Phase 2 gate 2's linking (M), Phase 3 gates 2 and 3 (our bins and
+13. With the licensed Media Composer seat again: Phase 2 gate 2's linking (M), Phase 3 gates 2 and 3 (our bins and
     AAF through Media Composer and back), Phase 4 gate 1's reference sequences, Phase 5's reference renders, 3.5
     (`.avp` projects and `.avs` settings, once there are samples), and how an AAF holds Mixdown with Video Edits' render
     track for Pro Tools (11.6e, docs/spec/aaf.md).
-13. With the SDKs and hardware: 7.3c, the AJA and Blackmagic modules, and the video output hardware gate.
-14. DCP validation once asdcplib is on a runner; XAVC Intra and DNxUncompressed once an open encoder exists (11.1).
+14. With the SDKs and hardware: 7.3c, the AJA and Blackmagic modules, and the video output hardware gate.
+15. DCP validation once asdcplib is on a runner; XAVC Intra and DNxUncompressed once an open encoder exists (11.1).

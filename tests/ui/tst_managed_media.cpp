@@ -39,6 +39,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QSet>
 #include <QSpinBox>
 #include <QStandardItemModel>
 #include <QTemporaryDir>
@@ -100,6 +101,61 @@ class TestManagedMedia : public QObject {
 
 private slots:
     void initTestCase() { applyTheme(*qApp); }
+
+    // Import (p.213-217) transcodes several clips at once (MainWindow::importJobs()): each clip gets its own media, and
+    // the clips go into the bin in the order they were given, whichever finished first.
+    void importsSeveralClipsAtOnce() {
+        QTemporaryDir dir;
+        QStringList files;
+        for (int i = 0; i < 5; ++i) {
+            const QString f = dir.filePath(QStringLiteral("Shot%1.mov").arg(i));
+            QVERIFY(writeMovie(f, 6 + 4 * (4 - i)));
+            files << f;
+        }
+        const QString drive = dir.filePath(QStringLiteral("Media"));
+        QVERIFY(QDir().mkpath(drive));
+        media::setExtraMediaDrives({drive});
+        qputenv("LUMENIS_IMPORT_JOBS", "3");
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.resize(1200, 760);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Harbor"));
+        project.settings.name = QStringLiteral("Harbor");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        window.settings().setValue(QStringLiteral("Media Creation"), QStringLiteral("importVideoDrive"), drive);
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        QVERIFY(bin);
+        QCOMPARE(MainWindow::importJobs(), 3);
+        const QStringList ids = window.importFiles(binId, files);
+        qunsetenv("LUMENIS_IMPORT_JOBS");
+        QCOMPARE(ids.size(), 5);
+        QSet<QString> paths;
+        for (int i = 0; i < 5; ++i) {
+            const model::BinItem* item = bin->bin().item(ids.at(i));
+            QVERIFY(item);
+            QCOMPARE(item->name, QStringLiteral("Shot%1").arg(i));
+            QCOMPARE(item->durationFrames, std::int64_t{6 + 4 * (4 - i)});
+            const auto link = media::linkOf(*item);
+            QVERIFY(link && link->isManaged());
+            paths.insert(link->path);
+            // The Import settings kept with each clip (Batch Import).
+            QVERIFY(item->sourceSettings.contains(QStringLiteral("import")));
+            // Its own frames: the movie's colours, frame by frame.
+            media::VideoReader reader;
+            QVERIFY(reader.open(link->path));
+            QVERIFY(near(reader.frame(3), colourOf(3)));
+        }
+        QCOMPARE(paths.size(), 5);
+        media::setExtraMediaDrives({});
+    }
 
     // Timeline > Mixdown > Audio > To Sequence (p.731-732): A1 and A2 of a cut, mixed down Mono into
     // a new track, with the premix sequence saved first; one undo step.

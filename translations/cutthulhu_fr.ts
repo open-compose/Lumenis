@@ -1561,6 +1561,10 @@
         <source>%1 could not be written.</source>
         <translation type="unfinished">%1 n&apos;a pas pu être écrit.</translation>
     </message>
+    <message>
+        <source>GPU: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -6985,6 +6989,10 @@
     <message>
         <source>Hardware</source>
         <translation type="unfinished">Matériel</translation>
+    </message>
+    <message>
+        <source>Graphics</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -15176,6 +15184,17 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     <message>
         <source>Playback: some frames had more than %1 real-time streams; the tracks above them were left out while playing (Video Display setting).</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled.</source>
+        <translation type="unfinished">Annulé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Importing %n clip(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
 </context>
 <context>

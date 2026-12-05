@@ -174,3 +174,36 @@ Checks: `tst_media transcodeClipsTakeMedia` (the codecs, the clip taking its
 media) and `tst_managed_media transcodeOfferAfterLinking` (offered for MPEG-2
 and not FFV1, the job, the colour set meanwhile kept, Don't ask again, the
 message not modal).
+
+## Import (the owner's report, 2026-12-05)
+
+The owner found importing into a bin slow. Measured on this project's 4-core
+Linux machine with 30 seconds of 1080p23.976 H.264 and AAC, imported as DNxHR
+HQ:
+
+| | time |
+|---|---|
+| FFmpeg's command line, the same transcode | 3.4 s |
+| `cutthulhu --write-media` | 3.9 s |
+| `MainWindow::importFiles`, four such clips one after another | 15.1 s |
+| the same, two at a time | 12.6 s |
+| the same, four at a time | 12.1 s |
+
+So one clip costs what FFmpeg's own decoders and encoder cost: the picture goes
+from the decoded frame straight into the encoder's (`MediaWriter::
+writeVideoFrom`), with no step through an 8-bit picture. The loss was that
+clips went one after another while FFmpeg's DNx encoder keeps about three
+processors busy; a machine with more of them sat mostly idle.
+
+Now `importFiles` transcodes several clips at once, each on a thread of its
+own (`MainWindow::importJobs()`: one for every three processors, up to four;
+`LUMENIS_IMPORT_JOBS` sets it). Each job's progress goes to the one progress
+bar, Cancel stops them all, and the clips go into the bin in the order they
+were given, each with its failure told as before. The steps that read the
+settings or the bin stay on the interface's thread (`prepareImport`,
+`finishImport`), and pictures with alpha are still made into Matte Key clips one
+after another. Test: `tst_managed_media importsSeveralClipsAtOnce`.
+
+Import does not use the graphics card: decoding uses the operating system's
+hardware decoders where the release builds allow them (docs/spec/release-codecs
+.md), and DNx is encoded on the processor.

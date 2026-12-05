@@ -1021,7 +1021,7 @@
             {"key": "renderCompletionSound", "type": "choice", "style": "menu", "label": "Render Completion Sound", "default": "none", "page": 1216,
              "choices": [{"value": "none", "label": "None"}, {"value": "systemBeep", "label": "System Beep"}, {"value": "renderSound", "label": "Render Sound"}]},
             {"key": "motionAdapterBlending", "type": "bool", "label": "Use frame blending in Motion Adapters", "default": true, "page": 1216},
-            {"key": "disableGpuEffects", "type": "bool", "label": "Disable GPU effects", "default": false, "page": 1216, "later": true}
+            {"key": "disableGpuEffects", "type": "bool", "label": "Disable GPU effects", "default": false, "page": 1216}
           ]
         }
       ]
@@ -1177,7 +1177,7 @@
         {
           "name": "",
           "options": [
-            {"key": "openGl", "type": "choice", "style": "menu", "label": "Open GL Hardware Preview DVE effects with", "default": "hardware", "page": 1224, "later": true,
+            {"key": "openGl", "type": "choice", "style": "menu", "label": "Open GL Hardware Preview DVE effects with", "default": "hardware", "page": 1224,
              "choices": [{"value": "hardware", "label": "Open GL board"}, {"value": "software", "label": "Software OpenGL"}]},
             {"key": "confidenceView", "type": "bool", "label": "Enable Confidence View", "default": false, "page": 1224, "later": true},
             {"key": "highQualityScaling", "type": "bool", "label": "High-Quality Scaling for Real-Time Decode", "default": true, "page": 1224},

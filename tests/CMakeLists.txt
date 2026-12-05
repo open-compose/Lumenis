@@ -1,10 +1,14 @@
-# lumenis_add_test(<name> SOURCES ... LIBS ...) builds a Qt Test executable
-# and registers it with CTest.
+# lumenis_add_test(<name> SOURCES ... LIBS ... [WRAPPER <command...>] [PLATFORM <qpa>]) builds a Qt Test executable
+# and registers it with CTest, run through WRAPPER when one is given (tst_gpu: xvfb-run on Linux) with Qt's PLATFORM
+# plug-in (offscreen by default).
 set(LUMENIS_TEST_LOGS ${CMAKE_BINARY_DIR}/test-logs)
 file(MAKE_DIRECTORY ${LUMENIS_TEST_LOGS})
 
 function(lumenis_add_test name)
-    cmake_parse_arguments(ARG "" "" "SOURCES;LIBS" ${ARGN})
+    cmake_parse_arguments(ARG "" "PLATFORM" "SOURCES;LIBS;WRAPPER" ${ARGN})
+    if(NOT ARG_PLATFORM)
+        set(ARG_PLATFORM offscreen)
+    endif()
     add_executable(${name} ${ARG_SOURCES})
     target_link_libraries(${name} PRIVATE Qt6::Test ${ARG_LIBS})
     lumenis_set_warnings(${name})
@@ -18,8 +22,8 @@ function(lumenis_add_test name)
     # The report goes to the console and to test-logs/<name>.txt, which CI
     # prints when a test fails: ctest's capture of a test's output can come
     # back without it.
-    add_test(NAME ${name} COMMAND ${name} -o ${LUMENIS_TEST_LOGS}/${name}.txt,txt -o -,txt)
-    set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_test(NAME ${name} COMMAND ${ARG_WRAPPER} $<TARGET_FILE:${name}> -o ${LUMENIS_TEST_LOGS}/${name}.txt,txt -o -,txt)
+    set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=${ARG_PLATFORM}")
     # The tests below the UI (core, model, media, interop) are labelled "core": the tsan preset runs only them. In the
     # UI tests Qt's own threads (its thread pool, the file system model's gatherer) synchronise inside a Qt that is not
     # built with ThreadSanitizer, which it reports as races that no suppression can tell from ours (tests/tsan.supp).

@@ -86,7 +86,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "LUMENIS_WARNINGS_AS_ERRORS": "ON",
-        "LUMENIS_PATENT_CODECS": "OFF"
+        "LUMENIS_PATENT_CODECS": "OFF",
+        "LUMENIS_REQUIRE_GPU": "ON"
       }
     },
     {
@@ -96,7 +97,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "LUMENIS_WARNINGS_AS_ERRORS": "ON",
-        "LUMENIS_PATENT_CODECS": "OFF"
+        "LUMENIS_PATENT_CODECS": "OFF",
+        "LUMENIS_REQUIRE_GPU": "ON"
       }
     },
     {

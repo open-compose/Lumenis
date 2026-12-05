@@ -1562,6 +1562,10 @@
         <source>%1 could not be written.</source>
         <translation type="unfinished">Níorbh fhéidir %1 a scríobh.</translation>
     </message>
+    <message>
+        <source>GPU: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -6986,6 +6990,10 @@
     <message>
         <source>Hardware</source>
         <translation type="unfinished">Crua-earraí</translation>
+    </message>
+    <message>
+        <source>Graphics</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -15227,6 +15235,18 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Playback: some frames had more than %1 real-time streams; the tracks above them were left out while playing (Video Display setting).</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled.</source>
+        <translation type="unfinished">Cealaithe.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Importing %n clip(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
 </context>
 <context>

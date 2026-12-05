@@ -2,6 +2,7 @@
 #include "lumenis/ui/translation.h"
 
 #include "lumenis/core/branding.h"
+#include "lumenis/media/gpu.h"
 #include "lumenis/media/ofx_host.h"
 #include "lumenis/media/classic_title.h"
 #include "lumenis/ui/theme.h"
@@ -452,6 +453,8 @@ AboutInfoDialog::AboutInfoDialog(const QStringList& plugins, const ProjectUsage&
         {tr("Version"), QSysInfo::productVersion()},
         {tr("Kernel"), QSysInfo::kernelVersion()},
         {tr("Architecture"), QSysInfo::currentCpuArchitecture()},
+        // The GPU path's device (docs/spec/gpu.md), as found at start-up.
+        {tr("Graphics"), media::gpu::describe(media::gpu::currentStatus())},
     };
     r = 0;
     for (const auto& [label, value] : sys) {

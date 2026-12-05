@@ -74,6 +74,15 @@ lumenis_add_test(tst_transcription SOURCES tst_transcription.cpp LIBS lumenis::m
 lumenis_add_test(tst_audio_project SOURCES tst_audio_project.cpp LIBS lumenis::media)
 # The compositor: tracks, the dissolve family, Superimpose and precision (docs/spec/compositor.md).
 lumenis_add_test(tst_compositor SOURCES tst_compositor.cpp LIBS lumenis::media)
+# The GPU path (docs/spec/gpu.md) against the processor's results. Linux's Vulkan needs a display, which Qt's offscreen
+# plug-in does not give: an X server of its own through xvfb-run (Xvfb), with Mesa's software Vulkan (llvmpipe) when there
+# is no graphics card. Elsewhere Metal and Direct3D need none.
+find_program(LUMENIS_XVFB_RUN xvfb-run)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND LUMENIS_XVFB_RUN)
+    lumenis_add_test(tst_gpu SOURCES tst_gpu.cpp LIBS lumenis::media WRAPPER ${LUMENIS_XVFB_RUN} -a PLATFORM xcb)
+else()
+    lumenis_add_test(tst_gpu SOURCES tst_gpu.cpp LIBS lumenis::media)
+endif()
 lumenis_add_test(tst_warp3d SOURCES tst_warp3d.cpp LIBS lumenis::media)
 lumenis_add_test(tst_intraframe SOURCES tst_intraframe.cpp LIBS lumenis::media)
 lumenis_add_test(tst_color_correction SOURCES tst_color_correction.cpp LIBS lumenis::media)

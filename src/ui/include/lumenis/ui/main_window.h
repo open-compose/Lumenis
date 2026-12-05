@@ -388,6 +388,18 @@ public:
     // the Import setting's Audio tab, center pan. The result carries the snapshot. Nothing, with `error`, when it fails.
     std::optional<model::BinItem> importClipMedia(model::BinItem clip, const QJsonObject& importSettings,
                                                   media::MediaCreation creation, QString* error = nullptr);
+    // importClipMedia() in its three steps, so importFiles() can transcode several clips at once (importJobs()):
+    // prepareImport() (this thread) adjusts the clip and the creation for the settings, media::transcodeClip() runs on
+    // any thread, finishImport() (this thread) applies center pan and gain and keeps the snapshot.
+    struct PreparedImport {
+        model::BinItem clip;
+        media::MediaCreation creation;
+    };
+    PreparedImport prepareImport(model::BinItem clip, const QJsonObject& importSettings, media::MediaCreation creation) const;
+    static void finishImport(model::BinItem& made, const model::BinItem& clip, const QJsonObject& importSettings);
+    // How many clips importFiles() transcodes at once: LUMENIS_IMPORT_JOBS, else one for every three processors, up to
+    // four (each encoder already runs on several threads; ours, measured in docs/spec/performance.md "Import").
+    static int importJobs();
     // Graphics on import (9.2b, main_window_graphics.cpp, docs/spec/graphics-import.md; p.217-218, p.1196, p.1231). The
     // Alpha Channel option of an Import settings snapshot.
     media::AlphaHandling importAlphaHandling(const QJsonObject& importSettings) const;

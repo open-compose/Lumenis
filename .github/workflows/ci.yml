@@ -12,6 +12,8 @@ concurrency:
 
 env:
   QT_VERSION: '6.8.3'
+  # Every build has the GPU path (docs/spec/gpu.md): configuring fails without Qt's QRhi headers and Shader Tools.
+  LUMENIS_REQUIRE_GPU: '1'
 
 # Every job runs on GitHub's hosted runners (the repository is public, so they
 # and artifact storage cost nothing; ROADMAP 10.0). Each job uploads its
@@ -24,6 +26,9 @@ jobs:
   linux:
     name: Linux x64 (system Qt)
     runs-on: ubuntu-24.04
+    env:
+      # tst_gpu must find a device: Mesa's software Vulkan under Xvfb on Linux, Direct3D's on Windows.
+      LUMENIS_REQUIRE_GPU_DEVICE: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -136,6 +141,8 @@ jobs:
     name: Linux x64 (Ubuntu 26.04, newest GCC and Qt)
     runs-on: ubuntu-24.04
     container: ubuntu:26.04
+    env:
+      LUMENIS_REQUIRE_GPU_DEVICE: '1'
     steps:
       - name: Install git
         run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates fonts-dejavu-core
@@ -205,6 +212,9 @@ jobs:
     # beside the others.
     name: Linux x64 (AddressSanitizer, UBSan)
     runs-on: ubuntu-24.04
+    env:
+      # tst_gpu must find a device: Mesa's software Vulkan under Xvfb on Linux, Direct3D's on Windows.
+      LUMENIS_REQUIRE_GPU_DEVICE: '1'
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -250,6 +260,7 @@ jobs:
           host: mac
           target: desktop
           arch: clang_64
+          modules: qtshadertools
           cache: true
 
       - name: Install build tools
@@ -364,6 +375,9 @@ jobs:
   windows:
     name: Windows x64
     runs-on: windows-2022
+    env:
+      # tst_gpu must find a device: Mesa's software Vulkan under Xvfb on Linux, Direct3D's on Windows.
+      LUMENIS_REQUIRE_GPU_DEVICE: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -385,6 +399,7 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
+          modules: qtshadertools
           cache: true
 
       - uses: ilammy/msvc-dev-cmd@v1

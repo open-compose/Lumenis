@@ -43,6 +43,47 @@ endif()
 if(LUMENIS_BUILD_TESTS)
     find_package(Qt6 ${LUMENIS_QT_MIN_VERSION} REQUIRED COMPONENTS Test)
 endif()
+# The GPU path (src/media/gpu.cpp, docs/spec/gpu.md) needs QRhi, in QtGui's private part (Qt 6.9 and later package it
+# as GuiPrivate; before that it comes with Gui, its headers in Ubuntu's qt6-base-private-dev), and Qt Shader Tools to
+# bake its shaders (aqt's qtshadertools module; Ubuntu's qt6-shadertools-dev and qt6-shader-baker). Without them the
+# build has no GPU path. LUMENIS_REQUIRE_GPU makes that an error (CI and release builds).
+option(LUMENIS_GPU "Build the GPU path when its Qt parts are found" ON)
+# CI sets LUMENIS_REQUIRE_GPU=1 in the environment; the release presets set the option.
+set(_lumenis_require_gpu_default OFF)
+if("$ENV{LUMENIS_REQUIRE_GPU}")
+    set(_lumenis_require_gpu_default ON)
+endif()
+option(LUMENIS_REQUIRE_GPU "Fail if the GPU path cannot be built" ${_lumenis_require_gpu_default})
+set(LUMENIS_GPU_FOUND FALSE)
+if(LUMENIS_GPU)
+    find_package(Qt6 ${LUMENIS_QT_MIN_VERSION} QUIET COMPONENTS ShaderTools)
+    if(Qt6_VERSION VERSION_GREATER_EQUAL 6.9)
+        find_package(Qt6 ${LUMENIS_QT_MIN_VERSION} QUIET COMPONENTS GuiPrivate)
+    endif()
+    set(_lumenis_rhi_header FALSE)
+    if(TARGET Qt6::GuiPrivate)
+        get_target_property(_lumenis_gui_private_dirs Qt6::GuiPrivate INTERFACE_INCLUDE_DIRECTORIES)
+        foreach(_dir IN LISTS _lumenis_gui_private_dirs)
+            if(EXISTS "${_dir}/private/qrhi_p.h" OR EXISTS "${_dir}/QtGui/private/qrhi_p.h" OR EXISTS "${_dir}/rhi/qrhi.h")
+                set(_lumenis_rhi_header TRUE)
+            endif()
+        endforeach()
+        # Qt 6.6 and later: <rhi/qrhi.h> sits with QtGui's public headers.
+        if(Qt6_VERSION VERSION_GREATER_EQUAL 6.6)
+            set(_lumenis_rhi_header TRUE)
+        endif()
+    endif()
+    if(_lumenis_rhi_header AND TARGET Qt6::qsb)
+        set(LUMENIS_GPU_FOUND TRUE)
+    endif()
+endif()
+if(LUMENIS_GPU_FOUND)
+    message(STATUS "The GPU path is built (QRhi and Qt Shader Tools found)")
+elseif(LUMENIS_REQUIRE_GPU)
+    message(FATAL_ERROR "LUMENIS_REQUIRE_GPU: Qt's private GUI headers (QRhi) or Qt Shader Tools are missing (BUILDING.md, \"GPU\")")
+else()
+    message(STATUS "The GPU path is not built: Qt's private GUI headers (QRhi) or Qt Shader Tools are missing (BUILDING.md, \"GPU\")")
+endif()
 
 # Linux desktops run Wayland (and so does WSLg). Without Qt's Wayland
 # platform plugin the app still runs, through XWayland, but more slowly and

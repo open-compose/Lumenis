@@ -1219,7 +1219,14 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `tst_popup_monitor`), the Media Creation Titles tab and Render Audio Drive, MXF OP1a and PCM (MXF OP1a) managed media
   (`MediaCreation::videoOp1a`/`audioOp1a`, `WriterSettings::op1aLabel`; test `tst_media transcodeOp1a`), Direct Out
   (`MixdownRequest::direct`), DPX's highest scaling quality, Effect Apertures and the real-time stream limit
-  (docs/spec/compositor.md; `Composition::dv25Aperture`/`streamLimit`). Left from the release gate: the
+  (docs/spec/compositor.md; `Composition::dv25Aperture`/`streamLimit`). After 2026.8, on main: Import transcodes
+  several clips at once (`MainWindow::importJobs`/`prepareImport`/`finishImport`, `LUMENIS_IMPORT_JOBS`; test
+  `tst_managed_media importsSeveralClipsAtOnce`; docs/spec/performance.md "Import"), and Phase 13, the GPU path
+  (ROADMAP; docs/spec/gpu.md), has started: G1, the device (`src/media/gpu.*` through QRhi on its own thread, compute
+  shaders in `src/media/shaders/` baked by `qt_add_shaders`, a self-test against the processor's blends, `--gpu-info`,
+  Disable GPU effects and Software OpenGL, LUMENIS_NO_GPU; `LUMENIS_GPU`/`LUMENIS_REQUIRE_GPU`, Qt Shader Tools in CI and
+  releases; test `tst_gpu`, run under `xvfb-run` on Linux), is done. Every GPU operation returns nothing when it cannot
+  run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
   `PRODUCT_VERSION` for a release. The About box names no other company (the owner's decision, 2026-11-15).
