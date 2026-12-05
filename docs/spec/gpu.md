@@ -48,8 +48,20 @@ plug-in has none); or LUMENIS_NO_GPU=1.
   LUMENIS_REQUIRE_GPU_DEVICE=1 on its Linux and Windows jobs, so a missing device fails the test there instead of
   skipping it; macOS runners are virtual machines whose Metal is not relied on.
 - `cutthulhu --gpu-info` says which device is used and times a 1080p dissolve on it, with its upload and read-back,
-  and on the processor. On llvmpipe (4 cores): 96 ms against 2.7 ms. One operation's round trip costs more than the
-  processor's blend; the GPU gains when a frame's layers stay on the card from upload to display (G3, G4).
+  and on the processor. The owner's machines with 2026.9 (2026-12-05):
+
+  | Machine | Device | GPU, with upload and read-back | Processor |
+  |---|---|---|---|
+  | Windows PC | Direct3D 11, NVIDIA GeForce RTX 5060 Ti | 21.53 ms | 2.65 ms |
+  | Mac mini | Metal, Apple M1 | 15.79 ms | 2.13 ms |
+  | CI container (4 cores, no card) | Vulkan, Mesa llvmpipe | 96 ms | 2.7 ms |
+
+  The dissolve itself takes well under a millisecond on either card: the time is moving two 1080p RGBA32F frames up
+  (33 MB each) and one back, through a frame that waits for the card. So one operation's round trip costs about eight
+  times the processor's blend, and the GPU gains only when a frame's layers stay on the card from upload to display
+  (G3, G4). It follows for G2-G4: upload each source frame once, in the smallest form that keeps its precision (8 or
+  16-bit, widened in the shader, not RGBA32F from the processor), keep every intermediate on the card, and read back
+  only what must leave it (a render, an export) or not at all (the monitors, G4).
 
 ## The steps
 

@@ -2147,8 +2147,9 @@ Direct3D's WARP).
 - **G5, the heavy effects:** optical flow (FluidMotion), 3D Warp and the Illusion FX, as far as each pays.
 
 **Status (Phase 13, 2026-12-05):** G1 is done. G1 alone makes nothing faster: one blend with its upload and read-back
-costs more than the processor's (96 ms against 2.7 ms at 1080p on llvmpipe); the gain comes from G3 and G4, when frames
-stay on the card.
+costs more than the processor's (1080p: 21.5 ms against 2.7 ms on the owner's RTX 5060 Ti, 15.8 ms against 2.1 ms on
+their M1, 96 ms against 2.7 ms on llvmpipe; docs/spec/gpu.md "Checking it"); the gain comes from G3 and G4, when frames
+stay on the card, uploaded once in their own bit depth.
 
 ## 6. Immediate next steps
 
@@ -2183,7 +2184,7 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Phase 13, the GPU path: G2 to G5 (G1 is done), with the owner's `--gpu-info` and playback runs on their machines.
+11. Phase 13, the GPU path: G2 to G5 (G1 is done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
 12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 
