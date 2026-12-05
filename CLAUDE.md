@@ -1190,7 +1190,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   (the MP3 fix below; its run passed first time). **Cutthulhu 2026.6 was published on 2026-12-02**
   (Extract at the end and smooth waveforms below; its run passed first time). **Cutthulhu 2026.7 was published on
   2026-12-05** (transcription's messages below; its macOS job needed three tries for want of a runner). **Cutthulhu 2026.8 was
-  published on 2026-12-05** (the bundled transcription engine and the items below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
+  published on 2026-12-05** (the bundled transcription engine and the items below; its run passed first time).
+  **Cutthulhu 2026.9 was published on 2026-12-05** (parallel import and the GPU path's G1 below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
   a changed packaging step's shell locally on a dummy folder (each run takes an hour). Media Foundation's encoders
   refuse the GUI thread's single-threaded COM apartment, so `MediaWriter` calls them on an `EncoderThread`
   (`LUMENIS_ENCODER_THREAD=1` sends every encoder there, for tests); a new encoder call goes through `onEncoder`.
@@ -1219,7 +1220,7 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `tst_popup_monitor`), the Media Creation Titles tab and Render Audio Drive, MXF OP1a and PCM (MXF OP1a) managed media
   (`MediaCreation::videoOp1a`/`audioOp1a`, `WriterSettings::op1aLabel`; test `tst_media transcodeOp1a`), Direct Out
   (`MixdownRequest::direct`), DPX's highest scaling quality, Effect Apertures and the real-time stream limit
-  (docs/spec/compositor.md; `Composition::dv25Aperture`/`streamLimit`). After 2026.8, on main: Import transcodes
+  (docs/spec/compositor.md; `Composition::dv25Aperture`/`streamLimit`). In 2026.9: Import transcodes
   several clips at once (`MainWindow::importJobs`/`prepareImport`/`finishImport`, `LUMENIS_IMPORT_JOBS`; test
   `tst_managed_media importsSeveralClipsAtOnce`; docs/spec/performance.md "Import"), and Phase 13, the GPU path
   (ROADMAP; docs/spec/gpu.md), has started: G1, the device (`src/media/gpu.*` through QRhi on its own thread, compute

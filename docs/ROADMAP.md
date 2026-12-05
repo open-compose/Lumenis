@@ -2077,7 +2077,13 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
-**Status (Phase 12, 2026-12-05): Cutthulhu 2026.8 was published on 2026-12-05** (tag `v2026.8`, the same 17 files),
+**Status (Phase 12, 2026-12-05): Cutthulhu 2026.9 was published on 2026-12-05** (tag `v2026.9`, the same 17 files):
+Import transcodes several clips at once (the owner's report that importing into a bin was slow), and Phase 13's G1, the
+GPU device, with Disable GPU effects, Software OpenGL, the About box's Graphics row and `--gpu-info`. Every package was
+built with the GPU path (`LUMENIS_REQUIRE_GPU` in the dist presets). Its release run passed first time. The owner's
+`--gpu-info` on the RTX 5060 Ti and the M1 is in docs/spec/gpu.md.
+
+Cutthulhu 2026.8 was published on 2026-12-05 (tag `v2026.8`, the same 17 files),
 the owner's request that transcription work without installing anything: each package carries whisper.cpp's
 whisper-cli (v1.9.6; Metal on macOS, Vulkan with CPU variants on Windows and Linux) and the base model from the
 `whisper-models-1` pre-release; the largest model found is used, or the one the Transcript setting's Transcription
@@ -2121,7 +2127,7 @@ performance.md "Long-GOP media"); and linking long-GOP files offers to transcode
 taking its new media itself (`MainWindow::offerTranscode`, the Link setting's "Offer to transcode long-GOP clips after
 linking").
 
-After 2026.8, on main (2026-12-05): Import transcodes several clips at once, from the owner's report that importing
+In 2026.9 (published 2026-12-05, its run passed first time): Import transcodes several clips at once, from the owner's report that importing
 into a bin was slow (docs/spec/performance.md "Import", BUILDING.md "Importing into a bin is slow"); and Phase 13's G1.
 
 ### Phase 13 — The GPU path
