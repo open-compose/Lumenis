@@ -57,7 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build tools
-        run: sudo apt-get install -y --no-install-recommends ninja-build libvulkan-dev glslc spirv-headers espeak-ng
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build libvulkan-dev glslc spirv-headers espeak-ng
       - name: Build
         run: scripts/build-whisper.sh "$HOME/whisper-bundle"
       - name: Transcribe

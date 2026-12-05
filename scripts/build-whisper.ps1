@@ -26,7 +26,9 @@ $ModelSha1 = '465707469ff3a37a2b9b8d8f89f2f99de7299dac'
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path $OutDir).Path
-$work = Join-Path ([System.IO.Path]::GetTempPath()) ("whisper-" + [guid]::NewGuid())
+# A short folder on the system drive: MSBuild's file tracking fails past Windows' 260-character paths, which the Vulkan
+# shader generator's nested project reaches from the user's temporary folder (CI, 2026-12-05).
+$work = Join-Path "$env:SystemDrive\" ("w" + (Get-Random -Maximum 99999))
 New-Item -ItemType Directory -Path $work | Out-Null
 
 try {
