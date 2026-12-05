@@ -77,9 +77,13 @@ try {
         throw 'ggml-base.bin does not match its checksums'
     }
 
-    # It runs where it is.
+    # It runs where it is. --help prints to stderr, which Windows PowerShell turns into a terminating error under
+    # 'Stop' (CI, 2026-12-05), so only the exit code is checked here.
+    $ErrorActionPreference = 'Continue'
     & "$OutDir\whisper-cli.exe" --help *> $null
-    if ($LASTEXITCODE -ne 0) { throw "whisper-cli does not run ($LASTEXITCODE)" }
+    $helpExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($helpExit -ne 0) { throw "whisper-cli does not run ($helpExit)" }
     Write-Host "build-whisper: $Version in $OutDir"
     Get-ChildItem $OutDir | Format-Table Name, Length
 } finally {
