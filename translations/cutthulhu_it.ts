@@ -24836,6 +24836,14 @@ I file media non vengono eliminati.</translation>
         <source>Offer to transcode long-GOP clips after linking</source>
         <translation type="unfinished">Proponi di transcodificare le clip Long GOP dopo il collegamento</translation>
     </message>
+    <message>
+        <source>Transcription Model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Largest Found</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>tracking</name>

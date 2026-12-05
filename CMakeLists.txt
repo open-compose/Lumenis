@@ -140,4 +140,6 @@ if(LUMENIS_FUZZ OR LUMENIS_BUILD_TESTS)
     add_subdirectory(fuzz)
 endif()
 
+# Before Packaging.cmake, which signs the macOS bundle after everything is in it.
+include(cmake/Whisper.cmake)
 include(cmake/Packaging.cmake)

@@ -1,6 +1,7 @@
 // whisper-cli as the transcription engine, and clips to transcripts (lumenis/media/transcription.h).
 #include "lumenis/media/transcription.h"
 
+#include "lumenis/core/branding.h"
 #include "lumenis/media/waveform_sync.h"
 
 #include <QCoreApplication>
@@ -18,6 +19,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <mutex>
 #include <stdexcept>
 
 namespace lumenis::media {
@@ -66,13 +68,25 @@ QString whisperFolder() {
     return QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath(QStringLiteral("Whisper"));
 }
 
+QStringList bundledWhisperFolders() {
+    if (!QCoreApplication::instance()) return {};
+    const QDir app(QCoreApplication::applicationDirPath());
+    // Where the packages put it (cmake/Whisper.cmake): Windows and the .zip "whisper" beside the executable, the macOS
+    // bundle's Contents/MacOS (the program) and Contents/Resources/whisper (the model), Linux's libexec/<name>/whisper.
+    return {app.filePath(QStringLiteral("whisper")), app.absolutePath(),
+            app.filePath(QStringLiteral("../Resources/whisper")),
+            app.filePath(QStringLiteral("../libexec/%1/whisper").arg(QString::fromUtf8(branding::kExecutableName)))};
+}
+
 QString whisperExecutable() {
     const QString env = qEnvironmentVariable("LUMENIS_WHISPER");
     if (!env.isEmpty()) return QFileInfo(env).isExecutable() ? env : QString();
     const QString name = QStringLiteral("whisper-cli");
-    QStringList folders{whisperFolder()};
-    if (QCoreApplication::instance()) folders.prepend(QCoreApplication::applicationDirPath());
-    if (const QString found = QStandardPaths::findExecutable(name, folders); !found.isEmpty()) return found;
+    // The user's own first (a build they put there), then the one the package carries.
+    const QStringList folders = QStringList{whisperFolder()} + bundledWhisperFolders();
+    for (const QString& folder : folders) {
+        if (const QString found = QStandardPaths::findExecutable(name, {folder}); !found.isEmpty()) return found;
+    }
     if (const QString found = QStandardPaths::findExecutable(name); !found.isEmpty()) return found;
     // An application opened from the Finder does not get the shell's PATH, so Homebrew's folders are not on it
     // (`brew install whisper-cpp` puts whisper-cli in /opt/homebrew/bin on Apple silicon).
@@ -83,14 +97,94 @@ QString whisperExecutable() {
 #endif
 }
 
+namespace {
+
+// setWhisperModelChoice(), written on the UI thread and read where transcription runs (the Background Queue's thread).
+std::mutex chosenMutex;
+QString chosenModel;
+
+// whisper.cpp's model names (models/README.md): "ggml-<size>[.en][-<version>][-turbo][-q<n>_<m>][-tdrz].bin".
+struct ModelRank {
+    int size = 0;      // tiny 1, base 2, small 3, medium 4, large 5; 0 for a name we do not know
+    int version = 0;   // large-v1/v2/v3
+    bool turbo = false;
+    bool quantised = false;
+    qint64 bytes = 0;
+};
+
+ModelRank rankOf(const QFileInfo& file) {
+    ModelRank r;
+    const QString name = file.fileName().toLower();
+    const QStringList sizes{QStringLiteral("tiny"), QStringLiteral("base"), QStringLiteral("small"), QStringLiteral("medium"),
+                            QStringLiteral("large")};
+    for (int i = 0; i < sizes.size(); ++i) {
+        if (name.startsWith(QStringLiteral("ggml-") + sizes.at(i))) r.size = i + 1;
+    }
+    for (int v = 9; v >= 1; --v) {
+        if (name.contains(QStringLiteral("-v%1").arg(v))) {
+            r.version = v;
+            break;
+        }
+    }
+    r.turbo = name.contains(QStringLiteral("turbo"));
+    r.quantised = name.contains(QStringLiteral("-q"));
+    r.bytes = file.size();
+    return r;
+}
+
+// Better first: the bigger model; full precision over quantised; turbo (a faster, smaller decoder) after its plain
+// version; the newer large version; then the bigger file.
+bool better(const QFileInfo& a, const QFileInfo& b) {
+    const ModelRank x = rankOf(a);
+    const ModelRank y = rankOf(b);
+    if (x.size != y.size) return x.size > y.size;
+    if (x.quantised != y.quantised) return !x.quantised;
+    if (x.turbo != y.turbo) return !x.turbo;
+    if (x.version != y.version) return x.version > y.version;
+    if (x.bytes != y.bytes) return x.bytes > y.bytes;
+    return a.fileName() < b.fileName();
+}
+
+} // namespace
+
+QStringList whisperModels() {
+    QList<QFileInfo> found;
+    QStringList names;
+    // The user's folder first: a model of the same name there stands for the bundled one.
+    for (const QString& folder : QStringList{whisperFolder()} + bundledWhisperFolders()) {
+        for (const QFileInfo& f : QDir(folder).entryInfoList({QStringLiteral("ggml-*.bin")}, QDir::Files)) {
+            if (names.contains(f.fileName())) continue;
+            names << f.fileName();
+            found << f;
+        }
+    }
+    std::stable_sort(found.begin(), found.end(), better);
+    QStringList out;
+    for (const QFileInfo& f : found) out << f.absoluteFilePath();
+    return out;
+}
+
+void setWhisperModelChoice(const QString& fileName) {
+    const std::lock_guard<std::mutex> lock(chosenMutex);
+    chosenModel = fileName;
+}
+
 QString whisperModel() {
     const QString env = qEnvironmentVariable("LUMENIS_WHISPER_MODEL");
     if (!env.isEmpty()) return QFileInfo::exists(env) ? env : QString();
-    // ggml-base.bin, else any other model the user put there (ggml-small.bin, ggml-base.en.bin ...), by name.
-    const QDir dir(whisperFolder());
-    if (dir.exists(QStringLiteral("ggml-base.bin"))) return dir.filePath(QStringLiteral("ggml-base.bin"));
-    const QStringList models = dir.entryList({QStringLiteral("ggml-*.bin")}, QDir::Files, QDir::Name);
-    return models.isEmpty() ? QString() : dir.filePath(models.first());
+    const QStringList models = whisperModels();
+    QString chosen;
+    {
+        const std::lock_guard<std::mutex> lock(chosenMutex);
+        chosen = chosenModel;
+    }
+    // The Transcript setting's Transcription Model when it is there, else the largest.
+    if (!chosen.isEmpty()) {
+        for (const QString& m : models) {
+            if (QFileInfo(m).fileName() == chosen) return m;
+        }
+    }
+    return models.value(0);
 }
 
 QList<model::EngineWord> parseWhisperJson(const QByteArray& json, QString* language) {
@@ -132,7 +226,7 @@ ext::Availability WhisperProvider::probe() const {
     }
     if (whisperExecutable().isEmpty()) {
         return {false, QStringLiteral("Transcription needs whisper.cpp's whisper-cli, which was not found. Put it (with its "
-                                      "libraries) in %1, beside the application or on the PATH (INSTALL.md, \"Transcription\").")
+                                      "libraries) in %1 or on the PATH; the packages carry it (INSTALL.md, \"Transcription\").")
                            .arg(folder).toStdString()};
     }
     if (const QString env = qEnvironmentVariable("LUMENIS_WHISPER_MODEL"); !env.isEmpty() && whisperModel().isEmpty()) {

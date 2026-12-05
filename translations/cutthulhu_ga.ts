@@ -24892,6 +24892,14 @@ Ní scriostar comhaid mheán.</translation>
         <source>Offer to transcode long-GOP clips after linking</source>
         <translation type="unfinished">Tairg gearrthóga Long GOP a thrascódú tar éis nasctha</translation>
     </message>
+    <message>
+        <source>Transcription Model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Largest Found</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>tracking</name>

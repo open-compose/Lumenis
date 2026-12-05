@@ -109,8 +109,12 @@ jobs:
         run: brew install ninja pkg-config nasm dav1d svt-av1 opus openjpeg
       - name: FFmpeg (LGPL, ours)
         run: scripts/build-release-ffmpeg.sh "$HOME/ffmpeg-release"
+      - name: Transcription engine (whisper-cli with Metal, ggml-base.bin)
+        run: scripts/build-whisper.sh "$HOME/whisper-bundle"
       - name: Configure
-        run: cmake --preset dist-macos -DFFMPEG_ROOT="$HOME/ffmpeg-release" -DPRODUCT_VERSION="$VERSION"
+        run: >-
+          cmake --preset dist-macos -DFFMPEG_ROOT="$HOME/ffmpeg-release" -DPRODUCT_VERSION="$VERSION"
+          -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle"
       - name: Build
         run: cmake --build --preset dist-macos
       - name: Test
@@ -133,6 +137,10 @@ jobs:
           ls "$app"/Contents/Frameworks/libavcodec*.dylib
           "$app/Contents/MacOS/Cutthulhu" --version
           "$app/Contents/MacOS/Cutthulhu" --smoke-test
+          # The transcription engine it carries: found by the application, and transcribing speech (Metal).
+          "$app/Contents/MacOS/Cutthulhu" --list-providers | tee providers.txt
+          grep -E 'org\.ggml\.whisper-cli .* available$' providers.txt
+          python3 scripts/check-whisper.py --cli "$app/Contents/MacOS/whisper-cli" --model "$app/Contents/Resources/whisper/ggml-base.bin"
           # The volume can still be busy for a moment after the app quits (Spotlight indexing it, "Resource busy",
           # CI 2026-11-17): a few tries, then forced.
           for try in 1 2 3 4 5; do hdiutil detach "$mnt" && break; sleep 3; done
@@ -178,8 +186,14 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts\get-ffmpeg.ps1 -Variant lgpl
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Transcription engine (whisper-cli with Vulkan, ggml-base.bin)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-whisper.ps1 -OutDir "$env:USERPROFILE\whisper-bundle" -InstallVulkanSdk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Configure
-        run: cmake --preset dist -DPRODUCT_VERSION="${{ env.VERSION }}"
+        shell: pwsh
+        run: cmake --preset dist -DPRODUCT_VERSION="$env:VERSION" -DLUMENIS_WHISPER_BUNDLE="$env:USERPROFILE/whisper-bundle"
       - name: Build
         run: cmake --build --preset dist
       - name: Test
@@ -208,6 +222,12 @@ jobs:
           $out = & "$dir\cutthulhu.exe" --smoke-test | Out-String
           Write-Host $out
           if ($LASTEXITCODE -ne 0 -or $out -notmatch 'smoke-test: ok') { exit 1 }
+          # The transcription engine it carries: found by the application, and transcribing speech.
+          $providers = & "$dir\cutthulhu.exe" --list-providers | Out-String
+          Write-Host $providers
+          if ($providers -notmatch '(?m)org\.ggml\.whisper-cli .* available\s*$') { Write-Error 'whisper-cli is not available'; exit 1 }
+          python scripts/check-whisper.py --cli "$dir\whisper\whisper-cli.exe" --model "$dir\whisper\ggml-base.bin"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $p = Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn' -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
       - name: Upload to the draft release
@@ -236,7 +256,8 @@ jobs:
       - name: Install dependencies
         run: |
           scripts/bootstrap-linux.sh
-          sudo apt-get install -y --no-install-recommends nasm libva-dev libdav1d-dev libsvtav1enc-dev libopus-dev libopenjp2-7-dev
+          sudo apt-get install -y --no-install-recommends nasm libva-dev libdav1d-dev libsvtav1enc-dev libopus-dev libopenjp2-7-dev \
+            libvulkan-dev glslc spirv-headers espeak-ng
       - name: Install Qt (6.8 LTS, bundled in the AppImage)
         uses: jurplel/install-qt-action@v4
         with:
@@ -249,8 +270,12 @@ jobs:
           cache: true
       - name: FFmpeg (LGPL, ours)
         run: scripts/build-release-ffmpeg.sh "$HOME/ffmpeg-release"
+      - name: Transcription engine (whisper-cli with Vulkan, ggml-base.bin)
+        run: scripts/build-whisper.sh "$HOME/whisper-bundle"
       - name: Configure
-        run: cmake --preset dist -DFFMPEG_ROOT="$HOME/ffmpeg-release" -DPRODUCT_VERSION="$VERSION"
+        run: >-
+          cmake --preset dist -DFFMPEG_ROOT="$HOME/ffmpeg-release" -DPRODUCT_VERSION="$VERSION"
+          -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle"
       - name: Build
         run: cmake --build --preset dist
       - name: Test
@@ -269,6 +294,11 @@ jobs:
           ! ls build/dist/squashfs-root/usr/lib/ | grep -q 'libx26'
           ls build/dist/squashfs-root/usr/plugins/tls/
           QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 "$appimage" --smoke-test
+          # The transcription engine it carries: found by the application, and transcribing speech.
+          APPIMAGE_EXTRACT_AND_RUN=1 "$appimage" --list-providers | tee providers.txt
+          grep -E 'org\.ggml\.whisper-cli .* available$' providers.txt
+          whisper=build/dist/squashfs-root/usr/libexec/cutthulhu/whisper
+          python3 scripts/check-whisper.py --cli "$whisper/whisper-cli" --model "$whisper/ggml-base.bin"
           sudo apt-get install -y --no-install-recommends weston
           scripts/check-appimage-wayland.sh "$appimage"
       - name: Upload to the draft release
@@ -295,9 +325,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies (the distribution's Qt and FFmpeg)
-        run: scripts/bootstrap-linux.sh
+        run: |
+          scripts/bootstrap-linux.sh
+          sudo apt-get install -y --no-install-recommends libvulkan-dev glslc spirv-headers espeak-ng
+      - name: Transcription engine (whisper-cli with Vulkan, ggml-base.bin)
+        run: scripts/build-whisper.sh "$HOME/whisper-bundle"
       - name: Configure
-        run: cmake --preset dist -DPRODUCT_VERSION="$VERSION"
+        run: cmake --preset dist -DPRODUCT_VERSION="$VERSION" -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle"
       - name: Build
         run: cmake --build --preset dist
       - name: Test
@@ -311,8 +345,13 @@ jobs:
         run: |
           sudo apt-get install -y ./build/dist/*.deb
           QT_QPA_PLATFORM=offscreen cutthulhu --smoke-test
+          # The transcription engine it carries: found by the application, and transcribing speech.
+          cutthulhu --list-providers | tee providers.txt
+          grep -E 'org\.ggml\.whisper-cli .* available$' providers.txt
+          python3 scripts/check-whisper.py --cli /usr/libexec/cutthulhu/whisper/whisper-cli --model /usr/libexec/cutthulhu/whisper/ggml-base.bin
           sudo apt-get remove -y cutthulhu
           test ! -e /usr/bin/cutthulhu
+          test ! -e /usr/libexec/cutthulhu
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}

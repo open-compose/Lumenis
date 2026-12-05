@@ -99,6 +99,7 @@
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/popup_monitor.h"
+#include "lumenis/media/transcription.h"
 #include "lumenis/ui/correction_monitors.h"
 #include "lumenis/ui/correction_shape_host.h"
 #include "lumenis/ui/correction_tool.h"
@@ -9124,6 +9125,8 @@ void MainWindow::applySettings() {
     const Settings& s = *settings_;
     applyDynamicRelinkSetting();
     applyTranscriptSharing();
+    // The Transcript setting's Transcription Model (ours): a model by name, or the largest found.
+    media::setWhisperModelChoice(s.text(QStringLiteral("Transcript"), QStringLiteral("whisperModel")));
     // The Render setting's Timewarps Render Using, shown by the Motion Effect Editor's Type (FX p.183).
     if (motionEditor_) motionEditor_->setRenderUsing(s.text(QStringLiteral("Render"), QStringLiteral("timewarpsRenderUsing")));
     // The Paint Effect's Previsualization Marker tool is for 24-fps film projects (FX p.412); Scratch Removal's Frame

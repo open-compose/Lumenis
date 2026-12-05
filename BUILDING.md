@@ -1110,14 +1110,21 @@ the build folder (`build/<preset>`) and configure again.
   application, or name it in `LUMENIS_RAW2BMX`. Without it a sequence with sound is not
   exported and the message says why; `tst_imf_ui` uses a stand-in script (not on Windows).
 * **Transcripts** (8.2, docs/spec/transcripts.md) run whisper.cpp's `whisper-cli`
-  (https://github.com/ggml-org/whisper.cpp, MIT; Homebrew's `whisper-cpp`, or built with
-  its CMake files) with a ggml model file from the same project (`ggml-base.bin`; a
-  `*-tdrz.bin` model also marks speaker turns). Put both in the user's application data
-  `Whisper` folder (INSTALL.md, "Transcription"), or `whisper-cli` on PATH or beside the
-  application, or name them in `LUMENIS_WHISPER` and `LUMENIS_WHISPER_MODEL`. Without
-  them nothing is transcribed, and asking for a transcript says why; the tests use a stand-in
-  engine and a stand-in script. Transcripts are kept in the application data folder's
-  `Transcripts` (`LUMENIS_TRANSCRIPTS`; every ctest has its own).
+  (https://github.com/ggml-org/whisper.cpp, MIT) with a ggml model (`ggml-base.bin`; a
+  `*-tdrz.bin` model also marks speaker turns). The release packages carry our build
+  of it and `ggml-base.bin` (`scripts/build-whisper.sh` on macOS and Linux,
+  `scripts/build-whisper.ps1` on Windows, then `-DLUMENIS_WHISPER_BUNDLE=<folder>`;
+  cmake/Whisper.cmake; the model from this repository's `whisper-models-1` pre-release,
+  checked by its SHA-256 and SHA-1). The Linux script builds the Vulkan backend when
+  `libvulkan-dev`, `glslc` and `spirv-headers` are installed; the Windows one with the
+  Vulkan SDK (`-InstallVulkanSdk`). Workflow "Transcription engine" (.github/workflows/whisper.yml)
+  builds and checks them on each platform when they change (`scripts/check-whisper.py`
+  transcribes the system's synthesised speech). Development builds find whisper-cli
+  and models in the user's application data `Whisper` folder (INSTALL.md,
+  "Transcription"), on PATH, or through `LUMENIS_WHISPER` and `LUMENIS_WHISPER_MODEL`.
+  Without them nothing is transcribed, and asking for a transcript says why; the tests
+  use a stand-in engine and a stand-in script. Transcripts are kept in the application
+  data folder's `Transcripts` (`LUMENIS_TRANSCRIPTS`; every ctest has its own).
 * **DCP export** (7.5, docs/spec/dcp.md) runs asdcplib's `asdcp-wrap`
   (https://github.com/cinecert/asdcplib, BSD licence; Ubuntu has no package).
   Build it with its CMake files (`cmake -S asdcplib -B asdcplib/build`), then

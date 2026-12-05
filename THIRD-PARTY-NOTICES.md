@@ -103,11 +103,19 @@ Corporation): its `bmxtranswrap` program rewraps our MXF OP1a as AS-11 and AS-02
 `LUMENIS_BMXTRANSWRAP` and `LUMENIS_RAW2BMX`, and are not distributed yet; a package that ships it adds
 bmx's licence text with it (`cmake/Packaging.cmake`).
 
-[whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT, Copyright The ggml
-authors): its `whisper-cli` program and a ggml Whisper model (MIT, OpenAI) turn clips'
-speech into transcripts (docs/spec/transcripts.md). It is found on PATH, beside the
-application or through `LUMENIS_WHISPER`, and is not distributed yet; a package that
-ships it adds its licence text with it.
+[whisper.cpp](https://github.com/ggml-org/whisper.cpp) v1.9.6 (MIT, Copyright The ggml
+authors; `packaging/licenses/whisper.cpp-LICENSE.txt`): its `whisper-cli` program turns
+clips' speech into transcripts (docs/spec/transcripts.md). The release packages carry our
+own build of it (`scripts/build-whisper.sh`, `scripts/build-whisper.ps1`: Metal on macOS,
+Vulkan where the computer has it on Windows and Linux, the CPU otherwise) and the
+`ggml-base.bin` Whisper model, OpenAI's weights converted by the whisper.cpp project
+("Whisper's code and model weights are released under the MIT License", Copyright 2022
+OpenAI; `packaging/licenses/whisper-models-LICENSE.txt`), kept as the `whisper-models-1`
+pre-release of this repository (SHA-256
+`60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`). The program is also
+found on PATH, in the user's Whisper folder or through `LUMENIS_WHISPER`. Building it for
+Windows and Linux uses the Vulkan SDK's shader compiler; nothing of it is shipped but
+whisper.cpp's own code.
 
 [asdcplib](https://github.com/cinecert/asdcplib) (BSD-3-Clause, Copyright John
 Hurst and CineCert): its `asdcp-wrap` program wraps our JPEG 2000 frames and WAVE

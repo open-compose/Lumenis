@@ -1,11 +1,13 @@
 #include "lumenis/ui/settings.h"
 #include "lumenis/media/managed.h"
+#include "lumenis/media/transcription.h"
 #include "lumenis/ui/translation.h"
 
 #include <algorithm>
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -101,6 +103,14 @@ SettingsSchema SettingsSchema::fromJson(const QByteArray& json, QString* error) 
                 // "resolutions" and "resolutionNames": the resolutions media can be made in here (media::resolutions(),
                 // Apple ProRes where this build and computer can make it) after those listed, by id or by name.
                 const QString from = oo.value(QStringLiteral("choicesFrom")).toString();
+                // "whisperModels": the transcription models found when the application started (media::whisperModels()),
+                // best first, by file name; "Largest Found" keeps following what is there.
+                if (from == QLatin1String("whisperModels")) {
+                    for (const QString& path : media::whisperModels()) {
+                        const QString name = QFileInfo(path).fileName();
+                        option.choices << SettingChoice{name, name, false};
+                    }
+                }
                 if (from == QLatin1String("resolutions") || from == QLatin1String("resolutionNames")) {
                     for (const media::Resolution& r : media::resolutions()) {
                         const QString value = from == QLatin1String("resolutions") ? r.id : r.name;

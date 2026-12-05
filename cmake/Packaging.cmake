@@ -15,7 +15,9 @@ set(LUMENIS_LICENSE_FILES
     ${PROJECT_SOURCE_DIR}/packaging/licenses/FFmpeg-LGPL-2.1.txt
     ${PROJECT_SOURCE_DIR}/packaging/licenses/miniaudio-LICENSE.txt
     ${PROJECT_SOURCE_DIR}/packaging/licenses/pyaaf2-LICENSE.txt
-    ${PROJECT_SOURCE_DIR}/packaging/licenses/pyavb-LICENSE.txt)
+    ${PROJECT_SOURCE_DIR}/packaging/licenses/pyavb-LICENSE.txt
+    ${PROJECT_SOURCE_DIR}/packaging/licenses/whisper.cpp-LICENSE.txt
+    ${PROJECT_SOURCE_DIR}/packaging/licenses/whisper-models-LICENSE.txt)
 # OpenColorIO is linked only when the build found it (6.11c3, cmake/FindOpenColorIO.cmake).
 if(TARGET OpenColorIO::OpenColorIO)
     list(APPEND LUMENIS_LICENSE_FILES ${PROJECT_SOURCE_DIR}/packaging/licenses/OpenColorIO-LICENSE.txt)

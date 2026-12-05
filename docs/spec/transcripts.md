@@ -24,8 +24,15 @@ in the Find window, 8.2d transcripts out, 8.2e AutoCut. This page covers what is
   engine is an `ext::TranscriptionProvider`; built in is whisper.cpp's `whisper-cli` (MIT) with a ggml model
   (`media::WhisperProvider`, BUILDING.md "Transcripts"). It is run once per clip on a 16 kHz mono WAV file of the
   clip's first audio track, asked for one word per segment (`-ml 1 -sow`) as JSON (`-oj`), and reports its progress
-  (`-pp`). Ours: whisper-cli and any `ggml-*.bin` model (`ggml-base.bin` first) are found in the user's application
-  data `Whisper` folder (INSTALL.md, "Transcription"); a failing run's last "error" line is the reason told.
+  (`-pp`). A failing run's last "error" line is the reason told (ours).
+* The packages carry our build of whisper-cli (v1.9.6, cmake/Whisper.cmake: Metal on macOS, Vulkan where the computer
+  has a driver on Windows and Linux, else the CPU; `media::bundledWhisperFolders()`) and `ggml-base.bin` (ours). A
+  whisper-cli in the user's application data `Whisper` folder comes first (INSTALL.md, "Transcription").
+* The model (ours): the Transcript setting's Transcription Model, a model by file name while it is found, or "Largest
+  Found" (the default), the best of every `ggml-*.bin` in the user's Whisper folder and the bundled one: tiny < base <
+  small < medium < large, full precision before quantised, turbo after its plain version, the newer large version
+  (`media::whisperModels()`/`setWhisperModelChoice`; test `tst_transcription modelChoice`). The menu lists the models
+  found when the application started.
 * No engine (ours): asking for a transcript (Transcribe, Create Script from Clip, Script Alignment) says why in a
   message, naming what is missing and where it goes (`MainWindow::transcriptionUnavailable`, the provider's reason).
 * Speaker IDs: with a tinydiarize model (`-tdrz`, "tdrz" in the model's file name) whisper.cpp marks speaker turns.

@@ -24836,6 +24836,14 @@ Mediendateien werden nicht gelöscht.</translation>
         <source>Offer to transcode long-GOP clips after linking</source>
         <translation type="unfinished">Nach dem Verknüpfen anbieten, Long-GOP-Clips zu transkodieren</translation>
     </message>
+    <message>
+        <source>Transcription Model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Largest Found</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>tracking</name>

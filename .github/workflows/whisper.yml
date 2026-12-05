@@ -1,0 +1,64 @@
+name: Transcription engine
+
+# The whisper-cli the release packages carry (docs/spec/transcripts.md, cmake/Whisper.cmake): built by
+# scripts/build-whisper.sh and scripts/build-whisper.ps1 on each platform, with its GPU backend (Metal on macOS,
+# Vulkan on Windows and Linux), then made to transcribe speech with the bundled model (scripts/check-whisper.py).
+# It runs when those files change, so a release run does not find a broken build an hour in, and by hand.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - scripts/build-whisper.sh
+      - scripts/build-whisper.ps1
+      - scripts/check-whisper.py
+      - cmake/Whisper.cmake
+      - .github/workflows/whisper.yml
+  workflow_dispatch:
+
+concurrency:
+  group: whisper-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS arm64 (Metal)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tools
+        run: brew install ninja
+      - name: Build
+        run: scripts/build-whisper.sh "$HOME/whisper-bundle"
+      - name: Transcribe
+        run: python3 scripts/check-whisper.py --cli "$HOME/whisper-bundle/whisper-cli" --model "$HOME/whisper-bundle/ggml-base.bin"
+
+  windows:
+    name: Windows x64 (Vulkan)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-whisper.ps1 -OutDir "$env:USERPROFILE\whisper-bundle" -InstallVulkanSdk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Transcribe
+        shell: pwsh
+        run: |
+          python scripts/check-whisper.py --cli "$env:USERPROFILE\whisper-bundle\whisper-cli.exe" --model "$env:USERPROFILE\whisper-bundle\ggml-base.bin"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+  linux:
+    name: Linux x64 (Vulkan)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tools
+        run: sudo apt-get install -y --no-install-recommends ninja-build libvulkan-dev glslc spirv-headers espeak-ng
+      - name: Build
+        run: scripts/build-whisper.sh "$HOME/whisper-bundle"
+      - name: Transcribe
+        run: python3 scripts/check-whisper.py --cli "$HOME/whisper-bundle/whisper-cli" --model "$HOME/whisper-bundle/ggml-base.bin"

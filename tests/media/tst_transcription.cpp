@@ -172,8 +172,49 @@ private slots:
         QFile base(folder.filePath(QStringLiteral("ggml-base.bin")));
         QVERIFY(base.open(QIODevice::WriteOnly));
         base.close();
-        QCOMPARE(media::whisperModel(), base.fileName()); // ggml-base.bin first
+        QCOMPARE(media::whisperModel(), small.fileName()); // the larger model
         QVERIFY(media::WhisperProvider().probe().available);
+        folder.removeRecursively();
+        QStandardPaths::setTestModeEnabled(false);
+#endif
+    }
+
+    // The largest model found is used (tiny < base < small < medium < large; full precision before quantised; turbo
+    // after its plain version; the newer large version), unless the Transcript setting names one that is there.
+    void modelChoice() {
+#ifdef Q_OS_WIN
+        QSKIP("The stand-in whisper-cli is a shell script.");
+#else
+        QStandardPaths::setTestModeEnabled(true);
+        QDir folder(media::whisperFolder());
+        folder.removeRecursively();
+        QVERIFY(QDir().mkpath(folder.path()));
+        const QStringList names{QStringLiteral("ggml-base.bin"),         QStringLiteral("ggml-small.en.bin"),
+                                QStringLiteral("ggml-medium-q5_0.bin"),  QStringLiteral("ggml-large-v3-turbo.bin"),
+                                QStringLiteral("ggml-large-v2.bin"),     QStringLiteral("ggml-large-v3.bin"),
+                                QStringLiteral("ggml-medium.bin"),       QStringLiteral("not-a-model.bin")};
+        for (const QString& n : names) {
+            QFile f(folder.filePath(n));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("x");
+        }
+        QStringList found;
+        for (const QString& path : media::whisperModels()) found << QFileInfo(path).fileName();
+        QCOMPARE(found, (QStringList{QStringLiteral("ggml-large-v3.bin"), QStringLiteral("ggml-large-v2.bin"),
+                                     QStringLiteral("ggml-large-v3-turbo.bin"), QStringLiteral("ggml-medium.bin"),
+                                     QStringLiteral("ggml-medium-q5_0.bin"), QStringLiteral("ggml-small.en.bin"),
+                                     QStringLiteral("ggml-base.bin")}));
+        QCOMPARE(QFileInfo(media::whisperModel()).fileName(), QStringLiteral("ggml-large-v3.bin"));
+        media::setWhisperModelChoice(QStringLiteral("ggml-small.en.bin"));
+        QCOMPARE(QFileInfo(media::whisperModel()).fileName(), QStringLiteral("ggml-small.en.bin"));
+        // A model no longer there: the largest again.
+        media::setWhisperModelChoice(QStringLiteral("ggml-tiny.bin"));
+        QCOMPARE(QFileInfo(media::whisperModel()).fileName(), QStringLiteral("ggml-large-v3.bin"));
+        media::setWhisperModelChoice({});
+        // LUMENIS_WHISPER_MODEL names one outright.
+        qputenv("LUMENIS_WHISPER_MODEL", folder.filePath(QStringLiteral("ggml-base.bin")).toLocal8Bit());
+        QCOMPARE(QFileInfo(media::whisperModel()).fileName(), QStringLiteral("ggml-base.bin"));
+        qunsetenv("LUMENIS_WHISPER_MODEL");
         folder.removeRecursively();
         QStandardPaths::setTestModeEnabled(false);
 #endif
