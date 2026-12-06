@@ -151,7 +151,7 @@ The owner's machines with 2026.12 (2026-12-06), 1080p:
 
 The fixed cost of a round trip is a fraction of a millisecond: the card's time was the data. Reading back a 1080p frame
 in floats (33 MB) costs about 14 ms on the RTX and 4 ms on the M1; in bytes (8 MB) a fraction of that, so a frame for
-the monitors now takes 8.7 and 13.5 ms, within a 50 fps frame on the RTX and a 60 fps one on neither. What is left is
+the monitors now takes 8.7 and 13.5 ms, within a 60 fps frame's 16.7 ms on both. What is left is
 the uploads, already in bytes, and the frames' own decoding; a single dissolve still goes to the processor (auto mode).
 
 ## The heavy effects (G5)
