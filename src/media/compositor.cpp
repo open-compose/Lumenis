@@ -448,22 +448,45 @@ Picture segmentPicture(const Composition& c, const model::Segment* segment, std:
 
 // The transitions of the dissolve family (FX Guide p.457, p.462) and the 2D transitions (wipes.cpp); any
 // other is a cut at the cut point until its step comes.
-Picture transitionPicture(const model::Transition& t, Picture outgoing, Picture incoming, double time, int width, int height) {
+} // namespace
+
+namespace detail {
+
+TransitionSettings transitionSettingsOf(const model::Transition& t, double time) {
     const model::Effect& e = t.effect;
     const QString foreground = QStringLiteral("Foreground");
+    TransitionSettings s;
     // "Swaps the image source for the foreground and background layers of the effect" (p.495).
-    if (parameterFlag(e, foreground, QStringLiteral("Swap Sources"))) std::swap(outgoing, incoming);
+    s.swap = parameterFlag(e, foreground, QStringLiteral("Swap Sources"));
     // The Foreground Level keyframed, when it is, says how far through the blend the effect is; else
     // straight from 0 to 100 over its length (ch.4). Ours: a transition's keyframes are placed in its
     // progress, so Level keyed 0 and 100 at its ends is the same as no keyframes.
-    double progress = time;
+    s.progress = time;
     if (!model::keyframesOf(e, foreground, QStringLiteral("Level")).keys.isEmpty()) {
-        progress = std::clamp(model::numberAt(e, foreground, QStringLiteral("Level"), time, model::EffectSpan(t.duration, true)).value_or(time * 100.0) / 100.0, 0.0, 1.0);
+        s.progress = std::clamp(model::numberAt(e, foreground, QStringLiteral("Level"), time, model::EffectSpan(t.duration, true)).value_or(time * 100.0) / 100.0, 0.0, 1.0);
     }
-    QColor colour(Qt::black);
+    s.colour = QColor(Qt::black);
     if (const auto rgb = model::colorAt(e, QStringLiteral("Background Color"), QStringLiteral("Background Color"), time, model::EffectSpan(t.duration, true))) {
-        colour = QColor::fromRgbF(static_cast<float>(rgb->red), static_cast<float>(rgb->green), static_cast<float>(rgb->blue));
+        s.colour = QColor::fromRgbF(static_cast<float>(rgb->red), static_cast<float>(rgb->green), static_cast<float>(rgb->blue));
     }
+    return s;
+}
+
+bool isFluidEffect(const model::Effect& e, const char* name) {
+    return isFluid(e, name);
+}
+
+} // namespace detail
+
+namespace {
+
+Picture transitionPicture(const model::Transition& t, Picture outgoing, Picture incoming, double time, int width, int height) {
+    const model::Effect& e = t.effect;
+    const QString foreground = QStringLiteral("Foreground");
+    const detail::TransitionSettings settings = detail::transitionSettingsOf(t, time);
+    if (settings.swap) std::swap(outgoing, incoming);
+    const double progress = settings.progress;
+    const QColor colour = settings.colour;
     if (is3DEffect(e)) {
         // "When you use the 3D Warp effect as a transition ... Media Composer applies the effect to the incoming
         // video. To apply the effect to the outgoing video, click the Swap Sources button" (p.294).
@@ -753,6 +776,8 @@ Picture composeFrame(const Composition& c, std::int64_t frame, bool* missing) {
     const int w = c.size.width();
     const int h = c.size.height();
     if (!c.sequence || w <= 0 || h <= 0) return Picture(w, h);
+    // G3: the whole frame on the card when it can be and is worth it (compositor_gpu.cpp), else here.
+    if (auto onCard = detail::gpuComposeFrame(c, frame, missing)) return std::move(*onCard);
     // The picture so far. It starts empty and is made transparent only when something reads it (`below()`): the first
     // layer laid on a blank frame is moved in as it is, so the zeroing was 33 MB of writes a 1080p frame for nothing
     // (10.1b).

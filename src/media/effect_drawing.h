@@ -3,6 +3,10 @@
 #include "lumenis/media/compositor.h"
 #include "lumenis/model/effect_keyframes.h"
 
+#include <QColor>
+
+#include <optional>
+
 // Drawing shared by the 2D effects (wipes.cpp, image_effects.cpp; docs/spec/wipes.md,
 // docs/spec/image-effects.md): sampling a picture at a point, the distance to a box, and the Border
 // band (FX Guide p.493) drawn outside a picture's edge. Internal to lumenis_media.
@@ -77,6 +81,21 @@ Picture safeColorLimiterPicture(const model::Effect& effect, Picture layer, doub
 Picture detailEffectPicture(const model::Effect& effect, const Picture& layer, double time, const model::EffectSpan& span);
 // A near-Gaussian blur (three box blurs) of radius rx pixels across and ry down.
 void blurPicture(Picture& picture, int rx, int ry);
+// A transition's settings at `time` as transitionPicture() (compositor.cpp) reads them: Swap Sources, how far through
+// the blend it is (the Foreground Level keyframed, else `time`) and the Background Color.
+struct TransitionSettings {
+    bool swap = false;
+    double progress = 0.0;
+    QColor colour;
+};
+TransitionSettings transitionSettingsOf(const model::Transition& transition, double time);
+// FluidMorph, FluidBlur, FluidColorMap: the effect of that name (compositor.cpp's isFluid).
+bool isFluidEffect(const model::Effect& effect, const char* name);
+
+// G3 (docs/spec/gpu.md "Frames on the GPU"): the frame composed through a GPU chain (compositor_gpu.cpp) when every
+// layer and effect in it has a GPU step and the card is worth using for it; nothing otherwise, and composeFrame()
+// composes it on the processor. The same picture as composeFrame()'s, within the GPU steps' tolerances.
+std::optional<Picture> gpuComposeFrame(const Composition& composition, std::int64_t frame, bool* missing);
 
 // The Key effects (key_effects.cpp): Luma Key and Chroma Key, the RGB Keyer and SpectraMatte, each
 // keying the segment's picture so what is below shows through.

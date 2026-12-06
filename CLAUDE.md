@@ -1231,7 +1231,11 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   pictures uploaded once, steps kept on the card, one read-back; kernels share `src/media/shaders/common.glsl`'s layout;
   the dissolve family, `placed` from `gpu::placementOf`, `blurred`, `colorTransformed` with `ColorStep::lut`/`cdlSop`,
   `colorCorrected` from `CorrectionPlan::gpuParameters`; test `tst_gpu`, docs/spec/gpu.md "Chains"), is done (in 2026.10). A new GPU
-  step mirrors a processor function and is tested against it; change both together. Every GPU operation returns nothing
+  step mirrors a processor function and is tested against it; change both together. G3, frames on the GPU
+  (`detail::gpuComposeFrame` in `src/media/compositor_gpu.cpp`, called first by `composeFrame()`: it mirrors
+  composeFrame's branches for what it takes, so change both together; 8-bit uploads `Chain::input(QImage)`,
+  `Chain::quantized`, tables kept by contents, `LUMENIS_GPU_COMPOSE`, `gpu::chainsRun()`; test `tst_gpu composedFrames`;
+  docs/spec/gpu.md "Frames on the GPU"), is done. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

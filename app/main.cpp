@@ -291,6 +291,43 @@ int printGpuInfo() {
     });
     std::printf("1080p effects (dissolve, colour correction, blur, Picture-in-Picture): GPU %.2f ms, processor %.2f ms\n",
                 chainGpu, chainCpu);
+
+    // A frame through the compositor (G3): a corrected clip under a Picture-in-Picture, from 8-bit frames as decoded,
+    // composed on the card and on the processor (LUMENIS_GPU_COMPOSE), 16-bit as projects are by default.
+    model::Sequence seq = model::Sequence::withDefaultTracks();
+    model::Segment base;
+    base.binId = QStringLiteral("bin");
+    base.clipId = QStringLiteral("a");
+    base.sourceTrack = QStringLiteral("V1");
+    base.length = 100;
+    base.sourceCorrection = correction;
+    seq.splice(QStringLiteral("V1"), 0, {base});
+    model::Segment inset = base;
+    inset.clipId = QStringLiteral("b");
+    inset.sourceCorrection = {};
+    inset.effect = pip;
+    const QString v2 = *seq.addTrack(model::TrackKind::Video);
+    seq.track(v2)->segments = {inset};
+    media::Composition composition;
+    composition.sequence = &seq;
+    composition.tracks = {QStringLiteral("V1"), v2};
+    composition.size = QSize(1920, 1080);
+    const QImage frameA = a.toImage(), frameB = b.toImage();
+    composition.source = [&](const model::Segment& s, std::int64_t, QSize) -> std::optional<QImage> {
+        return s.clipId == QLatin1String("a") ? frameA : frameB;
+    };
+    const QByteArray mode = qgetenv("LUMENIS_GPU_COMPOSE");
+    qputenv("LUMENIS_GPU_COMPOSE", "1");
+    const double frameGpu = time([&] { return media::composeFrame(composition, 10); });
+    qputenv("LUMENIS_GPU_COMPOSE", "0");
+    const double frameCpu = time([&] { return media::composeFrame(composition, 10); });
+    if (mode.isNull()) {
+        qunsetenv("LUMENIS_GPU_COMPOSE");
+    } else {
+        qputenv("LUMENIS_GPU_COMPOSE", mode);
+    }
+    std::printf("1080p frame composed (corrected clip under a Picture-in-Picture): GPU %.2f ms, processor %.2f ms\n",
+                frameGpu, frameCpu);
     return 0;
 }
 

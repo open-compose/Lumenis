@@ -78,6 +78,7 @@ add_library(lumenis_media STATIC
     dynamic_media_folders.cpp
     surround.cpp
     gpu.cpp
+    compositor_gpu.cpp
     include/lumenis/media/media.h
     include/lumenis/media/compositor.h
     include/lumenis/media/pict.h
@@ -147,7 +148,8 @@ if(LUMENIS_GPU_FOUND)
         # Each kernel includes shaders/common.glsl; qt_add_shaders does not follow includes, so a change to it rebakes
         # nothing until the kernels change too (touch them, or build afresh).
         FILES shaders/mix.comp shaders/over.comp shaders/faded.comp shaders/film_mix.comp shaders/fill.comp
-              shaders/place.comp shaders/box_blur.comp shaders/transform.comp shaders/correct.comp)
+              shaders/place.comp shaders/box_blur.comp shaders/transform.comp shaders/correct.comp
+              shaders/quantize.comp)
 else()
     target_compile_definitions(lumenis_media PRIVATE LUMENIS_HAVE_GPU=0)
 endif()

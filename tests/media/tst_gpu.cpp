@@ -8,6 +8,7 @@
 #include "lumenis/media/compositor.h"
 #include "lumenis/media/gpu.h"
 #include "lumenis/media/lut_file.h"
+#include "lumenis/model/sequence.h"
 
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -439,6 +440,191 @@ private slots:
         // In single precision on the card, double on the processor: a thousandth, a quarter of an 8-bit step.
         const float most = largestDifference(*got, colorCorrectedPicture(correction, picture));
         QVERIFY2(most < 1e-3f, qPrintable(QString::number(static_cast<double>(most))));
+    }
+
+    // G3: frames composed on the card against the processor's composeFrame(), the same sequences both ways
+    // (LUMENIS_GPU_COMPOSE 1 and 0), at frames through cuts, transitions and effects.
+    void composedFrames_data() {
+        QTest::addColumn<int>("scene");
+        QTest::addColumn<int>("precision");
+        for (int scene = 0; scene < 5; ++scene) {
+            for (const auto& [name, precision] : {std::pair{"8", 0}, std::pair{"16", 1}, std::pair{"32", 2}}) {
+                QTest::newRow(qPrintable(QStringLiteral("scene %1, %2-bit").arg(scene).arg(QLatin1String(name)))) << scene << precision;
+            }
+        }
+    }
+    void composedFrames() {
+        QFETCH(int, scene);
+        QFETCH(int, precision);
+        if (!gpu::usable()) {
+            if (deviceRequired()) QFAIL("no GPU device");
+            QSKIP("no GPU device");
+        }
+        using namespace lumenis::model;
+        auto clip = [](const QString& id, std::int64_t length) {
+            Segment s;
+            s.binId = QStringLiteral("bin");
+            s.clipId = id;
+            s.name = id;
+            s.sourceTrack = QStringLiteral("V1");
+            s.length = length;
+            return s;
+        };
+        auto effect = [](const char* category, const char* name, QJsonObject parameters = {}) {
+            return Effect{QString::fromLatin1(category), QString::fromLatin1(name), std::move(parameters)};
+        };
+        auto transition = [&](const char* name, std::int64_t duration) {
+            Transition t;
+            t.effect = effect("Blend", name);
+            t.duration = duration;
+            t.alignment = TransitionAlignment::CenteredOnCut;
+            return t;
+        };
+        ColorCorrection warm;
+        warm.set(QStringLiteral("hsl/controls/master/saturation"), 125);
+        warm.set(QStringLiteral("hsl/hueOffsets/highlights/amount"), 30);
+        model::setColorCurve(warm, QStringLiteral("blue"), {QPointF(0, 0), QPointF(128, 100), QPointF(255, 230)});
+        Sequence seq = Sequence::withDefaultTracks();
+        const QString v1 = QStringLiteral("V1");
+        QStringList tracks{v1};
+        auto addTrack = [&]() {
+            const auto v = seq.addTrack(TrackKind::Video);
+            tracks << *v;
+            return *v;
+        };
+        switch (scene) {
+        case 0: { // a dissolve, a Superimpose over it
+            seq.splice(v1, 0, {clip(QStringLiteral("a"), 10), clip(QStringLiteral("b"), 10)});
+            seq.track(v1)->segments[1].transition = transition("Dissolve", 6);
+            Segment top = clip(QStringLiteral("c"), 20);
+            top.effect = effect("Blend", "Superimpose");
+            seq.track(addTrack())->segments = {top};
+            break;
+        }
+        case 1: { // a corrected clip under a bordered Picture-in-Picture and a partly transparent Superimpose
+            Segment base = clip(QStringLiteral("a"), 20);
+            base.sourceCorrection = warm;
+            seq.splice(v1, 0, {base});
+            Segment pip = clip(QStringLiteral("b"), 20);
+            pip.effect = effect("Blend", "Picture-in-Picture",
+                                QJsonObject{{QStringLiteral("Border"), QJsonObject{{QStringLiteral("Width"), 30}, {QStringLiteral("Color"), QStringLiteral("#ffcc00")}}},
+                                            {QStringLiteral("Position"), QJsonObject{{QStringLiteral("X"), 200}}}});
+            seq.track(addTrack())->segments = {pip};
+            Segment superimposed = clip(QStringLiteral("c"), 20);
+            superimposed.effect = effect("Blend", "Superimpose", QJsonObject{{QStringLiteral("Foreground"), QJsonObject{{QStringLiteral("Level"), 70}}}});
+            seq.track(addTrack())->segments = {Segment::filler(5), superimposed};
+            break;
+        }
+        case 2: { // a Color Correction effect on filler, correcting the tracks below
+            seq.splice(v1, 0, {clip(QStringLiteral("a"), 10), clip(QStringLiteral("b"), 10)});
+            seq.track(v1)->segments[1].transition = transition("Film Dissolve", 4);
+            Segment filler = Segment::filler(20);
+            Effect cc = effect("Image", "Color Correction");
+            setColorCorrection(cc, warm);
+            filler.effect = cc;
+            seq.track(addTrack())->segments = {filler};
+            break;
+        }
+        case 3: { // Fade to Color and Dip to Color, Resize on the track above
+            seq.splice(v1, 0, {clip(QStringLiteral("a"), 8), clip(QStringLiteral("b"), 8), clip(QStringLiteral("c"), 8)});
+            Transition fade = transition("Fade to Color", 4);
+            fade.effect.parameters = QJsonObject{{QStringLiteral("Background Color"), QJsonObject{{QStringLiteral("Background Color"), QStringLiteral("#3060a0")}}}};
+            seq.track(v1)->segments[1].transition = fade;
+            seq.track(v1)->segments[2].transition = transition("Dip to Color", 4);
+            Segment resized = clip(QStringLiteral("small"), 24);
+            resized.effect = effect("Image", "Resize", QJsonObject{{QStringLiteral("Scaling"), QJsonObject{{QStringLiteral("X"), 60}, {QStringLiteral("Y"), 70}}}});
+            seq.track(addTrack())->segments = {Segment::filler(4), resized};
+            break;
+        }
+        case 4: { // what the card does not take (Flip; the Blur Effect, an Intraframe effect on segments), and offline
+                  // media: the processor's, the same picture
+            Segment flipped = clip(QStringLiteral("a"), 10);
+            flipped.effect = effect("Image", (scene == 4 && precision == 1) ? "Blur Effect" : "Flip");
+            seq.splice(v1, 0, {flipped, clip(QStringLiteral("offline"), 10)});
+            Segment top = clip(QStringLiteral("b"), 20);
+            top.sourceCorrection = warm;
+            seq.track(addTrack())->segments = {top};
+            break;
+        }
+        }
+        Composition c;
+        c.sequence = &seq;
+        c.tracks = tracks;
+        c.size = QSize(96, 54);
+        c.precision = precision == 0 ? EffectPrecision::Bits8 : precision == 1 ? EffectPrecision::Bits16 : EffectPrecision::Bits32;
+        // Textured frames, a different one for each clip and frame; "small" is a smaller picture, fitted to the frame.
+        c.source = [](const Segment& s, std::int64_t frame, QSize size) -> std::optional<QImage> {
+            if (s.clipId == QLatin1String("offline")) return std::nullopt;
+            const QSize made = s.clipId == QLatin1String("small") ? QSize(40, 30) : size;
+            QImage image(made, QImage::Format_ARGB32);
+            const int seed = static_cast<int>(qHash(s.clipId) % 97) + static_cast<int>(frame) * 3;
+            for (int y = 0; y < made.height(); ++y) {
+                for (int x = 0; x < made.width(); ++x) {
+                    image.setPixel(x, y, qRgba((x * 5 + seed) % 256, (y * 9 + seed * 2) % 256, (x * y + seed) % 256,
+                                               s.clipId == QLatin1String("c") ? (x * 11 + y) % 256 : 255));
+                }
+            }
+            return image;
+        };
+        const std::uint64_t before = gpu::chainsRun();
+        float most = 0.0f;
+        for (std::int64_t frame = 0; frame < 24; frame += 1) {
+            bool missingOnCard = false, missingHere = false;
+            qputenv("LUMENIS_GPU_COMPOSE", "1");
+            const Picture onCard = composeFrame(c, frame, &missingOnCard);
+            qputenv("LUMENIS_GPU_COMPOSE", "0");
+            const Picture here = composeFrame(c, frame, &missingHere);
+            qunsetenv("LUMENIS_GPU_COMPOSE");
+            QCOMPARE(missingOnCard, missingHere);
+            QCOMPARE(onCard.width(), here.width());
+            most = std::max(most, largestDifference(onCard, here));
+        }
+        // A rounding step either way (a value on the edge of one), and the correction's thousandth.
+        const float step = c.precision == EffectPrecision::Bits8 ? 1.0f / 255.0f : c.precision == EffectPrecision::Bits16 ? 1.0f / 65535.0f : 0.0f;
+        QVERIFY2(most <= step + 1.5e-3f, qPrintable(QString::number(static_cast<double>(most))));
+        const std::uint64_t run = gpu::chainsRun() - before;
+        if (scene == 4) {
+            // Only the frames from 10 (offline under a corrected clip) can go to the card.
+            QVERIFY(run > 0 && run <= 14);
+        } else {
+            QVERIFY2(run >= 20, qPrintable(QString::number(run)));
+        }
+    }
+
+    // Unset, LUMENIS_GPU_COMPOSE leaves frames on the processor with a software renderer, and when a frame is not worth
+    // the round trip.
+    void composingIsAutomatic() {
+        if (!gpu::usable()) QSKIP("no GPU device");
+        using namespace lumenis::model;
+        Sequence seq = Sequence::withDefaultTracks();
+        Segment s;
+        s.binId = QStringLiteral("bin");
+        s.clipId = QStringLiteral("a");
+        s.sourceTrack = QStringLiteral("V1");
+        s.length = 10;
+        seq.splice(QStringLiteral("V1"), 0, {s});
+        Composition c;
+        c.sequence = &seq;
+        c.tracks = {QStringLiteral("V1")};
+        c.size = QSize(32, 18);
+        c.source = [](const Segment&, std::int64_t, QSize size) -> std::optional<QImage> {
+            QImage image(size, QImage::Format_RGB32);
+            image.fill(Qt::red);
+            return image;
+        };
+        qunsetenv("LUMENIS_GPU_COMPOSE");
+        const std::uint64_t before = gpu::chainsRun();
+        (void)composeFrame(c, 3, nullptr);
+        QCOMPARE(gpu::chainsRun(), before); // one plain picture: nothing to do on the card
+        qputenv("LUMENIS_GPU_COMPOSE", "0");
+        s.sourceCorrection.set(QStringLiteral("hsl/controls/master/gain"), 80);
+        seq.track(QStringLiteral("V1"))->segments = {s};
+        (void)composeFrame(c, 3, nullptr);
+        QCOMPARE(gpu::chainsRun(), before);
+        qunsetenv("LUMENIS_GPU_COMPOSE");
+        (void)composeFrame(c, 3, nullptr);
+        // A correction is worth the card's round trip, unless the card is a software renderer.
+        QCOMPARE(gpu::chainsRun() - before, gpu::status().software ? 0u : 1u);
     }
 
     // Pictures of more sizes than the device keeps textures for, then the first size again.

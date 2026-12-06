@@ -2156,21 +2156,27 @@ Direct3D's WARP).
   `imageEffectPicture`) and Blur; G2c, the colour transformations and LUT files (`ColorStep::lut`, `cdlSop`,
   `cdlSaturation`, `colorTransformationSteps`); G2d, colour correction (`CorrectionPlan::gpuParameters`, `correct.comp`).
   Each against the processor's in `tst_gpu` (docs/spec/gpu.md "Chains"), and `--gpu-info` times a chain of them.
-- **G3, frames on the GPU:** the compositor keeps a frame's layers on the GPU from upload to the composed picture when
-  every effect in it has a GPU version, and otherwise composes on the processor; the decoded frames uploaded once.
+- **G3, frames on the GPU — done (2026-12-06).** `composeFrame()` hands each frame to `detail::gpuComposeFrame()`
+  (`src/media/compositor_gpu.cpp`), which builds one chain when every layer and effect at the frame has a GPU step and
+  the processor's work would be more than the card's round trip; otherwise the processor composes it. Decoded frames
+  uploaded once as 8-bit (`Chain::input(QImage)`), the precision's rounding a step (`Chain::quantized`), tables kept on
+  the card by their contents; `LUMENIS_GPU_COMPOSE`, `gpu::chainsRun()`; test `tst_gpu composedFrames`, `--gpu-info`'s
+  composed frame (docs/spec/gpu.md "Frames on the GPU"). Colour adapters (applied as frames are decoded) and the effects
+  without GPU steps stay on the processor: G5 and later.
 - **G4, display:** the monitors and Full Screen Playback draw the composed texture without reading it back; Use
   Enhanced Precision in Viewer Calculations (p.1224) and Effects Quality Render Using (p.1215) where they apply; Dual
   Copy Engine (p.1225) only if uploads prove the limit.
 - **G5, the heavy effects:** optical flow (FluidMotion), 3D Warp and the Illusion FX, as far as each pays.
 
-**Status (Phase 13, 2026-12-05):** G1 and G2 are done. Neither makes playback faster yet: the compositor still works on
-the processor until G3 hands it chains. One blend with its upload and read-back costs more than the processor's
+**Status (Phase 13, 2026-12-06):** G1, G2 and G3 are done: frames whose effects all have GPU steps (corrections,
+Picture-in-Picture, Resize, the dissolve family, Superimpose) are composed on the card when that is quicker. G1 and G2
+alone made nothing faster. One blend with its upload and read-back costs more than the processor's
 (1080p: 21.5 ms against 2.7 ms on the owner's RTX 5060 Ti, 15.8 ms against 2.1 ms on their M1, 96 ms against 2.7 ms on
 llvmpipe; docs/spec/gpu.md "Checking it"); a chain pays that round trip once for all its steps: a dissolve, colour
 correction, blur and Picture-in-Picture at 1080p take 25.8 ms on the RTX against the processor's 113.3 ms, and 37.8 ms
-on the M1 against 104.2 ms (2026.10, `--gpu-info`). Next, G3:
-the compositor builds a chain for a frame whose effects all have GPU steps, with decoded frames uploaded once in their
-own bit depth and tables kept on the card.
+on the M1 against 104.2 ms (2026.10, `--gpu-info`). `--gpu-info` now also times a composed frame both ways, for the
+owner's machines. Next, G4: the monitors and Full Screen Playback draw the composed picture from the card, without the
+read-back.
 
 ## 6. Immediate next steps
 
@@ -2205,7 +2211,7 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Phase 13, the GPU path: G3 to G5 (G1 and G2 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
+11. Phase 13, the GPU path: G4 and G5 (G1 to G3 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
 12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 

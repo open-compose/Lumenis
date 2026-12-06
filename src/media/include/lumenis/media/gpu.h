@@ -16,11 +16,13 @@
 #include "lumenis/model/color_correction.h"
 
 #include <QColor>
+#include <QImage>
 #include <QSize>
 #include <QString>
 #include <QStringList>
 
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <optional>
 
@@ -99,6 +101,11 @@ public:
     // A picture uploaded when the chain runs. The first is kept by reference, not copied: it must outlive run().
     Image input(const Picture& picture);
     Image input(Picture&& picture);
+    // G3. An 8-bit image uploaded as it is (a quarter of a float picture's bytes) and read on the card as
+    // Picture::fromImage() makes it at the image's own size: premultiplied, each byte / 255.
+    Image input(const QImage& image);
+    // G3. The picture rounded to a precision as Picture::quantize() does (nothing to do for 32-bit).
+    Image quantized(Image picture, EffectPrecision precision);
     // A picture of one colour (straight RGBA 0-1, premultiplied on the card), as Picture::solid().
     Image solid(int width, int height, const QColor& colour);
 
@@ -152,6 +159,9 @@ std::optional<Picture> over(const Picture& top, const Picture& bottom);
 // transition.
 std::optional<Chain::Image> dissolveFamily(Chain& chain, const QString& name, Chain::Image outgoing, Chain::Image incoming,
                                            double progress, const QColor& colour);
+
+// How many chains have run on the card since the program started (tests, and --gpu-info: whether frames went there).
+std::uint64_t chainsRun();
 
 // Ends the device's thread (at exit, before Qt goes; also after the last test).
 void shutdown();

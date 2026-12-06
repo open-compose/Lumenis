@@ -1,0 +1,14 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::quantized (gpu.cpp): each value clamped to 0-1 and rounded to p[0].x steps (255 or 65535), as compositor.cpp's
+// Picture::quantize(): the whole part, up when the rest is a half or more.
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    float steps = p[0].x;
+    vec4 x = clamp(texelFetch(a, at, 0), 0.0, 1.0) * steps;
+    vec4 whole = floor(x);
+    imageStore(result, at, (whole + step(vec4(0.5), x - whole)) / steps);
+}

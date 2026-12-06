@@ -17,6 +17,7 @@
 #if LUMENIS_HAVE_GPU
 
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QFile>
 #include <QVersionNumber>
 
@@ -55,6 +56,7 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -63,6 +65,7 @@ namespace lumenis::media::gpu {
 namespace {
 
 std::atomic<bool> enabledFlag{true};
+std::atomic<std::uint64_t> chainCount{0};
 
 } // namespace
 
@@ -72,6 +75,10 @@ bool disabledByEnvironment() {
 
 void setEnabled(bool on) {
     enabledFlag = on;
+}
+
+std::uint64_t chainsRun() {
+    return chainCount;
 }
 
 QString describe(const Status& s) {
@@ -89,7 +96,7 @@ QString describe(const Status& s) {
 namespace {
 
 // The compute shaders, in the order of kShaderFiles.
-enum class Kernel { Mix, Over, Faded, FilmMix, Fill, Place, BoxBlur, Transform, Correct, Count };
+enum class Kernel { Mix, Over, Faded, FilmMix, Fill, Place, BoxBlur, Transform, Correct, Quantize, Count };
 
 } // namespace
 
@@ -101,6 +108,8 @@ struct Chain::Data {
         QSize size;
         const Picture* picture = nullptr;
         std::shared_ptr<const Picture> owned;
+        // An 8-bit input (input(QImage)): premultiplied RGBA bytes, uploaded as they are and read as bytes / 255.
+        QImage image;
         // The kernel's parameters, as common.glsl's block lays them out after its ivec4 size: p[0] ... p[254].
         std::array<float, 1020> params{};
         // A table the kernel reads (curves, a LUT), RGBA rows of tableSize.width().
@@ -150,6 +159,24 @@ Chain::Image Chain::input(Picture&& picture) {
     n.size = QSize(n.picture->width(), n.picture->height());
     d_->nodes.push_back(std::move(n));
     return static_cast<Image>(d_->nodes.size() - 1);
+}
+
+Chain::Image Chain::input(const QImage& image) {
+    if (image.isNull()) return d_->fail();
+    Data::Node n;
+    // Picture::fromImage()'s bytes: premultiplied RGBA, each divided by 255 (the card's 8-bit normalised read).
+    n.image = image.format() == QImage::Format_RGBA8888_Premultiplied ? image : image.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
+    n.size = image.size();
+    d_->nodes.push_back(std::move(n));
+    return static_cast<Image>(d_->nodes.size() - 1);
+}
+
+Chain::Image Chain::quantized(Image picture, EffectPrecision precision) {
+    if (!d_->has(picture)) return d_->fail();
+    if (precision == EffectPrecision::Bits32) return picture; // nothing to round
+    const Image i = d_->step(Kernel::Quantize, picture, -1, size(picture), false);
+    if (i >= 0) d_->last().params[0] = precision == EffectPrecision::Bits8 ? 255.0f : 65535.0f;
+    return i;
 }
 
 Chain::Image Chain::solid(int width, int height, const QColor& colour) {
@@ -441,7 +468,7 @@ namespace {
 const char* const kShaderFiles[] = {":/lumenis/gpu/mix.comp.qsb", ":/lumenis/gpu/over.comp.qsb", ":/lumenis/gpu/faded.comp.qsb",
                                     ":/lumenis/gpu/film_mix.comp.qsb", ":/lumenis/gpu/fill.comp.qsb", ":/lumenis/gpu/place.comp.qsb",
                                     ":/lumenis/gpu/box_blur.comp.qsb", ":/lumenis/gpu/transform.comp.qsb",
-                                    ":/lumenis/gpu/correct.comp.qsb"};
+                                    ":/lumenis/gpu/correct.comp.qsb", ":/lumenis/gpu/quantize.comp.qsb"};
 static_assert(std::size(kShaderFiles) == static_cast<std::size_t>(Kernel::Count));
 
 // The work queue of the device's thread: run() hands a job over and waits for it.
@@ -513,10 +540,13 @@ public:
     ~Device() { release(); }
 
     const Status& status() const { return status_; }
+    bool holdsGraphics() const { return rhi_ != nullptr; }
 
     // A chain's steps on the device and `result` read back; nothing when it fails.
     std::optional<Picture> run(const Chain::Data& chain, Chain::Image result) {
         if (!rhi_ || chain.failed || !chain.has(result)) return std::nullopt;
+        // An input as the result is read back by its caller, who has it (and an 8-bit one is no float picture).
+        if (chain.nodes[static_cast<std::size_t>(result)].kernel < 0) return std::nullopt;
         const std::size_t count = static_cast<std::size_t>(result) + 1; // nodes after the result are not needed
         const int largest = rhi_->resourceLimit(QRhi::TextureSizeMax);
         for (std::size_t i = 0; i < count; ++i) {
@@ -533,7 +563,8 @@ public:
             }
         } giveBack{this, &textures};
         for (std::size_t i = 0; i < count; ++i) {
-            textures[i] = take(chain.nodes[i].size);
+            const bool bytes = !chain.nodes[i].image.isNull();
+            textures[i] = take(chain.nodes[i].size, bytes ? QRhiTexture::RGBA8 : QRhiTexture::RGBA32F);
             if (!textures[i]) return std::nullopt;
         }
         std::size_t steps = 0;
@@ -544,7 +575,14 @@ public:
             if (!buffer->create()) return std::nullopt;
             uniforms_.push_back(std::move(buffer));
         }
-        tables_.resize(std::max(tables_.size(), steps));
+        // Tables the chain's steps use, kept on the card by their contents (a sequence's frames reuse one effect's);
+        // the cache is trimmed after the frame, so none used here goes while it runs.
+        struct Trim {
+            Device* device;
+            ~Trim() {
+                while (device->tables_.size() > kTablesKept) device->tables_.pop_back();
+            }
+        } trim{this};
 
         QRhiCommandBuffer* cb = nullptr;
         if (rhi_->beginOffscreenFrame(&cb) != QRhi::FrameOpSuccess) return std::nullopt;
@@ -555,7 +593,11 @@ public:
         for (std::size_t i = 0; i < count; ++i) {
             const Chain::Data::Node& n = chain.nodes[i];
             if (n.kernel < 0) {
-                updates->uploadTexture(textures[i], upload(*n.picture));
+                if (!n.image.isNull()) {
+                    updates->uploadTexture(textures[i], QRhiTextureUploadDescription({0, 0, QRhiTextureSubresourceUploadDescription(n.image)}));
+                } else {
+                    updates->uploadTexture(textures[i], upload(*n.picture));
+                }
                 continue;
             }
             struct {
@@ -569,19 +611,11 @@ public:
             updates->updateDynamicBuffer(uniforms_[step].get(), 0, kParamsBytes, &block);
             QRhiTexture* table = dummy_.get();
             if (!n.table.empty()) {
-                std::unique_ptr<QRhiTexture>& kept = tables_[step];
-                if (!kept || kept->pixelSize() != n.tableSize) {
-                    kept.reset(rhi_->newTexture(QRhiTexture::RGBA32F, n.tableSize));
-                    if (!kept->create()) {
-                        kept.reset();
-                        rhi_->endOffscreenFrame();
-                        return std::nullopt;
-                    }
+                table = tableFor(n, updates);
+                if (!table) {
+                    rhi_->endOffscreenFrame();
+                    return std::nullopt;
                 }
-                const QByteArray raw = QByteArray::fromRawData(reinterpret_cast<const char*>(n.table.data()),
-                                                               static_cast<qsizetype>(n.table.size() * sizeof(float)));
-                updates->uploadTexture(kept.get(), QRhiTextureUploadDescription({0, 0, QRhiTextureSubresourceUploadDescription(raw)}));
-                table = kept.get();
             }
             auto texture = [&](Chain::Image image) { return image >= 0 ? textures[static_cast<std::size_t>(image)] : dummy_.get(); };
             std::unique_ptr<QRhiShaderResourceBindings> b(rhi_->newShaderResourceBindings());
@@ -630,6 +664,7 @@ public:
 private:
     static constexpr quint32 kParamsBytes = 4096; // common.glsl's block: an ivec4 and 255 vec4s
     static constexpr std::size_t kPoolLimit = 24;  // textures kept between chains
+    static constexpr std::size_t kTablesKept = 16; // tables kept by their contents
 
     static QRhiTextureUploadDescription upload(const Picture& p) {
         const qsizetype bytes = static_cast<qsizetype>(p.data().size()) * qsizetype(sizeof(float));
@@ -638,17 +673,39 @@ private:
         return QRhiTextureUploadDescription({0, 0, QRhiTextureSubresourceUploadDescription(raw)});
     }
 
-    // A texture of `size` from the pool (the latest given back first, so a sequence's frames reuse theirs), or a new one.
-    QRhiTexture* take(QSize size) {
+    // A texture of `size` and `format` from the pool (the latest given back first, so a sequence's frames reuse theirs),
+    // or a new one. Float textures are written by the kernels; 8-bit ones are only uploaded and read.
+    QRhiTexture* take(QSize size, QRhiTexture::Format format) {
         for (auto it = pool_.begin(); it != pool_.end(); ++it) {
-            if ((*it)->pixelSize() == size) {
+            if ((*it)->pixelSize() == size && (*it)->format() == format) {
                 QRhiTexture* t = it->release();
                 pool_.erase(it);
                 return t;
             }
         }
-        std::unique_ptr<QRhiTexture> t(rhi_->newTexture(QRhiTexture::RGBA32F, size, 1, QRhiTexture::UsedWithLoadStore));
+        const QRhiTexture::Flags flags = format == QRhiTexture::RGBA32F ? QRhiTexture::UsedWithLoadStore : QRhiTexture::Flags();
+        std::unique_ptr<QRhiTexture> t(rhi_->newTexture(format, size, 1, flags));
         return t->create() ? t.release() : nullptr;
+    }
+
+    // A step's table on the card: the one kept with the same contents, or a new one uploaded with `updates` and kept,
+    // the latest used first. Nothing when it cannot be made.
+    QRhiTexture* tableFor(const Chain::Data::Node& n, QRhiResourceUpdateBatch* updates) {
+        const std::string_view bytes(reinterpret_cast<const char*>(n.table.data()), n.table.size() * sizeof(float));
+        const std::size_t hash = std::hash<std::string_view>{}(bytes);
+        for (auto it = tables_.begin(); it != tables_.end(); ++it) {
+            if (it->hash == hash && it->texture->pixelSize() == n.tableSize) {
+                tables_.splice(tables_.begin(), tables_, it);
+                return tables_.front().texture.get();
+            }
+        }
+        std::unique_ptr<QRhiTexture> texture(rhi_->newTexture(QRhiTexture::RGBA32F, n.tableSize));
+        if (!texture->create()) return nullptr;
+        // Copied: the kept table outlives the chain that made it.
+        const QByteArray raw(bytes.data(), static_cast<qsizetype>(bytes.size()));
+        updates->uploadTexture(texture.get(), QRhiTextureUploadDescription({0, 0, QRhiTextureSubresourceUploadDescription(raw)}));
+        tables_.push_front({hash, std::move(texture)});
+        return tables_.front().texture.get();
     }
 
     void giveBack(QRhiTexture*& t) {
@@ -664,6 +721,12 @@ private:
         status_.enabled = enabledFlag;
         if (disabledByEnvironment()) {
             status_.reason = QStringLiteral("turned off by LUMENIS_NO_GPU");
+            return;
+        }
+        // Qt's graphics interfaces need its GUI application (a Vulkan instance crashes without one): a command-line run
+        // or a test made with QCoreApplication composes on the processor.
+        if (!qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+            status_.reason = QStringLiteral("no graphical application (a command-line run)");
             return;
         }
         const QRhi::Flags flags = preferSoftware ? QRhi::PreferSoftwareRenderer : QRhi::Flags();
@@ -790,7 +853,11 @@ private:
     std::unique_ptr<QRhiShaderResourceBindings> layout_;
     std::unique_ptr<QRhiComputePipeline> pipelines_[static_cast<int>(Kernel::Count)];
     std::vector<std::unique_ptr<QRhiBuffer>> uniforms_; // one a step: each step's parameters stand until the frame runs
-    std::vector<std::unique_ptr<QRhiTexture>> tables_;  // one a step, kept while its size stays
+    struct KeptTable {
+        std::size_t hash = 0;
+        std::unique_ptr<QRhiTexture> texture;
+    };
+    std::list<KeptTable> tables_;                       // by their contents, the latest used first
     std::list<std::unique_ptr<QRhiTexture>> pool_;      // results and inputs, the latest given back first
 };
 
@@ -798,7 +865,13 @@ private:
 struct Path {
     // Without shutdown() (it is called at exit and after tests), a device left at static destruction is not destroyed:
     // the graphics driver and Qt's platform may be gone by then.
-    ~Path() { (void)device.release(); }
+    // A device that never made a graphics device (none there, or a command-line run) holds nothing of the driver's and
+    // is deleted.
+    ~Path() {
+        if (device && device->holdsGraphics()) {
+            (void)device.release();
+        }
+    }
     std::mutex mutex; // guards thread's existence and the fields below
     std::unique_ptr<Thread> thread;
     std::unique_ptr<Device> device; // touched on the thread only
@@ -907,7 +980,9 @@ bool usable() {
 
 std::optional<Picture> Chain::run(Image result) {
     if (d_->failed || !d_->has(result)) return std::nullopt;
-    return runChain(*d_, result);
+    std::optional<Picture> picture = runChain(*d_, result);
+    if (picture) ++chainCount;
+    return picture;
 }
 
 void shutdown() {

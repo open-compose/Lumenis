@@ -28,7 +28,7 @@ processor: how that is done here is ours.
 
 When there is no device: a build without Qt's private GUI headers or Qt Shader Tools (`LUMENIS_GPU_FOUND` false, the
 CMake message says so); no graphics driver; on Linux no display (Qt's Vulkan needs its platform plug-in: Qt's offscreen
-plug-in has none); or LUMENIS_NO_GPU=1.
+plug-in has none); a program without Qt's GUI application (a command-line run, a test made with `QTEST_GUILESS_MAIN`: Qt's Vulkan instance crashes without one, so the device is not tried); or LUMENIS_NO_GPU=1.
 
 ## Chains (G2)
 
@@ -66,6 +66,41 @@ the one approximation: a steep curve after it (Rec. 709's slope of 4.5 near blac
 The colour correction's parameters are laid out in `color_correction.cpp` above `gpuParameters()` and read by the same
 names in `correct.comp`: up to 32 points for each luma range curve (the defaults have 18), 16 for each Curves graph (the
 tool's limit, p.662) and the twelve vectors.
+
+## Frames on the GPU (G3)
+
+`composeFrame()` (compositor.cpp) first hands the frame to `detail::gpuComposeFrame()` (`src/media/compositor_gpu.cpp`).
+It walks the frame's tracks as `composeFrame()` does, branch for branch for what it takes, twice: first without
+decoding anything, to see whether the card can take the frame and whether it is worth it, then building one chain:
+
+- each decoded frame uploaded once as it comes, 8-bit (`Chain::input(QImage)`: a quarter of a float picture's bytes,
+  read on the card as bytes / 255, which is `Picture::fromImage()`'s picture); a frame of another size is fitted on the
+  processor first, as `fromImage()` fits it;
+- the rounding to the project's precision after each layer as its own step (`Chain::quantized`, `Picture::quantize()`'s
+  rounding);
+- tables (curves, LUTs) kept on the card by their contents, so a segment's correction is uploaded once for its frames;
+- only the composed picture read back.
+
+What it takes: plain layers and filler, renders, Timewarps without fields (the blended types as a mix of two frames),
+the dissolve family of transitions (and transitions as cuts with Render On-the-Fly off), Color Correction mode's
+corrections, the Color Correction effect without shapes (on filler too), Picture-in-Picture and Resize, Superimpose, the
+Safe Color Limiter when it is off, offline media, and Maximum Real Time Streams. Anything else at the frame (nests,
+titles, keys, stamps, 3D, wipes, Intraframe effects, Pan and Scan, FluidMotion, Effect Apertures' DV25, ...) leaves the
+whole frame to the processor. The Blur Effect is an Intraframe effect on segments (it blurs within drawn objects; with
+none it leaves the segment as it is), so `Chain::blurred` waits for those.
+
+When (ours): `LUMENIS_GPU_COMPOSE` unset, a frame goes to the card when the card is real (not a software renderer, which
+is the processor again) and the planning walk's estimate of the processor's work (rough 1080p milliseconds: a
+correction 40, Picture-in-Picture 10, Film Dissolve 15, a blend 2.5-3, a rounding 1) is at least the card's round trip
+(12): a plain picture or a dissolve alone stays on the processor. `LUMENIS_GPU_COMPOSE=1` sends every frame the card can
+take (tests, measuring), `=0` none. `gpu::chainsRun()` counts the chains run.
+
+`tst_gpu composedFrames` composes five scenes both ways at every frame, at 8, 16 and 32-bit: a dissolve under a
+Superimpose; a corrected clip under a bordered Picture-in-Picture and a partly transparent Superimpose; Film Dissolve
+under a Color Correction effect on filler; Fade to Color and Dip to Color under a Resize of a smaller picture; and what
+the card does not take (Flip, the Blur Effect, offline media), which must still give the same picture. Within a rounding
+step and a thousandth. `--gpu-info` times a composed 1080p frame (a corrected clip under a Picture-in-Picture) both ways;
+on llvmpipe 148 ms against the processor's 195 ms.
 
 ## The options
 
@@ -121,5 +156,5 @@ tool's limit, p.662) and the twelve vectors.
 
 ## The steps
 
-G1 the device (done), G2 the core operations as chains (done), G3 frames composed on the GPU, G4 display from the GPU, G5 the heavy
+G1 the device (done), G2 the core operations as chains (done), G3 frames composed on the GPU (done), G4 display from the GPU, G5 the heavy
 effects: ROADMAP Phase 13.
