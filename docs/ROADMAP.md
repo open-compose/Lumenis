@@ -2077,7 +2077,14 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
-**Status (Phase 12, 2026-12-06): Cutthulhu 2026.10 was published on 2026-12-06** (tag `v2026.10`, the same 17 files):
+**Status (Phase 12, 2026-12-06): Cutthulhu 2026.11 was published on 2026-12-06** (tag `v2026.11`, the same 17 files):
+Phase 13's G3, frames composed on the GPU when that is quicker (`detail::gpuComposeFrame`), and the fix for a render
+read twice when it was all a frame showed (test `tst_render_on_card`). Its macOS job was re-run once: the runner could
+not resolve github.com while fetching whisper.cpp. The owner's `--gpu-info` with it: a composed frame (a corrected clip
+under a Picture-in-Picture) 3.0 times the processor's speed on the RTX 5060 Ti and 5.1 times on the M1, within a 25 fps
+frame on both (docs/spec/gpu.md).
+
+Cutthulhu 2026.10 was published on 2026-12-06 (tag `v2026.10`, the same 17 files):
 Phase 13's G2, the core operations as chains on the GPU (dissolves and blends, Picture-in-Picture, Resize, Stabilize,
 Blur, colour transformations and LUT files, colour correction), and `--gpu-info`'s chain timing; nothing in the app
 runs on the card yet (G3). Its release run passed first time. The owner's `--gpu-info` with it: the chain 4.4 times the
