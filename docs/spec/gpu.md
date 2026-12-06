@@ -99,8 +99,18 @@ take (tests, measuring), `=0` none. `gpu::chainsRun()` counts the chains run.
 Superimpose; a corrected clip under a bordered Picture-in-Picture and a partly transparent Superimpose; Film Dissolve
 under a Color Correction effect on filler; Fade to Color and Dip to Color under a Resize of a smaller picture; and what
 the card does not take (Flip, the Blur Effect, offline media), which must still give the same picture. Within a rounding
-step and a thousandth. `--gpu-info` times a composed 1080p frame (a corrected clip under a Picture-in-Picture) both ways;
-on llvmpipe 148 ms against the processor's 195 ms.
+step and a thousandth. `--gpu-info` times a composed 1080p frame (a corrected clip under a Picture-in-Picture) both ways.
+The owner's machines with 2026.11 (2026-12-06):
+
+| Machine | Composed frame, GPU / processor | The chain of four, GPU / processor |
+|---|---|---|
+| Windows PC, RTX 5060 Ti (Direct3D 11) | 22.38 / 66.94 ms (3.0 times faster) | 25.38 / 86.10 ms |
+| Mac mini, M1 (Metal) | 17.72 / 90.44 ms (5.1 times faster) | 41.46 / 105.71 ms |
+| CI container, llvmpipe (Vulkan, 4 cores) | 148 / 195 ms | |
+
+The composed frame on the card costs about one dissolve's round trip: its sources go up in 8 bits and the work itself
+is lost in the transfer. Both machines now compose such a frame within a 25 fps frame's 40 ms, the processor on
+neither; the read-back that is left is what G4 takes away.
 
 ## The options
 
