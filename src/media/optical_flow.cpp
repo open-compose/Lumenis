@@ -1,5 +1,8 @@
 #include "lumenis/media/optical_flow.h"
 
+#include "lumenis/media/gpu.h"
+#include "parallel.h"
+
 #include <QColor>
 
 #include <algorithm>
@@ -246,49 +249,57 @@ QImage interpolateFrames(const QImage& a, const QImage& b, double t, bool draft)
     // motion), the one whose two ends look most alike is taken, so that a moving edge keeps its own
     // motion rather than an average of it and its background's.
     const FlowField flow = estimateFlow(ia, ib, draft);
+    // G5 (docs/spec/gpu.md "FluidMotion"): the same frame from the card when it is worth using.
+    if (auto onCard = gpu::flowFrame(ia, ib, flow, t)) return std::move(*onCard);
     QImage out(ia.size(), QImage::Format_RGB32);
     auto difference = [](QRgb p, QRgb q) {
         return std::abs(qRed(p) - qRed(q)) + std::abs(qGreen(p) - qGreen(q)) + std::abs(qBlue(p) - qBlue(q));
     };
-    for (int y = 0; y < out.height(); ++y) {
-        auto* line = reinterpret_cast<QRgb*>(out.scanLine(y));
-        for (int x = 0; x < out.width(); ++x) {
-            double cx[5] = {0, 0, 0, 0, 0};
-            double cy[5] = {0, 0, 0, 0, 0};
-            int count = 1; // no motion first
-            if (!flow.isEmpty()) {
-                const double gx = std::clamp(x / flow.block - 0.5, 0.0, static_cast<double>(flow.columns - 1));
-                const double gy = std::clamp(y / flow.block - 0.5, 0.0, static_cast<double>(flow.rows - 1));
-                const int c0 = static_cast<int>(gx);
-                const int r0 = static_cast<int>(gy);
-                const int cs[2] = {c0, std::min(c0 + 1, flow.columns - 1)};
-                const int rs[2] = {r0, std::min(r0 + 1, flow.rows - 1)};
-                for (const int r : rs) {
-                    for (const int c : cs) {
-                        const std::size_t i = static_cast<std::size_t>(r) * static_cast<std::size_t>(flow.columns) + static_cast<std::size_t>(c);
-                        cx[count] = static_cast<double>(flow.dx[i]);
-                        cy[count] = static_cast<double>(flow.dy[i]);
-                        ++count;
+    // Lines shared out among the processor's threads (each line's pixels depend only on the two frames); their pointers
+    // from bits(), which does not detach.
+    uchar* bits = out.bits();
+    const qsizetype stride = out.bytesPerLine();
+    detail::parallelRange(static_cast<std::size_t>(out.height()), [&](std::size_t from, std::size_t to) {
+        for (int y = static_cast<int>(from); y < static_cast<int>(to); ++y) {
+            auto* line = reinterpret_cast<QRgb*>(bits + static_cast<qsizetype>(y) * stride);
+            for (int x = 0; x < out.width(); ++x) {
+                double cx[5] = {0, 0, 0, 0, 0};
+                double cy[5] = {0, 0, 0, 0, 0};
+                int count = 1; // no motion first
+                if (!flow.isEmpty()) {
+                    const double gx = std::clamp(x / flow.block - 0.5, 0.0, static_cast<double>(flow.columns - 1));
+                    const double gy = std::clamp(y / flow.block - 0.5, 0.0, static_cast<double>(flow.rows - 1));
+                    const int c0 = static_cast<int>(gx);
+                    const int r0 = static_cast<int>(gy);
+                    const int cs[2] = {c0, std::min(c0 + 1, flow.columns - 1)};
+                    const int rs[2] = {r0, std::min(r0 + 1, flow.rows - 1)};
+                    for (const int r : rs) {
+                        for (const int c : cs) {
+                            const std::size_t i = static_cast<std::size_t>(r) * static_cast<std::size_t>(flow.columns) + static_cast<std::size_t>(c);
+                            cx[count] = static_cast<double>(flow.dx[i]);
+                            cy[count] = static_cast<double>(flow.dy[i]);
+                            ++count;
+                        }
                     }
                 }
-            }
-            QRgb bestA = 0, bestB = 0;
-            int best = -1;
-            for (int k = 0; k < count; ++k) {
-                const QRgb fromA = sample(ia, x - t * cx[k], y - t * cy[k]);
-                const QRgb fromB = sample(ib, x + (1 - t) * cx[k], y + (1 - t) * cy[k]);
-                const int d = difference(fromA, fromB);
-                if (best < 0 || d < best) {
-                    best = d;
-                    bestA = fromA;
-                    bestB = fromB;
+                QRgb bestA = 0, bestB = 0;
+                int best = -1;
+                for (int k = 0; k < count; ++k) {
+                    const QRgb fromA = sample(ia, x - t * cx[k], y - t * cy[k]);
+                    const QRgb fromB = sample(ib, x + (1 - t) * cx[k], y + (1 - t) * cy[k]);
+                    const int d = difference(fromA, fromB);
+                    if (best < 0 || d < best) {
+                        best = d;
+                        bestA = fromA;
+                        bestB = fromB;
+                    }
                 }
+                line[x] = qRgb(static_cast<int>(std::lround(qRed(bestA) * (1 - t) + qRed(bestB) * t)),
+                               static_cast<int>(std::lround(qGreen(bestA) * (1 - t) + qGreen(bestB) * t)),
+                               static_cast<int>(std::lround(qBlue(bestA) * (1 - t) + qBlue(bestB) * t)));
             }
-            line[x] = qRgb(static_cast<int>(std::lround(qRed(bestA) * (1 - t) + qRed(bestB) * t)),
-                           static_cast<int>(std::lround(qGreen(bestA) * (1 - t) + qGreen(bestB) * t)),
-                           static_cast<int>(std::lround(qBlue(bestA) * (1 - t) + qBlue(bestB) * t)));
         }
-    }
+    }, 16);
     return out;
 }
 

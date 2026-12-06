@@ -1,0 +1,26 @@
+#version 440
+// Chain::runImage (gpu.cpp; G4, docs/spec/gpu.md "Display"): a picture as the display's bytes, as compositor.cpp's
+// Picture::toImage() makes them: each colour value clamped to 0-1 and rounded to 255 steps (the whole part, up when the
+// rest is a half or more), premultiplied over black (the colour channels as they are), opaque. Stored blue, green, red,
+// alpha, so the read-back's bytes are QImage::Format_RGB32 on little-endian machines.
+//
+// common.glsl's bindings, but the result an 8-bit texture: the one kernel that does not write floats.
+layout(local_size_x = 16, local_size_y = 16) in;
+layout(std140, binding = 0) uniform Params {
+    ivec4 size;
+    vec4 p[255];
+};
+layout(binding = 1) uniform sampler2D a;
+layout(binding = 2) uniform sampler2D b;
+layout(binding = 3) uniform sampler2D table;
+layout(binding = 4, rgba8) uniform writeonly image2D result;
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    vec3 x = clamp(texelFetch(a, at, 0).rgb, 0.0, 1.0) * 255.0;
+    vec3 whole = floor(x);
+    // A whole number of steps over 255: the texture's own conversion to bytes gives that number back exactly.
+    vec3 c = (whole + step(vec3(0.5), x - whole)) / 255.0;
+    imageStore(result, at, vec4(c.b, c.g, c.r, 1.0));
+}

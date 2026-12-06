@@ -149,7 +149,8 @@ if(LUMENIS_GPU_FOUND)
         # nothing until the kernels change too (touch them, or build afresh).
         FILES shaders/mix.comp shaders/over.comp shaders/faded.comp shaders/film_mix.comp shaders/fill.comp
               shaders/place.comp shaders/box_blur.comp shaders/transform.comp shaders/correct.comp
-              shaders/quantize.comp)
+              shaders/quantize.comp
+              shaders/pack.comp shaders/flow.comp shaders/warp3d.comp)
 else()
     target_compile_definitions(lumenis_media PRIVATE LUMENIS_HAVE_GPU=0)
 endif()

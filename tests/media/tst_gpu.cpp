@@ -8,11 +8,13 @@
 #include "lumenis/media/compositor.h"
 #include "lumenis/media/gpu.h"
 #include "lumenis/media/lut_file.h"
+#include "lumenis/media/optical_flow.h"
 #include "lumenis/model/sequence.h"
 
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QPainter>
 #include <QTest>
 
 #include <algorithm>
@@ -189,6 +191,178 @@ private slots:
             QVERIFY(got);
             QVERIFY(largestDifference(*got, want) < 1e-4f);
         }
+    }
+
+    // G4: a chain read back as the display's bytes, the same as its floats made into an image by Picture::toImage():
+    // values outside 0-1, on a half step and between, at sizes that do not fill the shaders' groups and at HD. The
+    // chain is unchanged after (run() again gives the same).
+    void displayImages() {
+        if (!gpu::usable()) QSKIP("no GPU device");
+        for (const QSize size : {QSize(37, 23), QSize(1, 1), QSize(1920, 1080)}) {
+            Picture a = Picture::uninitialized(size.width(), size.height());
+            for (std::size_t i = 0; i < a.data().size(); ++i) {
+                const int k = static_cast<int>(i % 700);
+                // Below 0, the half steps (k + 0.5) / 255, ordinary values and above 1.
+                a.data()[i] = k < 20 ? -0.1f * static_cast<float>(k) : k < 300 ? (static_cast<float>(k - 20) + 0.5f) / 255.0f
+                            : k < 680 ? static_cast<float>((k * 37) % 1000) / 999.0f : 1.0f + static_cast<float>(k - 680) / 10.0f;
+            }
+            const Picture b = pattern(size.width(), size.height(), 7);
+            gpu::Chain chain;
+            const auto result = chain.mix(chain.input(a), chain.input(b), 0.0); // a, as a step
+            const auto image = chain.runImage(result);
+            QVERIFY(image);
+            const auto floats = chain.run(result);
+            QVERIFY(floats);
+            const QImage want = floats->toImage();
+            QCOMPARE(image->format(), want.format());
+            QCOMPARE(image->size(), want.size());
+            int differing = 0;
+            for (int y = 0; y < want.height(); ++y) {
+                const auto* got = reinterpret_cast<const QRgb*>(image->constScanLine(y));
+                const auto* line = reinterpret_cast<const QRgb*>(want.constScanLine(y));
+                for (int x = 0; x < want.width(); ++x) differing += got[x] != line[x] ? 1 : 0;
+            }
+            QCOMPARE(differing, 0);
+        }
+    }
+
+    // G5: FluidMotion's in-between frames on the card against the processor's (optical_flow.cpp), at sizes that do not
+    // fill the shaders' groups, several motions and times: within a byte, but where a tie between two motions falls the
+    // other way (float against double), which may change a few pixels by more.
+    void flowFrames_data() {
+        QTest::addColumn<QSize>("size");
+        QTest::addColumn<QPoint>("shift");
+        QTest::addColumn<double>("t");
+        QTest::newRow("small, still") << QSize(53, 37) << QPoint(0, 0) << 0.5;
+        QTest::newRow("moved right") << QSize(321, 181) << QPoint(9, 0) << 0.25;
+        QTest::newRow("moved up and left") << QSize(640, 360) << QPoint(-6, -11) << 0.7;
+        QTest::newRow("HD") << QSize(1920, 1080) << QPoint(7, 4) << 0.5;
+    }
+    void flowFrames() {
+        if (!gpu::usable()) QSKIP("no GPU device");
+        QFETCH(QSize, size);
+        QFETCH(QPoint, shift);
+        QFETCH(double, t);
+        QImage a(size, QImage::Format_RGB32);
+        for (int y = 0; y < size.height(); ++y) {
+            for (int x = 0; x < size.width(); ++x) {
+                // Shapes with edges and gradients, so the blocks find motion.
+                const bool square = ((x / 23) + (y / 17)) % 3 == 0;
+                a.setPixel(x, y, qRgb(square ? 230 : (x * 3) % 200, (y * 5 + x) % 256, square ? 40 : (x * y / 7) % 256));
+            }
+        }
+        QImage b(size, QImage::Format_RGB32);
+        b.fill(Qt::black);
+        {
+            QPainter p(&b);
+            p.drawImage(shift, a);
+        }
+        const FlowField flow = estimateFlow(a, b);
+        qputenv("LUMENIS_GPU_COMPOSE", "0");
+        const QImage here = interpolateFrames(a, b, t);
+        QVERIFY(!gpu::flowFrame(a, b, flow, t)); // never on the card when told so
+        qputenv("LUMENIS_GPU_COMPOSE", "1"); // CI's devices are software renderers, which the card is not used for unasked
+        const auto onCard = gpu::flowFrame(a, b, flow, t);
+        qunsetenv("LUMENIS_GPU_COMPOSE");
+        QVERIFY(onCard);
+        QCOMPARE(onCard->size(), here.size());
+        qint64 beyond = 0;
+        for (int y = 0; y < size.height(); ++y) {
+            for (int x = 0; x < size.width(); ++x) {
+                const QRgb p = onCard->pixel(x, y), q = here.pixel(x, y);
+                const int off = std::max({std::abs(qRed(p) - qRed(q)), std::abs(qGreen(p) - qGreen(q)), std::abs(qBlue(p) - qBlue(q))});
+                beyond += off > 1 ? 1 : 0;
+            }
+        }
+        const qint64 pixels = qint64(size.width()) * size.height();
+        QVERIFY2(beyond * 1000 <= pixels, qPrintable(QStringLiteral("%1 of %2 pixels more than a step off").arg(beyond).arg(pixels)));
+        // And through interpolateFrames() itself when the card is to be used.
+        qputenv("LUMENIS_GPU_COMPOSE", "1");
+        const std::uint64_t before = gpu::chainsRun();
+        const QImage through = interpolateFrames(a, b, t);
+        qunsetenv("LUMENIS_GPU_COMPOSE");
+        QCOMPARE(gpu::chainsRun(), before + 1);
+        QCOMPARE(through, *onCard);
+    }
+
+    // G5: the flat 3D Warp (FX Guide ch.11) against warp3dPicture(): rotations seen in perspective, Corner Pin, crops, each
+    // Border (3D) type, the Highlight, opacity, Target, Swap Sources, Reverse Animation and the Background Color.
+    // Coordinates in float on the card, double on the processor: within a hundredth, but for the pixels on the plane's
+    // cropped edges, which one side may draw and the other not (a few in a thousand).
+    void warp3dLayers_data() {
+        QTest::addColumn<QJsonObject>("parameters");
+        auto o = [](std::initializer_list<std::pair<const char*, QJsonValue>> values) {
+            QJsonObject object;
+            for (const auto& [key, value] : values) object.insert(QLatin1String(key), value);
+            return object;
+        };
+        const QJsonObject turned = o({{"Rotation", o({{"Z", 30}, {"Y", 20}})}, {"Scaling (3D)", o({{"X", 80}, {"Y", 80}})}});
+        QTest::newRow("rotated") << turned;
+        QTest::newRow("tipped back, near") << o({{"Rotation", o({{"X", 60}})}, {"Perspective", o({{"Z", 600}, {"X", 100}})}});
+        QTest::newRow("moved, targeted") << o({{"Position (3D)", o({{"X", 300}, {"Y", -120}, {"Z", -400}})},
+                                              {"Target", o({{"X", -50}, {"Y", 40}, {"Size", 70}})}});
+        QTest::newRow("corner pin") << o({{"Corner Pin", o({{"Corner 1: X", -800}, {"Corner 1: Y", 700}, {"Corner 2: X", 900}, {"Corner 2: Y", 999},
+                                                           {"Corner 3: X", 600}, {"Corner 3: Y", -500}, {"Corner 4: X", -999}, {"Corner 4: Y", -999}})}});
+        QTest::newRow("cropped, faded") << o({{"Crop (3D)", o({{"L", -700}, {"R", 500}, {"T", 800}, {"B", -300}})},
+                                             {"Foreground (3D)", o({{"Opac.", 60}})}, {"Rotation", o({{"Y", 35}})}});
+        for (const char* type : {"Plain", "Metal", "Bevel 1", "Bevel 2", "3D Frame", "Round", "Video"}) {
+            QJsonObject p = turned;
+            p.insert(QStringLiteral("Border (3D)"), o({{"Wid", 70}, {"Sft", 90}, {"Type", QLatin1String(type)}, {"Color controls", QStringLiteral("#3070c0")}}));
+            QTest::newRow(qPrintable(QStringLiteral("border %1").arg(QLatin1String(type)))) << p;
+        }
+        QTest::newRow("highlight") << o({{"Highlight", o({{"Rad", 60}, {"Soft", 40}, {"Inty", 80}, {"Angle", 30}, {"Aspct", 50}, {"X", 200}, {"Y", -100}})},
+                                        {"Highlight Color", o({{"Highlight Color", QStringLiteral("#ffe0a0")}})}, {"Rotation", o({{"Z", -15}})}});
+        QTest::newRow("swapped, reversed") << o({{"Foreground (3D)", o({{"Swap Sources", true}, {"Reverse Animation", true}})},
+                                                {"Rotation", o({{"Y", 40}})}});
+        QTest::newRow("background colour") << o({{"Background Color (3D)", o({{"Background Color", QStringLiteral("#204060")}})},
+                                                {"Scaling (3D)", o({{"X", 50}, {"Y", 70}})}});
+    }
+    void warp3dLayers() {
+        QFETCH(QJsonObject, parameters);
+        if (!gpu::usable()) {
+            if (deviceRequired()) QFAIL("no GPU device");
+            QSKIP("no GPU device");
+        }
+        const model::Effect effect{QStringLiteral("Blend"), QStringLiteral("3D Warp"), parameters};
+        const Picture fg = pattern(321, 181, 21), bg = pattern(321, 181, 22);
+        const model::EffectSpan span(10);
+        for (const double time : {0.0, 0.4}) {
+            const auto warp = gpu::warp3dOf(effect, time, span, fg.width(), fg.height());
+            QVERIFY(warp);
+            gpu::Chain chain;
+            const auto made = gpu::warp3dOver(chain, chain.input(fg), chain.input(bg), *warp);
+            QVERIFY(made);
+            const auto got = chain.run(*made);
+            QVERIFY(got);
+            const Picture want = warp3dPicture(effect, fg, bg, time, span);
+            qint64 off = 0;
+            float most = 0.0f;
+            for (int y = 0; y < want.height(); ++y) {
+                for (int x = 0; x < want.width(); ++x) {
+                    float d = 0.0f;
+                    for (int c = 0; c < 4; ++c) d = std::max(d, std::abs(got->pixel(x, y)[c] - want.pixel(x, y)[c]));
+                    if (d > 1e-2f) ++off;
+                    most = std::max(most, d);
+                }
+            }
+            QVERIFY2(off * 200 <= qint64(want.width()) * want.height(),
+                     qPrintable(QStringLiteral("%1 pixels off, most %2").arg(off).arg(static_cast<double>(most))));
+        }
+    }
+
+    // What the card does not take, the processor draws.
+    void warp3dRefusals() {
+        auto with = [](const char* category, QJsonObject values) {
+            return model::Effect{QStringLiteral("Blend"), QStringLiteral("3D Warp"), QJsonObject{{QLatin1String(category), values}}};
+        };
+        const model::EffectSpan span(10);
+        QVERIFY(gpu::warp3dOf(with("Rotation", {{QStringLiteral("Z"), 10}}), 0.0, span, 64, 36));
+        QVERIFY(!gpu::warp3dOf(with("Shadow", {{QStringLiteral("X"), 10}}), 0.0, span, 64, 36));
+        QVERIFY(!gpu::warp3dOf(with("Defocus", {{QStringLiteral("Horz"), 10}}), 0.0, span, 64, 36));
+        QVERIFY(!gpu::warp3dOf(with("Foreground (3D)", {{QStringLiteral("Type"), QStringLiteral("Luma Key")}}), 0.0, span, 64, 36));
+        QVERIFY(!gpu::warp3dOf(with("Shape", {{QStringLiteral("Type"), QStringLiteral("Ball")}}), 0.0, span, 64, 36));
+        QVERIFY(!gpu::warp3dOf(model::Effect{QStringLiteral("Blend"), QStringLiteral("3D Page Fold"), {}}, 0.0, span, 64, 36));
+        QVERIFY(!gpu::warp3dOf(model::Effect{QStringLiteral("Blend"), QStringLiteral("Picture-in-Picture"), {}}, 0.0, span, 64, 36));
     }
 
     // Steps over pictures of different sizes are refused, and the chain then runs nothing.
@@ -447,7 +621,7 @@ private slots:
     void composedFrames_data() {
         QTest::addColumn<int>("scene");
         QTest::addColumn<int>("precision");
-        for (int scene = 0; scene < 5; ++scene) {
+        for (int scene = 0; scene < 6; ++scene) {
             for (const auto& [name, precision] : {std::pair{"8", 0}, std::pair{"16", 1}, std::pair{"32", 2}}) {
                 QTest::newRow(qPrintable(QStringLiteral("scene %1, %2-bit").arg(scene).arg(QLatin1String(name)))) << scene << precision;
             }
@@ -546,6 +720,20 @@ private slots:
             seq.track(addTrack())->segments = {top};
             break;
         }
+        case 5: { // G5: a 3D Warp transition, and a 3D Warp segment with a border and highlight above it
+            seq.splice(v1, 0, {clip(QStringLiteral("a"), 12), clip(QStringLiteral("b"), 12)});
+            Transition turn = transition("3D Warp", 8);
+            turn.effect.parameters = QJsonObject{{QStringLiteral("Rotation"), QJsonObject{{QStringLiteral("Y"), 50}}}};
+            seq.track(v1)->segments[1].transition = turn;
+            Segment top = clip(QStringLiteral("c"), 24);
+            top.effect = effect("Blend", "3D Warp",
+                                QJsonObject{{QStringLiteral("Rotation"), QJsonObject{{QStringLiteral("Z"), 20}, {QStringLiteral("X"), 25}}},
+                                            {QStringLiteral("Scaling (3D)"), QJsonObject{{QStringLiteral("X"), 70}, {QStringLiteral("Y"), 70}}},
+                                            {QStringLiteral("Border (3D)"), QJsonObject{{QStringLiteral("Wid"), 40}, {QStringLiteral("Type"), QStringLiteral("Bevel 1")}}},
+                                            {QStringLiteral("Highlight"), QJsonObject{{QStringLiteral("Rad"), 40}}}});
+            seq.track(addTrack())->segments = {top};
+            break;
+        }
         }
         Composition c;
         c.sequence = &seq;
@@ -577,17 +765,46 @@ private slots:
             qunsetenv("LUMENIS_GPU_COMPOSE");
             QCOMPARE(missingOnCard, missingHere);
             QCOMPARE(onCard.width(), here.width());
+            if (scene == 5) {
+                // The 3D Warp's plane edges: a pixel on one may be drawn by one side and not the other (float against
+                // double), so a few in a hundred of this small frame's pixels may differ by more.
+                int off = 0;
+                for (std::size_t i = 0; i < here.data().size(); i += 4) {
+                    float d = 0.0f;
+                    for (std::size_t k = 0; k < 4; ++k) d = std::max(d, std::abs(onCard.data()[i + k] - here.data()[i + k]));
+                    if (d > 2e-2f) ++off; else most = std::max(most, d);
+                }
+                QVERIFY2(off * 25 <= here.width() * here.height(), qPrintable(QStringLiteral("frame %1: %2 pixels off").arg(frame).arg(off)));
+                continue;
+            }
             most = std::max(most, largestDifference(onCard, here));
+            // G4: the display's image, read back in bytes, within a byte of the processor's.
+            qputenv("LUMENIS_GPU_COMPOSE", "1");
+            const QImage shownOnCard = composeImage(c, frame, nullptr);
+            qputenv("LUMENIS_GPU_COMPOSE", "0");
+            const QImage shownHere = composeImage(c, frame, nullptr);
+            qunsetenv("LUMENIS_GPU_COMPOSE");
+            QCOMPARE(shownOnCard.size(), shownHere.size());
+            for (int y = 0; y < shownHere.height(); ++y) {
+                for (int x = 0; x < shownHere.width(); ++x) {
+                    const QRgb p = shownOnCard.pixel(x, y), q = shownHere.pixel(x, y);
+                    const int off = std::max({std::abs(qRed(p) - qRed(q)), std::abs(qGreen(p) - qGreen(q)), std::abs(qBlue(p) - qBlue(q))});
+                    if (off > 1) QFAIL(qPrintable(QStringLiteral("frame %1 (%2, %3): %4 steps").arg(frame).arg(x).arg(y).arg(off)));
+                }
+            }
         }
         // A rounding step either way (a value on the edge of one), and the correction's thousandth.
         const float step = c.precision == EffectPrecision::Bits8 ? 1.0f / 255.0f : c.precision == EffectPrecision::Bits16 ? 1.0f / 65535.0f : 0.0f;
-        QVERIFY2(most <= step + 1.5e-3f, qPrintable(QString::number(static_cast<double>(most))));
+        QVERIFY2(most <= step + (scene == 5 ? 2e-2f : 1.5e-3f), qPrintable(QString::number(static_cast<double>(most))));
         const std::uint64_t run = gpu::chainsRun() - before;
+        // Each frame composed twice on the card: as a picture and as the display's image.
         if (scene == 4) {
             // Only the frames from 10 (offline under a corrected clip) can go to the card.
-            QVERIFY(run > 0 && run <= 14);
+            QVERIFY(run > 0 && run <= 28);
+        } else if (scene == 5) {
+            QVERIFY2(run >= 24, qPrintable(QString::number(run))); // composed once a frame here
         } else {
-            QVERIFY2(run >= 20, qPrintable(QString::number(run)));
+            QVERIFY2(run >= 40, qPrintable(QString::number(run)));
         }
     }
 

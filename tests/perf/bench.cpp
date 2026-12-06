@@ -15,6 +15,7 @@
 #include "lumenis/ext/provider.h"
 #include "lumenis/media/compositor.h"
 #include "lumenis/media/media.h"
+#include "lumenis/media/optical_flow.h"
 #include "lumenis/media/playback.h"
 #include "lumenis/model/intraframe.h"
 #include "lumenis/model/bin.h"
@@ -198,6 +199,26 @@ QList<Benchmark> benchmarks(const QString& dir, ui::MainWindow& window) {
         auto c = effectCase(cc, false);
         list << Benchmark{QStringLiteral("compose_color_correction_1080p"), QStringLiteral("a 1080p frame through a Color Correction"),
                           10, {}, [c] { return !media::composeFrame(c->composition, 10).toImage().isNull(); }};
+    }
+
+    // FluidMotion (lumenis/media/optical_flow.h; G5 in docs/spec/gpu.md): the motion between two 1080p frames, the second
+    // the first moved 7 pixels right and 4 down, and an in-between frame made from them.
+    {
+        auto pair = std::make_shared<std::pair<QImage, QImage>>();
+        auto make = [pair] {
+            if (pair->first.isNull()) {
+                pair->first = testFrame(QStringLiteral("flow")).convertToFormat(QImage::Format_RGB32);
+                pair->second = QImage(pair->first.size(), QImage::Format_RGB32);
+                pair->second.fill(Qt::black);
+                QPainter p(&pair->second);
+                p.drawImage(QPoint(7, 4), pair->first);
+            }
+            return true;
+        };
+        list << Benchmark{QStringLiteral("optical_flow_1080p"), QStringLiteral("the motion between two 1080p frames (FluidMotion)"), 5,
+                          make, [pair] { return !media::estimateFlow(pair->first, pair->second).isEmpty(); }};
+        list << Benchmark{QStringLiteral("fluidmotion_frame_1080p"), QStringLiteral("a 1080p FluidMotion in-between frame"), 5,
+                          make, [pair] { return !media::interpolateFrames(pair->first, pair->second, 0.5).isNull(); }};
     }
 
     // Encoding and decoding (lumenis/media/media.h): 25 frames of 1080p FFV1.

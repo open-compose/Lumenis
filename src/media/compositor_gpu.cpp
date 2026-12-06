@@ -24,6 +24,7 @@
 #include "lumenis/model/timewarp.h"
 
 #include <algorithm>
+#include <memory>
 
 namespace lumenis::media::detail {
 
@@ -33,15 +34,6 @@ using Image = gpu::Chain::Image;
 
 // LUMENIS_GPU_COMPOSE: 0 never composes on the card, 1 whenever a frame can (tests, measuring); unset, when the card
 // is a real one (not a software renderer, which is the processor again) and the frame is worth it.
-enum class Mode { Never, Auto, Always };
-
-Mode composeMode() {
-    const QByteArray v = qgetenv("LUMENIS_GPU_COMPOSE");
-    if (v == "0") return Mode::Never;
-    if (v == "1") return Mode::Always;
-    return Mode::Auto;
-}
-
 bool isDissolveFamily(const model::Effect& e) {
     static const QStringList names{QStringLiteral("Dissolve"),     QStringLiteral("Fade to Color"), QStringLiteral("Fade from Color"),
                                    QStringLiteral("Dip to Color"), QStringLiteral("Film Dissolve"), QStringLiteral("Film Fade")};
@@ -207,15 +199,27 @@ private:
             if (!out || !in) return false;
             if (c_.effects) {
                 const model::Effect& e = tf.transition->effect;
-                if (isFluidEffect(e, "FluidMorph") || !isDissolveFamily(e)) return false;
                 const TransitionSettings s = transitionSettingsOf(*tf.transition, tf.progress);
                 Image a = *out, b = *in;
                 if (s.swap) std::swap(a, b);
-                cost_ += e.name.startsWith(QLatin1String("Film")) ? 15.0 : 3.0;
-                if (build_) {
-                    const auto made = gpu::dissolveFamily(chain_, e.name, a, b, s.progress, s.colour);
-                    if (!made) return false;
-                    layer = *made;
+                if (is3DEffect(e)) {
+                    // transitionPicture(): the 3D Warp on the incoming picture over the outgoing (G5).
+                    const auto warp = gpu::warp3dOf(e, tf.progress, model::EffectSpan(tf.transition->duration, true), w_, h_);
+                    if (!warp) return false;
+                    cost_ += 15.0;
+                    if (build_) {
+                        const auto made = gpu::warp3dOver(chain_, b, a, *warp);
+                        if (!made) return false;
+                        layer = *made;
+                    }
+                } else {
+                    if (isFluidEffect(e, "FluidMorph") || !isDissolveFamily(e)) return false;
+                    cost_ += e.name.startsWith(QLatin1String("Film")) ? 15.0 : 3.0;
+                    if (build_) {
+                        const auto made = gpu::dissolveFamily(chain_, e.name, a, b, s.progress, s.colour);
+                        if (!made) return false;
+                        layer = *made;
+                    }
                 }
             } else {
                 // Without effects a transition is its cut.
@@ -253,6 +257,20 @@ private:
                 }
                 layer = quantized(build_ ? chain_.colorCorrected(layer, at) : 0);
                 result_ = quantized(over(layer, below()));
+                return true;
+            }
+            if (is3DEffect(e)) {
+                // The flat 3D Warp over the tracks below (G5; composeFrame()'s warp3dPicture()); its shapes, keys and
+                // the rest are the processor's.
+                const auto warp = gpu::warp3dOf(e, time, model::EffectSpan(length), w_, h_);
+                if (!warp) return false;
+                cost_ += 15.0;
+                if (build_) {
+                    const auto made = gpu::warp3dOver(chain_, layer, below(), *warp);
+                    if (!made) return false;
+                    result_ = *made;
+                }
+                result_ = quantized(build_ ? result_ : 0);
                 return true;
             }
             // The Intraframe effects (Paint, Blur and Mosaic within drawn objects, ...) come before the image effects
@@ -301,26 +319,44 @@ private:
 
 } // namespace
 
-std::optional<Picture> gpuComposeFrame(const Composition& c, std::int64_t frame, bool* missing) {
-    const Mode mode = composeMode();
-    if (mode == Mode::Never || !gpu::usable()) return std::nullopt;
-    if (mode == Mode::Auto) {
+namespace {
+
+// The frame's walk, built, when it goes to the card: it can (every layer and effect has a GPU step) and, in the automatic
+// mode, the processor's work would be more than the card's round trip. Nothing otherwise.
+std::unique_ptr<Walk> cardWalk(const Composition& c, std::int64_t frame, bool* missing) {
+    const gpu::Use mode = gpu::use();
+    if (mode == gpu::Use::Never || !gpu::usable()) return nullptr;
+    if (mode == gpu::Use::Auto) {
         // A software renderer is the processor again (gpu.md: llvmpipe is slower than our own code).
-        if (gpu::status().software) return std::nullopt;
+        if (gpu::status().software) return nullptr;
     }
     Walk plan(c, frame, nullptr, false);
-    if (!plan.run() || plan.blank()) return std::nullopt;
+    if (!plan.run() || plan.blank()) return nullptr;
     // The card's round trip (docs/spec/gpu.md, the owner's measurements) against the processor's work: a frame of one
     // plain picture or a dissolve is quicker on the processor.
     constexpr double kRoundTrip = 12.0;
-    if (mode == Mode::Auto && plan.processorCost() < kRoundTrip) return std::nullopt;
-    Walk walk(c, frame, missing, true);
-    if (!walk.run() || walk.blank() || walk.chain().failed()) return std::nullopt;
+    if (mode == gpu::Use::Auto && plan.processorCost() < kRoundTrip) return nullptr;
+    auto walk = std::make_unique<Walk>(c, frame, missing, true);
+    if (!walk->run() || walk->blank() || walk->chain().failed()) return nullptr;
+    return walk;
+}
+
+} // namespace
+
+std::optional<Picture> gpuComposeFrame(const Composition& c, std::int64_t frame, bool* missing) {
+    const std::unique_ptr<Walk> walk = cardWalk(c, frame, missing);
+    if (!walk) return std::nullopt;
     // A frame that came to one picture as it was read (a render in date over everything, at 32-bit): that picture,
     // without the card, and without the processor reading it again.
-    if (auto same = walk.chain().inputPicture(walk.result())) return same;
+    if (auto same = walk->chain().inputPicture(walk->result())) return same;
+    return walk->chain().run(walk->result());
+}
 
-    return walk.chain().run(walk.result());
+std::optional<QImage> gpuComposeImage(const Composition& c, std::int64_t frame, bool* missing) {
+    const std::unique_ptr<Walk> walk = cardWalk(c, frame, missing);
+    if (!walk) return std::nullopt;
+    if (auto same = walk->chain().inputPicture(walk->result())) return same->toImage();
+    return walk->chain().runImage(walk->result());
 }
 
 } // namespace lumenis::media::detail

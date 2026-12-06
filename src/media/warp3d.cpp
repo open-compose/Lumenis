@@ -1,5 +1,6 @@
 #include "lumenis/media/compositor.h"
 #include "lumenis/media/effect_handles.h"
+#include "lumenis/media/gpu.h"
 #include "lumenis/media/tracking.h"
 
 #include "effect_drawing.h"
@@ -786,23 +787,10 @@ void erodeExpand(const model::Effect& e, Picture& layer, double time, const mode
     }
 }
 
-// The foreground placed by the effect at `time`, on a transparent picture: spill, key and defocus, then the
-// plane or the shape with its border and highlight.
-Picture placedLayer(const model::Effect& e, const Picture& source, double time, const model::EffectSpan& span) {
-    const int w = source.width();
-    const int h = source.height();
+// The look of the placed picture at `time` (its border, highlight and opacity) for a picture w x h.
+Look lookOf(const model::Effect& e, double time, const model::EffectSpan& span, int w, int h) {
     const QString fgCat = QStringLiteral("Foreground (3D)");
-    Picture fg = source;
-    suppressSpill(e, fg, time, span);
-    keyForeground(e, fg, time, span);
-    // Defocus, Internal: "blurs the entire image" (p.572). Ours: Horz and V of 15 blur 15 pixels of a 1920-wide picture.
     const double unit = w / 1920.0;
-    if (enabled(e, QStringLiteral("Defocus"))) {
-        const double horz = number(e, QStringLiteral("Defocus"), QStringLiteral("Horz"), time, span);
-        const double vert = number(e, QStringLiteral("Defocus"), QStringLiteral("V"), time, span);
-        blur(fg, static_cast<int>(std::lround(std::max(horz, vert) * unit)));
-    }
-    const Placement place = placementOf(e, time, span, w, h);
     Look look;
     look.opacity = static_cast<float>(std::clamp(number(e, fgCat, QStringLiteral("Opac."), time, span), 0.0, 100.0) / 100.0);
     if (enabled(e, QStringLiteral("Border (3D)"))) {
@@ -838,6 +826,26 @@ Picture placedLayer(const model::Effect& e, const Picture& source, double time, 
         look.highlightColour[1] = static_cast<float>(colour.greenF());
         look.highlightColour[2] = static_cast<float>(colour.blueF());
     }
+    return look;
+}
+
+// The foreground placed by the effect at `time`, on a transparent picture: spill, key and defocus, then the
+// plane or the shape with its border and highlight.
+Picture placedLayer(const model::Effect& e, const Picture& source, double time, const model::EffectSpan& span) {
+    const int w = source.width();
+    const int h = source.height();
+    Picture fg = source;
+    suppressSpill(e, fg, time, span);
+    keyForeground(e, fg, time, span);
+    // Defocus, Internal: "blurs the entire image" (p.572). Ours: Horz and V of 15 blur 15 pixels of a 1920-wide picture.
+    const double unit = w / 1920.0;
+    if (enabled(e, QStringLiteral("Defocus"))) {
+        const double horz = number(e, QStringLiteral("Defocus"), QStringLiteral("Horz"), time, span);
+        const double vert = number(e, QStringLiteral("Defocus"), QStringLiteral("V"), time, span);
+        blur(fg, static_cast<int>(std::lround(std::max(horz, vert) * unit)));
+    }
+    const Placement place = placementOf(e, time, span, w, h);
+    const Look look = lookOf(e, time, span, w, h);
     Picture layer(w, h);
     const Shape shape = place.pinned ? Shape{} : shapeOf(e, time, span, w, h);
     if (shape.type != ShapeType::None) {
@@ -870,6 +878,61 @@ float sparkle(int x, int y, int k) {
 }
 
 } // namespace
+
+std::optional<gpu::Warp3d> gpu::warp3dOf(const model::Effect& e, double time, const model::EffectSpan& span, int w, int h) {
+    if (!is3DEffect(e) || w <= 0 || h <= 0) return std::nullopt;
+    const QString fgCat = QStringLiteral("Foreground (3D)");
+    // What the card does not take: the foreground worked on before it is placed (Spill Suppression, the key types,
+    // Defocus), a shape, Corner Tracking, Erode/Expand, Shadow and Trail, and Stamp (G3's walk refuses stamped tracks).
+    const QString keyType = e.parameters.value(fgCat).toObject().value(QStringLiteral("Type")).toString();
+    if (!keyType.isEmpty() && keyType != QLatin1String("Full Key")) return std::nullopt;
+    for (const char* category : {"Spill Suppression", "Defocus", "Erode/Expand", "Shadow", "Trail"}) {
+        if (enabled(e, QLatin1String(category))) return std::nullopt;
+    }
+    if (e.parameters.contains(QStringLiteral("Trackers")) || !stampTimes(e).isEmpty()) return std::nullopt;
+    Warp3d g;
+    g.width = w;
+    g.height = h;
+    // warp3dComposite(): Reverse Animation runs the effect backwards and swaps the sources, as Swap Sources does.
+    const bool reverse = flag(e, fgCat, QStringLiteral("Reverse Animation"));
+    if (reverse) time = 1.0 - time;
+    g.swap = flag(e, fgCat, QStringLiteral("Swap Sources")) != reverse;
+    if (enabled(e, QStringLiteral("Background Color (3D)"))) {
+        g.background = colourOf(e, QStringLiteral("Background Color (3D)"), QStringLiteral("Background Color"), time, span, Qt::black);
+    }
+    // warp3d.cpp's own Placement, not gpu::Placement (Picture-in-Picture's).
+    const media::Placement place = media::placementOf(e, time, span, w, h);
+    if (!place.pinned && shapeOf(e, time, span, w, h).type != ShapeType::None) return std::nullopt;
+    const media::Placement::PlaneMap map = place.planeMap();
+    g.none = map.none;
+    // The map's forms scaled together (their ratios are the plane point, and t's sign over the denominator's says which
+    // side of the viewer it is), so that their values suit 32-bit floats.
+    double largest = 0.0;
+    for (const double v : map.m) largest = std::max(largest, std::abs(v));
+    const double scale = largest > 0.0 ? 1.0 / largest : 1.0;
+    for (std::size_t i = 0; i < 9; ++i) g.map[i] = static_cast<float>(map.m[i] * scale);
+    g.threshold = static_cast<float>(map.threshold * scale);
+    g.inFront = map.t.has_value();
+    g.t = map.t ? static_cast<float>(*map.t * scale) : 0.0f;
+    g.crop = {static_cast<float>(place.left), static_cast<float>(place.right), static_cast<float>(place.bottom), static_cast<float>(place.top)};
+    const Look look = lookOf(e, time, span, w, h);
+    g.border = static_cast<float>(look.border);
+    g.borderSoft = static_cast<float>(look.borderSoft);
+    g.borderColour = {look.borderColour[0], look.borderColour[1], look.borderColour[2]};
+    g.borderType = look.borderType;
+    g.highlight = look.highlight;
+    g.hx = static_cast<float>(look.hx);
+    g.hy = static_cast<float>(look.hy);
+    g.hr = static_cast<float>(look.hr);
+    g.hsoft = static_cast<float>(look.hsoft);
+    g.hintensity = static_cast<float>(look.hintensity);
+    g.hcos = static_cast<float>(std::cos(look.hangle));
+    g.hsin = static_cast<float>(std::sin(look.hangle));
+    g.haspect = static_cast<float>(look.haspect);
+    g.highlightColour = {look.highlightColour[0], look.highlightColour[1], look.highlightColour[2]};
+    g.opacity = look.opacity;
+    return g;
+}
 
 Picture warp3dLayer(const model::Effect& effect, const Picture& foreground, double time, const model::EffectSpan& span) {
     return placedLayer(effect, foreground, time, span);

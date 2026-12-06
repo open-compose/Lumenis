@@ -112,15 +112,72 @@ The composed frame on the card costs about one dissolve's round trip: its source
 is lost in the transfer. Both machines now compose such a frame within a 25 fps frame's 40 ms, the processor on
 neither; the read-back that is left is what G4 takes away.
 
+## Display (G4)
+
+The plan was for the monitors and Full Screen Playback to draw the composed texture without reading it back. That
+cannot be done in this design, so G4 makes the read-back as small as the display needs instead:
+
+- **Why not draw the texture.** The device is a QRhi of its own on its own thread (G1), because frames are composed on
+  whichever thread asks (the monitors, prefetching, renders, exports). QRhi's textures belong to the QRhi that made them
+  and cannot be drawn by another, such as a window's. The monitors are QPainter widgets with overlays drawn over the
+  picture (marks, the Effect Preview's handles, the Target Mask, captions, the Color Correction mode's split); drawing
+  them from a texture means a QRhiWidget (Qt 6.7 on; the Linux system Qt is 6.4), every overlay redrawn through QRhi,
+  and the window turned into one QRhi composites, on every platform. And the monitors' picture already goes on through
+  the processor after composition: the Display Color Space conversion (`Composer::displayed`), the stereoscopic views.
+- **What the monitors read back.** `composeImage()`, which the monitors, Full Screen Playback, renders and exports use,
+  takes a frame that goes to the card through `detail::gpuComposeImage()`: the chain ends with a pack step
+  (`pack.comp`) that rounds each value to a byte as `Picture::toImage()` does and stores blue, green, red, alpha into an
+  8-bit texture, and `Chain::runImage()` reads that back as a `QImage::Format_RGB32` that keeps the read-back's bytes
+  without a copy. A quarter of the floats' read-back, and no conversion on the processor. A monitor composes at its own
+  size (`MonitorPicture`'s decode size, smaller in Draft Quality), so its read-back is smaller again than 1080p.
+- `composeFrame()` (a picture of floats, for what goes on to other effects) still reads back floats.
+
+`tst_gpu displayImages` compares `runImage()` with `run()` and `toImage()` byte for byte (values outside 0-1, on half
+steps, sizes that do not fill the shaders' groups, HD); `composedFrames` compares `composeImage()` both ways, within a
+byte. `--gpu-info` adds the composed frame as the monitors take it, and the card's fixed cost of a chain (one step on a
+16-pixel picture), which tells the transfers from the rest of the round trip. On llvmpipe (2026-12-06): the frame for
+the monitors 174 ms against the floats' 194 ms; the fixed cost 0.18 ms.
+
+## The heavy effects (G5)
+
+Taken as far as each pays: the effects that cost the processor most a frame, each as a step mirroring the processor's
+function and tested against it.
+
+- **FluidMotion (G5a).** `interpolateFrames()` (optical_flow.cpp) finds the motion on the processor (a 480-pixel-wide
+  working copy: 16 ms at 1080p) and makes the in-between frame pixel by pixel at full size, which was 440 ms at 1080p on
+  one thread. That pass now runs on the processor's threads (`detail::parallelRange`) and, when the card is used
+  (`gpu::use()`, as for whole frames: never on a software renderer unless LUMENIS_GPU_COMPOSE=1), on the card:
+  `gpu::flowFrame()` uploads the two frames as bytes and the motion field as a table (a texel a block), `flow.comp`
+  makes the frame as the processor does (no motion and the four blocks' motions tried, the one whose ends look most alike
+  taken, the ends' pixels rounded to bytes) and the frame comes back as bytes (G4). FluidMotion timewarps, FluidMotion
+  field rendering (fields.cpp) and FluidMorph's feature matching use it. `tst_gpu flowFrames`: within a byte but where
+  a tie between two motions falls the other way (float against double), at most a pixel in a thousand.
+- **3D Warp (G5b).** The flat plane (warp3d.cpp's `placedLayer()` without a shape): `gpu::warp3dOf()` takes the
+  renderer's own values for the frame (the screen-to-plane map, scaled to suit 32-bit floats, the crop, `lookOf()`'s
+  border, highlight and opacity), `warp3d.comp` draws the layer as `lookAt()` does, every Border (3D) type, and
+  `gpu::warp3dOver()` lays it over what is behind, Swap Sources, Reverse Animation and Background Color (3D) as
+  `warp3dComposite()` does. G3's walk takes 3D Warp segments and transitions. The rest stays on the processor: the
+  shapes (Page Fold, Ball, Slats, drawn as meshes), the key types, Spill Suppression, Defocus, Erode/Expand, Shadow,
+  Trail, Stamp and Corner Tracking. `tst_gpu warp3dLayers` (rotations in perspective, Corner Pin, crops, each border
+  type, the highlight, opacity, Target, Swap Sources, Reverse Animation, Background Color): within a hundredth but for the
+  pixels on the plane's cropped edges, which one side may draw and the other not; `composedFrames` scene 5.
+- **Illusion FX (G5c).** Not moved in G5: some forty effects (illusion_fx.cpp, illusion_transitions.cpp), each a kernel
+  to mirror and keep mirrored, and none yet measured or reported slow. Taken up one at a time when one is, with a
+  benchmark first.
+
+`--gpu-info` adds a 1080p frame with a 3D Warp and a FluidMotion in-between frame, each on the card and the processor.
+On llvmpipe (2026-12-06, the processor busy with a build): the 3D Warp frame 207 ms against 414 ms, the FluidMotion
+frame 159 ms against 206 ms. `lumenis_bench` has `optical_flow_1080p` and `fluidmotion_frame_1080p`.
+
 ## The options
 
 | Option | Where | Here |
 |---|---|---|
 | Disable GPU effects | Render setting, p.1216 | `media::gpu::setEnabled(false)`: nothing runs on the GPU; the device stays made |
 | Open GL Hardware Preview DVE effects with: Open GL board / Software OpenGL | Video Display setting, p.1224 | Software OpenGL asks QRhi for a software renderer (WARP on Windows, a CPU device such as llvmpipe on Linux; macOS has none, so its card is used); the device is made again |
-| Use Enhanced Precision in Viewer Calculations | Video Display, p.1224 | G4 (still dimmed) |
-| Effects Quality Render Using | Render, p.1215 | G4 (still dimmed) |
-| Dual Copy Engine | Video Display, p.1225 | only if G4 shows uploads to be the limit (still dimmed): QRhi has no separate copy queues |
+| Use Enhanced Precision in Viewer Calculations | Video Display, p.1224 | still dimmed: the guide does not say what it does, and the monitors' picture is 8-bit whatever the card computes |
+| Effects Quality Render Using | Render, p.1215 | still dimmed: the guide does not say what the qualities are; our effects have one quality, the same on the card and the processor |
+| Dual Copy Engine | Video Display, p.1225 | still dimmed: "loading data to GPU from multiple threads" (p.1225); QRhi has one thread to a device and no separate copy queues |
 
 ## Checking it
 
@@ -143,7 +200,7 @@ neither; the read-back that is left is what G4 takes away.
   times the processor's blend, and the GPU gains only when a frame's layers stay on the card from upload to display
   (G3, G4). It follows for G2-G4: upload each source frame once, in the smallest form that keeps its precision (8 or
   16-bit, widened in the shader, not RGBA32F from the processor), keep every intermediate on the card, and read back
-  only what must leave it (a render, an export) or not at all (the monitors, G4).
+  only what must leave it, in the smallest form that is needed (the monitors' bytes, G4).
 
 - `tst_gpu` (G2) runs each step and the dissolve family against the processor's functions, at the tolerances above:
   every built-in colour transformation, a CDL, a LUT file with a 1D shaper and a cube, a provider's mapping; each
@@ -166,5 +223,5 @@ neither; the read-back that is left is what G4 takes away.
 
 ## The steps
 
-G1 the device (done), G2 the core operations as chains (done), G3 frames composed on the GPU (done), G4 display from the GPU, G5 the heavy
-effects: ROADMAP Phase 13.
+G1 the device (done), G2 the core operations as chains (done), G3 frames composed on the GPU (done), G4 the display's read-back (done), G5 the heavy
+effects (FluidMotion and the 3D Warp done; the Illusion FX when one is reported slow): ROADMAP Phase 13.

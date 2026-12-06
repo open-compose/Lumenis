@@ -96,6 +96,9 @@ bool isFluidEffect(const model::Effect& effect, const char* name);
 // layer and effect in it has a GPU step and the card is worth using for it; nothing otherwise, and composeFrame()
 // composes it on the processor. The same picture as composeFrame()'s, within the GPU steps' tolerances.
 std::optional<Picture> gpuComposeFrame(const Composition& composition, std::int64_t frame, bool* missing);
+// The same frame as the display's image (Picture::toImage()'s), read back from the card in bytes (G4); nothing when
+// gpuComposeFrame() would give nothing.
+std::optional<QImage> gpuComposeImage(const Composition& composition, std::int64_t frame, bool* missing);
 
 // The Key effects (key_effects.cpp): Luma Key and Chroma Key, the RGB Keyer and SpectraMatte, each
 // keying the segment's picture so what is below shows through.

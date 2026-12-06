@@ -109,7 +109,7 @@ headers in `include/lumenis/<library>/`.
   the optional OpenColorIO), `audio_suite.*` (AudioSuite processes and
   rendering, docs/spec/audiosuite.md), `time_stretch.*` (the WSOLA time stretch, rhythmic stretch, varispeed and
   pitch shift behind its time processes, docs/spec/time-stretch.md), `compositor.*` (sequence frames
-  from the video tracks with their effects, docs/spec/compositor.md), `gpu.*`, `compositor_gpu.cpp` (frames composed on the card when they can be) and `shaders/` (the GPU path's device on
+  from the video tracks with their effects, docs/spec/compositor.md), `gpu.*`, `compositor_gpu.cpp` (frames composed on the card when they can be, read back as the display's bytes for the monitors) and `shaders/` (the GPU path's device on
   its own thread through Qt's QRhi, chains of steps kept on the card and their compute shaders sharing `shaders/common.glsl`, the processor's path the reference, docs/spec/gpu.md),
   `wipes.cpp` (the 2D
   transitions, docs/spec/wipes.md), `image_effects.cpp` and `color_effects.cpp` (Picture-in-Picture,

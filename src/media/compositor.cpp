@@ -772,12 +772,24 @@ Stamps stampsOf(const Composition& c, const QString& name, std::int64_t frame) {
 
 } // namespace
 
+namespace {
+Picture composeOnProcessor(const Composition& c, std::int64_t frame, bool* missing);
+} // namespace
+
 Picture composeFrame(const Composition& c, std::int64_t frame, bool* missing) {
+    if (!c.sequence || c.size.width() <= 0 || c.size.height() <= 0) return Picture(c.size.width(), c.size.height());
+    // G3: the whole frame on the card when it can be and is worth it (compositor_gpu.cpp), else here.
+    if (auto onCard = detail::gpuComposeFrame(c, frame, missing)) return std::move(*onCard);
+    return composeOnProcessor(c, frame, missing);
+}
+
+namespace {
+
+// composeFrame() on the processor.
+Picture composeOnProcessor(const Composition& c, std::int64_t frame, bool* missing) {
     const int w = c.size.width();
     const int h = c.size.height();
     if (!c.sequence || w <= 0 || h <= 0) return Picture(w, h);
-    // G3: the whole frame on the card when it can be and is worth it (compositor_gpu.cpp), else here.
-    if (auto onCard = detail::gpuComposeFrame(c, frame, missing)) return std::move(*onCard);
     // The picture so far. It starts empty and is made transparent only when something reads it (`below()`): the first
     // layer laid on a blank frame is moved in as it is, so the zeroing was 33 MB of writes a 1080p frame for nothing
     // (10.1b).
@@ -1146,6 +1158,16 @@ Picture composeFrame(const Composition& c, std::int64_t frame, bool* missing) {
     return result;
 }
 
+// A composed frame as the display's image: from the card in bytes (G4: a quarter of the floats' read-back) when the frame
+// goes there, else composed here.
+QImage composedImage(const Composition& c, std::int64_t frame, bool* missing) {
+    if (!c.sequence || c.size.width() <= 0 || c.size.height() <= 0) return {};
+    if (auto onCard = detail::gpuComposeImage(c, frame, missing)) return std::move(*onCard);
+    return composeOnProcessor(c, frame, missing).toImage();
+}
+
+} // namespace
+
 QImage composeImage(const Composition& c, std::int64_t frame, bool* missing) {
     if (!c.sequence) return {};
     // Stamps outlive their segments (p.298): with any on the tracks, every frame is composed.
@@ -1154,7 +1176,7 @@ QImage composeImage(const Composition& c, std::int64_t frame, bool* missing) {
             const model::Track* t = c.sequence->track(name);
             if (!t) continue;
             for (const model::Segment& g : t->segments) {
-                if (g.effect && !stampTimes(*g.effect).isEmpty()) return composeFrame(c, frame, missing).toImage();
+                if (g.effect && !stampTimes(*g.effect).isEmpty()) return composedImage(c, frame, missing);
             }
         }
     }
@@ -1165,7 +1187,7 @@ QImage composeImage(const Composition& c, std::int64_t frame, bool* missing) {
             const auto tf = trackFrame(*c.sequence, name, frame);
             if (tf) streams += tf->transition ? 2 : (tf->segment && !tf->segment->isFiller() ? 1 : 0);
         }
-        if (streams > c.streamLimit) return composeFrame(c, frame, missing).toImage();
+        if (streams > c.streamLimit) return composedImage(c, frame, missing);
     }
     // From the top down: the first track with a picture hides those below when it is a plain segment.
     for (auto it = c.tracks.crbegin(); it != c.tracks.crend(); ++it) {
@@ -1180,7 +1202,7 @@ QImage composeImage(const Composition& c, std::int64_t frame, bool* missing) {
         }
         return *image;
     }
-    return composeFrame(c, frame, missing).toImage();
+    return composedImage(c, frame, missing);
 }
 
 } // namespace lumenis::media

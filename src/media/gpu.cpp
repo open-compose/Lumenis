@@ -11,6 +11,7 @@
 #include "lumenis/media/color_correction.h"
 #include "lumenis/media/color_transform.h"
 #include "lumenis/media/lut_file.h"
+#include "lumenis/media/optical_flow.h"
 
 #include <QtGlobal>
 
@@ -96,7 +97,7 @@ QString describe(const Status& s) {
 namespace {
 
 // The compute shaders, in the order of kShaderFiles.
-enum class Kernel { Mix, Over, Faded, FilmMix, Fill, Place, BoxBlur, Transform, Correct, Quantize, Count };
+enum class Kernel { Mix, Over, Faded, FilmMix, Fill, Place, BoxBlur, Transform, Correct, Quantize, Pack, Flow, Warp3d, Count };
 
 } // namespace
 
@@ -110,6 +111,8 @@ struct Chain::Data {
         std::shared_ptr<const Picture> owned;
         // An 8-bit input (input(QImage)): premultiplied RGBA bytes, uploaded as they are and read as bytes / 255.
         QImage image;
+        // A step whose result is the display's bytes (runImage(): Kernel::Pack into an RGBA8 texture), not floats.
+        bool packed = false;
         // The kernel's parameters, as common.glsl's block lays them out after its ivec4 size: p[0] ... p[254].
         std::array<float, 1020> params{};
         // A table the kernel reads (curves, a LUT), RGBA rows of tableSize.width().
@@ -138,6 +141,13 @@ struct Chain::Data {
     }
     Node& last() { return nodes.back(); }
 };
+
+Use use() {
+    const QByteArray v = qgetenv("LUMENIS_GPU_COMPOSE");
+    if (v == "0") return Use::Never;
+    if (v == "1") return Use::Always;
+    return Use::Auto;
+}
 
 Chain::Chain() : d_(std::make_unique<Data>()) {}
 Chain::~Chain() = default;
@@ -228,6 +238,51 @@ Chain::Image Chain::placed(Image layer, const Placement& pl) {
                             f(pl.borderColour[0]), f(pl.borderColour[1]), f(pl.borderColour[2]), 0.0f, // p[4]
                             f(pl.borderBlend[0]), f(pl.borderBlend[1]), f(pl.borderBlend[2]), 0.0f};   // p[5]
     std::copy(std::begin(values), std::end(values), p.begin());
+    return i;
+}
+
+Chain::Image Chain::flowed(Image a, Image b, const FlowField& flow, double t) {
+    const Image i = d_->step(Kernel::Flow, a, b, size(a), true);
+    if (i < 0) return i;
+    Data::Node& n = d_->last();
+    const bool field = !flow.isEmpty() && flow.columns > 0 && flow.rows > 0;
+    n.params[0] = static_cast<float>(std::clamp(t, 0.0, 1.0));
+    n.params[1] = static_cast<float>(flow.block);
+    n.params[2] = field ? static_cast<float>(flow.columns) : 0.0f;
+    n.params[3] = field ? static_cast<float>(flow.rows) : 0.0f;
+    if (field) {
+        // The field as a table: a texel a block, its motion in red and green.
+        n.tableSize = QSize(flow.columns, flow.rows);
+        n.table.assign(static_cast<std::size_t>(flow.columns) * static_cast<std::size_t>(flow.rows) * 4, 0.0f);
+        for (std::size_t k = 0; k < flow.dx.size() && k * 4 + 1 < n.table.size(); ++k) {
+            n.table[k * 4] = flow.dx[k];
+            n.table[k * 4 + 1] = flow.dy[k];
+        }
+    }
+    return i;
+}
+
+Chain::Image Chain::warped3d(Image layer, const Warp3d& g) {
+    const Image i = d_->step(Kernel::Warp3d, layer, -1, size(layer), false);
+    if (i < 0) return i;
+    if (size(layer) != QSize(g.width, g.height)) return d_->fail();
+    // warp3d.comp's parameters.
+    float* p = d_->last().params.data();
+    std::copy(g.map.begin(), g.map.end(), p);
+    p[9] = g.threshold;
+    p[10] = g.t;
+    p[11] = static_cast<float>((g.none ? 1 : 0) | (g.inFront ? 2 : 0) | (g.highlight ? 4 : 0));
+    std::copy(g.crop.begin(), g.crop.end(), p + 12);
+    p[16] = static_cast<float>(g.width);
+    p[17] = static_cast<float>(g.height);
+    p[18] = g.border;
+    p[19] = g.borderSoft;
+    std::copy(g.borderColour.begin(), g.borderColour.end(), p + 20);
+    p[23] = static_cast<float>(g.borderType);
+    const float highlight[] = {g.hx, g.hy, g.hr, g.hsoft, g.hintensity, g.hcos, g.hsin, g.haspect};
+    std::copy(std::begin(highlight), std::end(highlight), p + 24);
+    std::copy(g.highlightColour.begin(), g.highlightColour.end(), p + 32);
+    p[35] = g.opacity;
     return i;
 }
 
@@ -444,6 +499,21 @@ bool Chain::failed() const {
     return d_->failed;
 }
 
+std::optional<Chain::Image> warp3dOver(Chain& chain, Chain::Image segment, Chain::Image behind, const Warp3d& warp) {
+    // warp3dComposite(): the sources swapped as asked, the background the colour, what is behind, or transparent.
+    if (warp.swap && behind < 0) return std::nullopt;
+    const Chain::Image foreground = warp.swap ? behind : segment;
+    Chain::Image under = warp.swap ? segment : behind;
+    if (warp.background) {
+        under = chain.solid(warp.width, warp.height, *warp.background);
+    } else if (under < 0) {
+        under = chain.solid(warp.width, warp.height, QColor(0, 0, 0, 0));
+    }
+    const Chain::Image placed = chain.warped3d(foreground, warp);
+    if (placed < 0 || under < 0) return std::nullopt;
+    return chain.over(placed, under);
+}
+
 std::optional<Chain::Image> dissolveFamily(Chain& chain, const QString& name, Chain::Image outgoing, Chain::Image incoming,
                                            double progress, const QColor& colour) {
     // As transitionPicture() in compositor.cpp, step for step.
@@ -476,7 +546,9 @@ namespace {
 const char* const kShaderFiles[] = {":/lumenis/gpu/mix.comp.qsb", ":/lumenis/gpu/over.comp.qsb", ":/lumenis/gpu/faded.comp.qsb",
                                     ":/lumenis/gpu/film_mix.comp.qsb", ":/lumenis/gpu/fill.comp.qsb", ":/lumenis/gpu/place.comp.qsb",
                                     ":/lumenis/gpu/box_blur.comp.qsb", ":/lumenis/gpu/transform.comp.qsb",
-                                    ":/lumenis/gpu/correct.comp.qsb", ":/lumenis/gpu/quantize.comp.qsb"};
+                                    ":/lumenis/gpu/correct.comp.qsb", ":/lumenis/gpu/quantize.comp.qsb",
+                                    ":/lumenis/gpu/pack.comp.qsb", ":/lumenis/gpu/flow.comp.qsb",
+                                    ":/lumenis/gpu/warp3d.comp.qsb"};
 static_assert(std::size(kShaderFiles) == static_cast<std::size_t>(Kernel::Count));
 
 // The work queue of the device's thread: run() hands a job over and waits for it.
@@ -550,8 +622,9 @@ public:
     const Status& status() const { return status_; }
     bool holdsGraphics() const { return rhi_ != nullptr; }
 
-    // A chain's steps on the device and `result` read back; nothing when it fails.
-    std::optional<Picture> run(const Chain::Data& chain, Chain::Image result) {
+    // A chain's steps on the device and `result` read back, tightly packed rows (RGBA32F, or 8-bit for a packed step);
+    // nothing when it fails.
+    std::optional<QByteArray> run(const Chain::Data& chain, Chain::Image result) {
         if (!rhi_ || chain.failed || !chain.has(result)) return std::nullopt;
         // An input as the result is read back by its caller, who has it (and an 8-bit one is no float picture).
         if (chain.nodes[static_cast<std::size_t>(result)].kernel < 0) return std::nullopt;
@@ -571,8 +644,9 @@ public:
             }
         } giveBack{this, &textures};
         for (std::size_t i = 0; i < count; ++i) {
-            const bool bytes = !chain.nodes[i].image.isNull();
-            textures[i] = take(chain.nodes[i].size, bytes ? QRhiTexture::RGBA8 : QRhiTexture::RGBA32F);
+            const Chain::Data::Node& n = chain.nodes[i];
+            const bool bytes = !n.image.isNull() || n.packed;
+            textures[i] = take(n.size, bytes ? QRhiTexture::RGBA8 : QRhiTexture::RGBA32F, n.kernel >= 0);
             if (!textures[i]) return std::nullopt;
         }
         std::size_t steps = 0;
@@ -661,12 +735,11 @@ public:
             ++step;
         }
         if (rhi_->endOffscreenFrame() != QRhi::FrameOpSuccess) return std::nullopt;
-        const QSize size = chain.nodes[static_cast<std::size_t>(result)].size;
-        const qsizetype bytes = static_cast<qsizetype>(size.width()) * size.height() * 4 * qsizetype(sizeof(float));
+        const Chain::Data::Node& last = chain.nodes[static_cast<std::size_t>(result)];
+        const qsizetype bytes = static_cast<qsizetype>(last.size.width()) * last.size.height() * 4 *
+                                (last.packed ? qsizetype(1) : qsizetype(sizeof(float)));
         if (read.data.size() < bytes) return std::nullopt;
-        Picture picture = Picture::uninitialized(size.width(), size.height());
-        std::memcpy(picture.data().data(), read.data.constData(), static_cast<std::size_t>(bytes));
-        return picture;
+        return std::move(read.data);
     }
 
 private:
@@ -682,16 +755,16 @@ private:
     }
 
     // A texture of `size` and `format` from the pool (the latest given back first, so a sequence's frames reuse theirs),
-    // or a new one. Float textures are written by the kernels; 8-bit ones are only uploaded and read.
-    QRhiTexture* take(QSize size, QRhiTexture::Format format) {
+    // or a new one. `written` for a step's result, which the kernel stores to; an input is only uploaded and read.
+    QRhiTexture* take(QSize size, QRhiTexture::Format format, bool written) {
+        const QRhiTexture::Flags flags = written ? QRhiTexture::UsedWithLoadStore : QRhiTexture::Flags();
         for (auto it = pool_.begin(); it != pool_.end(); ++it) {
-            if ((*it)->pixelSize() == size && (*it)->format() == format) {
+            if ((*it)->pixelSize() == size && (*it)->format() == format && (*it)->flags() == flags) {
                 QRhiTexture* t = it->release();
                 pool_.erase(it);
                 return t;
             }
         }
-        const QRhiTexture::Flags flags = format == QRhiTexture::RGBA32F ? QRhiTexture::UsedWithLoadStore : QRhiTexture::Flags();
         std::unique_ptr<QRhiTexture> t(rhi_->newTexture(format, size, 1, flags));
         return t->create() ? t.release() : nullptr;
     }
@@ -841,11 +914,12 @@ private:
         Chain chain;
         const Chain::Image x = chain.input(a), y = chain.input(b);
         const Chain::Image result = chain.over(chain.mix(x, y, 0.3), y);
-        const std::optional<Picture> got = run(chain.data(), result);
+        const std::optional<QByteArray> got = run(chain.data(), result);
         const Picture want = media::over(media::mix(a, b, 0.3), b);
-        if (!got || got->data().size() != want.data().size()) return false;
+        if (!got || static_cast<std::size_t>(got->size()) < want.data().size() * sizeof(float)) return false;
+        const auto* values = reinterpret_cast<const float*>(got->constData());
         for (std::size_t i = 0; i < want.data().size(); ++i) {
-            if (std::abs(got->data()[i] - want.data()[i]) > 1e-5f) return false;
+            if (std::abs(values[i] - want.data()[i]) > 1e-5f) return false;
         }
         return true;
     }
@@ -926,7 +1000,7 @@ std::shared_future<void> ensureStarted() {
     return p.ready;
 }
 
-std::optional<Picture> runChain(const Chain::Data& chain, Chain::Image result) {
+std::optional<QByteArray> runChain(const Chain::Data& chain, Chain::Image result) {
     if (!usable()) return std::nullopt;
     Path& p = path();
     Thread* thread = nullptr;
@@ -935,7 +1009,7 @@ std::optional<Picture> runChain(const Chain::Data& chain, Chain::Image result) {
         thread = p.thread.get();
     }
     if (!thread) return std::nullopt;
-    return thread->run([&]() -> std::optional<Picture> {
+    return thread->run([&]() -> std::optional<QByteArray> {
         Device* device = path().device.get();
         if (!device || !device->status().available) return std::nullopt;
         return device->run(chain, result);
@@ -988,9 +1062,40 @@ bool usable() {
 
 std::optional<Picture> Chain::run(Image result) {
     if (d_->failed || !d_->has(result)) return std::nullopt;
-    std::optional<Picture> picture = runChain(*d_, result);
-    if (picture) ++chainCount;
+    const std::optional<QByteArray> read = runChain(*d_, result);
+    if (!read) return std::nullopt;
+    const QSize size = d_->nodes[static_cast<std::size_t>(result)].size;
+    Picture picture = Picture::uninitialized(size.width(), size.height());
+    std::memcpy(picture.data().data(), read->constData(), picture.data().size() * sizeof(float));
+    ++chainCount;
     return picture;
+}
+
+std::optional<QImage> flowFrame(const QImage& a, const QImage& b, const FlowField& flow, double t) {
+    const Use u = use();
+    if (u == Use::Never || a.isNull() || a.size() != b.size() || !usable()) return std::nullopt;
+    if (u == Use::Auto && status().software) return std::nullopt;
+    Chain chain;
+    return chain.runImage(chain.flowed(chain.input(a), chain.input(b), flow, t));
+}
+
+std::optional<QImage> Chain::runImage(Image result) {
+    if (d_->failed || !d_->has(result)) return std::nullopt;
+    const QSize size = d_->nodes[static_cast<std::size_t>(result)].size;
+    const Image packed = d_->step(Kernel::Pack, result, -1, size, false);
+    if (packed < 0) return std::nullopt;
+    d_->last().packed = true;
+    std::optional<QByteArray> read = runChain(*d_, packed);
+    // The pack step taken off again: the chain stays as its caller built it (run() or runImage() again).
+    d_->nodes.pop_back();
+    if (!read) return std::nullopt;
+    // The read-back's rows are the image's (tightly packed BGRA bytes: Format_RGB32 in memory on our little-endian
+    // platforms), so the image keeps them without a copy.
+    auto* kept = new QByteArray(std::move(*read));
+    QImage image(reinterpret_cast<const uchar*>(kept->constData()), size.width(), size.height(), size.width() * 4,
+                 QImage::Format_RGB32, [](void* bytes) { delete static_cast<QByteArray*>(bytes); }, kept);
+    ++chainCount;
+    return image;
 }
 
 void shutdown() {
@@ -1025,6 +1130,12 @@ bool usable() {
     return false;
 }
 std::optional<Picture> Chain::run(Image) {
+    return std::nullopt;
+}
+std::optional<QImage> Chain::runImage(Image) {
+    return std::nullopt;
+}
+std::optional<QImage> flowFrame(const QImage&, const QImage&, const FlowField&, double) {
     return std::nullopt;
 }
 void shutdown() {}

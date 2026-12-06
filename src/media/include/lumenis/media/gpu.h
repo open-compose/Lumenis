@@ -26,7 +26,16 @@
 #include <memory>
 #include <optional>
 
+namespace lumenis::media {
+struct FlowField; // optical_flow.h
+}
+
 namespace lumenis::media::gpu {
+
+// Whether frames and heavy effects go to the card (LUMENIS_GPU_COMPOSE): 0 never, 1 whenever the card can take them
+// (tests, measuring), unset when worth it (never on a software renderer, which is the processor again).
+enum class Use { Never, Auto, Always };
+Use use();
 
 // What the device is, as Help > About's Hardware tab and the Console show it.
 struct Status {
@@ -76,6 +85,31 @@ struct Placement {
 // The placement of a Picture-in-Picture, Resize or Stabilize effect at `time` on a layer of width x height, or nothing
 // for another effect.
 std::optional<Placement> placementOf(const model::Effect& effect, double time, const model::EffectSpan& span, int width, int height);
+
+// G5: the 3D Warp effect's flat plane (warp3d.cpp; FX Guide ch.11) as warp3dPicture() draws it: each pixel a point of
+// the foreground seen through the placement (a ray met with the plane, or the Corner Pin's homography), cropped, with its
+// Border (3D) and Highlight, at its Opac. The values from warp3d.cpp's own, worked out once for the frame.
+struct Warp3d {
+    int width = 0, height = 0;
+    bool swap = false; // Swap Sources (and Reverse Animation): the tracks below are the foreground, the segment behind
+    std::optional<QColor> background;               // Background Color (3D), in place of what is behind
+    bool none = false;                               // nothing is seen (Target's size 0)
+    std::array<float, 9> map{};                      // screen -> plane: x's and y's numerators and the denominator
+    float threshold = 0, t = 0;                      // a smaller denominator shows nothing; t's numerator
+    bool inFront = false;                            // whether t's sign must agree with the denominator's
+    std::array<float, 4> crop{};                     // left, right, bottom, top (centred, Y up)
+    float border = 0, borderSoft = 0;
+    std::array<float, 3> borderColour{};
+    int borderType = 0;                              // Plain, Metal, Bevel 1, Bevel 2, 3D Frame, Round, Video
+    bool highlight = false;
+    float hx = 0, hy = 0, hr = 1, hsoft = 0.5f, hintensity = 0.5f, hcos = 1, hsin = 0, haspect = 0;
+    std::array<float, 3> highlightColour{1, 1, 1};
+    float opacity = 1;
+};
+// The flat 3D Warp of `effect` at `time` on a picture width x height, or nothing for what the card does not take: another
+// effect, a shape (Page Fold, Ball, Slats), a key type, Spill Suppression, Defocus, Erode/Expand, Shadow, Trail, Stamp,
+// Corner Tracking.
+std::optional<Warp3d> warp3dOf(const model::Effect& effect, double time, const model::EffectSpan& span, int width, int height);
 
 // A chain of operations on the GPU (G2): pictures uploaded once, every step's result kept on the card for the next,
 // and only the last read back, one round trip for the whole chain (docs/spec/gpu.md "Chains"). Each step gives the
@@ -134,6 +168,14 @@ public:
     // for a correction whose curves have more points than the parameters hold.
     Image colorCorrected(Image picture, const model::ColorCorrection& correction);
 
+    // G5. FluidMotion's in-between frame (optical_flow.h's interpolateFrames()) at `t` (0-1) from `a` to `b`, along
+    // `flow` (estimateFlow() of the two). Pictures of the same size; best from 8-bit inputs, which it reads as bytes.
+    Image flowed(Image a, Image b, const FlowField& flow, double t);
+
+    // G5. The layer as the flat 3D Warp places it (warp3dOf()), transparent where it is not seen: warp3dPicture()
+    // draws this over what is behind.
+    Image warped3d(Image layer, const Warp3d& warp);
+
     // An input's picture as it was given (an 8-bit one as Picture::fromImage() makes it at its size); nothing for a step.
     // For a chain whose result turns out to be one of its inputs, which needs no card.
     std::optional<Picture> inputPicture(Image image) const;
@@ -145,6 +187,10 @@ public:
     // Runs the chain on the GPU and reads `result` back. Nothing when the GPU is not usable, a step was refused, or the
     // device failed: the caller then uses the processor's.
     std::optional<Picture> run(Image result);
+    // As run(), for the display (G4, docs/spec/gpu.md "Display"): `result` read back as Picture::toImage() makes it,
+    // rounded to bytes on the card (a quarter of the floats' read-back, and no conversion here). Equal to
+    // run(result)->toImage() within the GPU steps' tolerances.
+    std::optional<QImage> runImage(Image result);
 
     struct Data; // the steps (gpu.cpp)
     const Data& data() const { return *d_; }
@@ -163,6 +209,16 @@ std::optional<Picture> over(const Picture& top, const Picture& bottom);
 // transition.
 std::optional<Chain::Image> dissolveFamily(Chain& chain, const QString& name, Chain::Image outgoing, Chain::Image incoming,
                                            double progress, const QColor& colour);
+
+// G5: interpolateFrames()'s frame on the card (`a` and `b` RGB32 of one size, `flow` from a to b), when use() and the
+// device allow; nothing otherwise, and the caller makes it on the processor. The same frame within a step, but where a
+// tie between two motions falls the other way.
+std::optional<QImage> flowFrame(const QImage& a, const QImage& b, const FlowField& flow, double t);
+
+// warp3dPicture() as steps of `chain`: the segment's picture placed by the flat 3D Warp `warp` over what is `behind` it
+// (-1: nothing, transparent), or the other way round with Swap Sources, or over the Background Color. Nothing when the
+// card cannot draw it (Swap Sources with nothing behind).
+std::optional<Chain::Image> warp3dOver(Chain& chain, Chain::Image segment, Chain::Image behind, const Warp3d& warp);
 
 // How many chains have run on the card since the program started (tests, and --gpu-info: whether frames went there).
 std::uint64_t chainsRun();

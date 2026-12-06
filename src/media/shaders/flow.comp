@@ -1,0 +1,57 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::flowed (gpu.cpp; G5, docs/spec/gpu.md "FluidMotion"): an in-between frame along a motion field, as
+// optical_flow.cpp's interpolateFrames() makes it on the processor. a and b are the two frames (8-bit), `table` the
+// field: one texel a block, its motion in red and green (pixels of the frames). p[0] = (t, block size, columns, rows).
+//
+// Each pixel tries no motion and the motions of the four blocks around it, and takes the one whose two ends look most
+// alike (the first on a tie); each end is the frame's pixel at that point from the four around it, rounded to bytes.
+
+vec3 bytesAt(sampler2D image, ivec2 at) {
+    return floor(texelFetch(image, at, 0).rgb * 255.0 + 0.5);
+}
+
+vec3 sampleAt(sampler2D image, vec2 point) {
+    vec2 last = vec2(size.xy - 1);
+    vec2 q = clamp(point, vec2(0.0), last);
+    ivec2 p0 = ivec2(q);
+    ivec2 p1 = min(p0 + 1, size.xy - 1);
+    vec2 f = q - vec2(p0);
+    vec3 top = bytesAt(image, p0) * (1.0 - f.x) + bytesAt(image, ivec2(p1.x, p0.y)) * f.x;
+    vec3 bottom = bytesAt(image, ivec2(p0.x, p1.y)) * (1.0 - f.x) + bytesAt(image, p1) * f.x;
+    return floor(top * (1.0 - f.y) + bottom * f.y + 0.5);
+}
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    float t = p[0].x;
+    float block = p[0].y;
+    int columns = int(p[0].z);
+    int rows = int(p[0].w);
+    vec2 here = vec2(at);
+    vec3 bestA = sampleAt(a, here);
+    vec3 bestB = sampleAt(b, here);
+    vec3 d = abs(bestA - bestB);
+    float best = d.r + d.g + d.b;
+    if (columns > 0 && rows > 0) {
+        vec2 g = clamp(here / block - 0.5, vec2(0.0), vec2(columns - 1, rows - 1));
+        ivec2 c0 = ivec2(g);
+        ivec2 c1 = min(c0 + 1, ivec2(columns - 1, rows - 1));
+        for (int k = 0; k < 4; ++k) {
+            ivec2 cell = ivec2(k % 2 == 0 ? c0.x : c1.x, k < 2 ? c0.y : c1.y);
+            vec2 motion = texelFetch(table, cell, 0).rg;
+            vec3 fromA = sampleAt(a, here - t * motion);
+            vec3 fromB = sampleAt(b, here + (1.0 - t) * motion);
+            vec3 e = abs(fromA - fromB);
+            float cost = e.r + e.g + e.b;
+            if (cost < best) {
+                best = cost;
+                bestA = fromA;
+                bestB = fromB;
+            }
+        }
+    }
+    imageStore(result, at, vec4(floor(bestA * (1.0 - t) + bestB * t + 0.5) / 255.0, 1.0));
+}

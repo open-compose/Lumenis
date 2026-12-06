@@ -1,0 +1,92 @@
+#version 440
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Chain::warped3d (gpu.cpp; G5, docs/spec/gpu.md "3D Warp"): the layer as warp3d.cpp's placedLayer() places the flat
+// plane, transparent where it is not seen. Each pixel's screen point (centred, Y up) goes to a plane point through the
+// map (PlaneMap::at), and that point of the layer is drawn as lookAt() draws it: cropped, sampled from the four pixels
+// around it, with the Border (3D) band and the Highlight, at the opacity.
+//   p[0] map 0-3   p[1] map 4-7   p[2] map 8, threshold, t's numerator, flags (1 none, 2 in front, 4 highlight)
+//   p[3] crop left, right, bottom, top   p[4] width, height, border, border softness
+//   p[5] border colour, border type   p[6] highlight x, y, radius, softness   p[7] intensity, cos, sin, aspect
+//   p[8] highlight colour, opacity
+
+// effect_drawing.h's sample(): transparent outside, edge pixels held to the picture's edge.
+vec4 sampleLayer(float x, float y) {
+    ivec2 n = textureSize(a, 0);
+    if (x < 0.0 || y < 0.0 || x > float(n.x) || y > float(n.y)) return vec4(0.0);
+    float fx = x - 0.5;
+    float fy = y - 0.5;
+    int x0 = int(floor(fx));
+    int y0 = int(floor(fy));
+    float ax = fx - float(x0);
+    float ay = fy - float(y0);
+    int xa = clamp(x0, 0, n.x - 1), xb = clamp(x0 + 1, 0, n.x - 1);
+    int ya = clamp(y0, 0, n.y - 1), yb = clamp(y0 + 1, 0, n.y - 1);
+    vec4 v = vec4(0.0);
+    v += texelFetch(a, ivec2(xa, ya), 0) * ((1.0 - ax) * (1.0 - ay));
+    v += texelFetch(a, ivec2(xb, ya), 0) * (ax * (1.0 - ay));
+    v += texelFetch(a, ivec2(xa, yb), 0) * ((1.0 - ax) * ay);
+    v += texelFetch(a, ivec2(xb, yb), 0) * (ax * ay);
+    return v;
+}
+
+const float kPi = 3.14159265358979;
+
+void main() {
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= size.x || at.y >= size.y) return;
+    int flags = int(p[2].w);
+    vec4 o = vec4(0.0);
+    float W = p[4].x, H = p[4].y;
+    float sx = float(at.x) + 0.5 - W / 2.0;
+    float sy = H / 2.0 - (float(at.y) + 0.5);
+    float den = p[1].z * sx + p[1].w * sy + p[2].x;
+    bool seen = (flags & 1) == 0 && abs(den) >= p[2].y && !((flags & 2) != 0 && p[2].z / den <= 0.0);
+    float x = 0.0, y = 0.0;
+    if (seen) {
+        x = (p[0].x * sx + p[0].y * sy + p[0].z) / den;
+        y = (p[0].w * sx + p[1].x * sy + p[1].y) / den;
+        seen = !(x < p[3].x || x > p[3].y || y < p[3].z || y > p[3].w);
+    }
+    if (seen) {
+        o = sampleLayer(W / 2.0 + x, H / 2.0 - y);
+        float border = p[4].z, soft = p[4].w;
+        if (border > 0.0) {
+            float left = x - p[3].x, right = p[3].y - x, bottom = y - p[3].z, top = p[3].w - y;
+            float inside = min(min(left, right), min(bottom, top));
+            if (inside < border + soft) {
+                float w = soft > 0.0 ? clamp((border + soft - inside) / soft, 0.0, 1.0) : 1.0;
+                vec4 band = vec4(p[5].rgb, 1.0);
+                int type = int(p[5].w);
+                if (type != 0) {
+                    float t = clamp(inside / max(border, 1e-6), 0.0, 1.0);
+                    bool nearLight = min(left, top) < min(right, bottom);
+                    float grey = 0.6;
+                    if (type == 1) grey = 0.65 + 0.15 * sin(t * kPi * 6.0);
+                    else if (type == 2) grey = nearLight ? 0.85 : 0.3;
+                    else if (type == 3) grey = nearLight ? 0.3 : 0.85;
+                    else if (type == 4) grey = (t < 0.5) == nearLight ? 0.85 : 0.3;
+                    else if (type == 5) grey = 0.25 + 0.65 * sin(t * kPi);
+                    if (type == 6) band = vec4(o.rgb * 0.5, o.a);
+                    else band.rgb = vec3(grey);
+                }
+                o = o * (1.0 - w) + band * w;
+            }
+        }
+        if ((flags & 4) != 0 && o.a > 0.0) {
+            float cx = x - p[6].x, cy = y - p[6].y;
+            float ca = p[7].y, sa = p[7].z, aspect = p[7].w;
+            float u = cx * ca + cy * sa;
+            float v = -cx * sa + cy * ca;
+            float stretch = 1.0 + abs(aspect) * 4.0;
+            if (aspect > 0.0) u /= stretch;
+            else if (aspect < 0.0) v /= stretch;
+            float r = length(vec2(u, v)) / max(p[6].z, 1e-6);
+            float edge = max(p[6].w, 1e-3);
+            float w = clamp((1.0 - r) / edge, 0.0, 1.0) * p[7].x;
+            o.rgb = min(vec3(o.a), o.rgb + w * p[8].rgb * o.a);
+        }
+        o *= p[8].w;
+    }
+    imageStore(result, at, o);
+}

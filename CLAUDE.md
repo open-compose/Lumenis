@@ -1235,7 +1235,13 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   (`detail::gpuComposeFrame` in `src/media/compositor_gpu.cpp`, called first by `composeFrame()`: it mirrors
   composeFrame's branches for what it takes, so change both together; 8-bit uploads `Chain::input(QImage)`,
   `Chain::quantized`, tables kept by contents, `LUMENIS_GPU_COMPOSE`, `gpu::chainsRun()`; test `tst_gpu composedFrames`;
-  docs/spec/gpu.md "Frames on the GPU"), is done. Every GPU operation returns nothing
+  docs/spec/gpu.md "Frames on the GPU"), is done. G4, the display's read-back (`composeImage()` takes frames from the
+  card as bytes through `detail::gpuComposeImage`, `Chain::runImage` and `pack.comp`; drawing the texture itself cannot
+  be done in this design, docs/spec/gpu.md "Display"; test `tst_gpu displayImages`), is done. G5, the heavy effects, is done for FluidMotion
+  (`gpu::flowFrame`, `flow.comp`, called from `interpolateFrames`) and the 3D Warp's flat plane (`gpu::warp3dOf` from
+  warp3d.cpp's own values, `warp3dOver`, `warp3d.comp`, in G3's walk; tests `tst_gpu flowFrames`/`warp3dLayers`); the
+  Illusion FX wait until one is reported slow (docs/spec/gpu.md "The heavy effects"). `gpu::use()` reads
+  LUMENIS_GPU_COMPOSE for every such choice. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

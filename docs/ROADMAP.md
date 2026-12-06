@@ -2170,20 +2170,31 @@ Direct3D's WARP).
   the card by their contents; `LUMENIS_GPU_COMPOSE`, `gpu::chainsRun()`; test `tst_gpu composedFrames`, `--gpu-info`'s
   composed frame (docs/spec/gpu.md "Frames on the GPU"). Colour adapters (applied as frames are decoded) and the effects
   without GPU steps stay on the processor: G5 and later.
-- **G4, display:** the monitors and Full Screen Playback draw the composed texture without reading it back; Use
-  Enhanced Precision in Viewer Calculations (p.1224) and Effects Quality Render Using (p.1215) where they apply; Dual
-  Copy Engine (p.1225) only if uploads prove the limit.
-- **G5, the heavy effects:** optical flow (FluidMotion), 3D Warp and the Illusion FX, as far as each pays.
+- **G4, display — done (2026-12-06), changed from the plan.** Drawing the composed texture without a read-back cannot
+  be done in this design (the device is a QRhi of its own on its own thread, whose textures no window can draw; the
+  monitors are QPainter widgets with overlays and a processor's Display Color Space after composition; QRhiWidget needs
+  Qt 6.7): docs/spec/gpu.md "Display". Instead `composeImage()` reads a frame back from the card as the display's bytes
+  (`Chain::runImage()`, the pack step `pack.comp`, `detail::gpuComposeImage()`): a quarter of the floats, no conversion,
+  at the monitor's own size. Use Enhanced Precision in Viewer Calculations (p.1224), Effects Quality Render Using
+  (p.1215) and Dual Copy Engine (p.1225) stay dimmed (gpu.md "The options"). Tests `tst_gpu displayImages`,
+  `composedFrames`; `--gpu-info` adds the monitors' frame and the card's fixed cost.
+- **G5, the heavy effects — done for FluidMotion and the 3D Warp (2026-12-06).** G5a, FluidMotion's in-between frames
+  (`gpu::flowFrame`, `flow.comp`; the processor's pass now on all its threads), and G5b, the 3D Warp's flat plane
+  (`gpu::warp3dOf`/`warp3dOver`, `warp3d.comp`; segments and transitions in G3's walk); the shapes, keys and the rest of
+  the 3D Warp stay on the processor. G5c, the Illusion FX, waits until one is measured or reported slow
+  (docs/spec/gpu.md "The heavy effects"). Tests `tst_gpu flowFrames`, `warp3dLayers`, `warp3dRefusals`, `composedFrames`
+  scene 5; benchmarks `optical_flow_1080p`, `fluidmotion_frame_1080p`; `--gpu-info` times both.
 
-**Status (Phase 13, 2026-12-06):** G1, G2 and G3 are done: frames whose effects all have GPU steps (corrections,
+**Status (Phase 13, 2026-12-06):** G1 to G5 are done (G5 for FluidMotion and the 3D Warp): frames whose effects all have GPU steps (corrections,
 Picture-in-Picture, Resize, the dissolve family, Superimpose) are composed on the card when that is quicker. G1 and G2
 alone made nothing faster. One blend with its upload and read-back costs more than the processor's
 (1080p: 21.5 ms against 2.7 ms on the owner's RTX 5060 Ti, 15.8 ms against 2.1 ms on their M1, 96 ms against 2.7 ms on
 llvmpipe; docs/spec/gpu.md "Checking it"); a chain pays that round trip once for all its steps: a dissolve, colour
 correction, blur and Picture-in-Picture at 1080p take 25.8 ms on the RTX against the processor's 113.3 ms, and 37.8 ms
 on the M1 against 104.2 ms (2026.10, `--gpu-info`). `--gpu-info` now also times a composed frame both ways, for the
-owner's machines. Next, G4: the monitors and Full Screen Playback draw the composed picture from the card, without the
-read-back.
+owner's machines. G4 is done as the display's read-back in bytes (drawing from the card cannot be done in this design;
+docs/spec/gpu.md "Display"). G5 is done for FluidMotion and the 3D Warp; the Illusion FX wait until one is reported
+slow. Left: the owner's `--gpu-info` with these, and playback runs on their machines.
 
 ## 6. Immediate next steps
 
@@ -2218,7 +2229,7 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Phase 13, the GPU path: G4 and G5 (G1 to G3 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
+11. Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
 12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 

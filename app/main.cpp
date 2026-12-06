@@ -32,6 +32,7 @@
 #include "lumenis/media/link.h"
 #include "lumenis/media/managed.h"
 #include "lumenis/media/media.h"
+#include "lumenis/media/optical_flow.h"
 #include "lumenis/media/playback.h"
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/command_palette.h"
@@ -55,6 +56,7 @@
 #include <QApplication>
 #include <QDesktopServices>
 #include <QMessageBox>
+#include <QPainter>
 #include <QUrl>
 #include <tuple>
 #include <QIcon>
@@ -243,8 +245,9 @@ void printProviders(const lumenis::ext::ProviderRegistry& registry,
 
 // --gpu-info: the device, then at 1080p on the GPU (upload, steps, read back) and on the processor, averaged over 20
 // runs after a first: one dissolve (one step: the round trip is most of it), and a chain of a frame's effects (a
-// dissolve, a colour correction, a blur and a Picture-in-Picture over a third picture), which uploads each picture once.
-// Exits 0 when the GPU path has a device.
+// dissolve, a colour correction, a blur and a Picture-in-Picture over a third picture), which uploads each picture once;
+// a composed frame as a picture and as the monitors' image, one with a 3D Warp, a FluidMotion in-between frame; and the
+// card's fixed cost of a step. Exits 0 when the GPU path has a device.
 int printGpuInfo() {
     namespace gpu = lumenis::media::gpu;
     namespace media = lumenis::media;
@@ -319,8 +322,37 @@ int printGpuInfo() {
     const QByteArray mode = qgetenv("LUMENIS_GPU_COMPOSE");
     qputenv("LUMENIS_GPU_COMPOSE", "1");
     const double frameGpu = time([&] { return media::composeFrame(composition, 10); });
+    // G4: the same frame as the monitors take it, an image of bytes (read back from the card as bytes).
+    const double shownGpu = time([&] { return media::composeImage(composition, 10); });
     qputenv("LUMENIS_GPU_COMPOSE", "0");
     const double frameCpu = time([&] { return media::composeFrame(composition, 10); });
+    const double shownCpu = time([&] { return media::composeImage(composition, 10); });
+    // G5: a frame with a 3D Warp (the corrected clip turned in perspective with a border), for the monitors.
+    model::Sequence turned = seq;
+    turned.track(v2)->segments[0].effect = model::Effect{
+        QStringLiteral("Blend"), QStringLiteral("3D Warp"),
+        QJsonObject{{QStringLiteral("Rotation"), QJsonObject{{QStringLiteral("Y"), 30}, {QStringLiteral("Z"), 10}}},
+                    {QStringLiteral("Border (3D)"), QJsonObject{{QStringLiteral("Wid"), 40}}}}};
+    media::Composition warped = composition;
+    warped.sequence = &turned;
+    qputenv("LUMENIS_GPU_COMPOSE", "1");
+    const double warpGpu = time([&] { return media::composeImage(warped, 10); });
+    // G5: a FluidMotion in-between frame (the motion found on the processor either way).
+    QImage moved(frameA.size(), QImage::Format_RGB32);
+    for (int y = 0; y < moved.height(); ++y) {
+        auto* line = reinterpret_cast<QRgb*>(moved.scanLine(y));
+        for (int x = 0; x < moved.width(); ++x) line[x] = qRgb((x * 3 + y) % 256, (y * 5) % 256, ((x / 40 + y / 40) % 2) * 200);
+    }
+    QImage shifted(moved.size(), QImage::Format_RGB32);
+    shifted.fill(Qt::black);
+    {
+        QPainter painter(&shifted);
+        painter.drawImage(QPoint(7, 4), moved);
+    }
+    const double fluidGpu = time([&] { return media::interpolateFrames(moved, shifted, 0.5); });
+    qputenv("LUMENIS_GPU_COMPOSE", "0");
+    const double warpCpu = time([&] { return media::composeImage(warped, 10); });
+    const double fluidCpu = time([&] { return media::interpolateFrames(moved, shifted, 0.5); });
     if (mode.isNull()) {
         qunsetenv("LUMENIS_GPU_COMPOSE");
     } else {
@@ -328,6 +360,18 @@ int printGpuInfo() {
     }
     std::printf("1080p frame composed (corrected clip under a Picture-in-Picture): GPU %.2f ms, processor %.2f ms\n",
                 frameGpu, frameCpu);
+    std::printf("1080p frame for the monitors (the same, as 8-bit display pixels): GPU %.2f ms, processor %.2f ms\n",
+                shownGpu, shownCpu);
+    std::printf("1080p frame with a 3D Warp, for the monitors: GPU %.2f ms, processor %.2f ms\n", warpGpu, warpCpu);
+    std::printf("1080p FluidMotion in-between frame: GPU %.2f ms, processor %.2f ms\n", fluidGpu, fluidCpu);
+    // The card's cost that does not grow with the picture: a chain of one step on a 16-pixel picture (the hand-over to
+    // the device's thread, a frame on the device, waiting for it, a read-back).
+    const Picture tiny = Picture::solid(4, 4, QColor(10, 20, 30));
+    const double fixed = time([&] {
+        gpu::Chain chain;
+        return chain.run(chain.faded(chain.input(tiny), 0.5));
+    });
+    std::printf("GPU round trip of a 16-pixel step (its fixed cost): %.2f ms\n", fixed);
     return 0;
 }
 

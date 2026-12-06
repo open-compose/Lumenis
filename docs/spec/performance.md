@@ -14,6 +14,8 @@ same work, and prints the median and fastest of its timed runs after one untimed
 | `compose_3d_warp_1080p` | a 1080p frame through a rotated and scaled 3D Warp |
 | `compose_blur_1080p` | a 1080p frame through the Blur Effect |
 | `compose_color_correction_1080p` | a 1080p frame through a Color Correction (gain and saturation) |
+| `optical_flow_1080p` | the motion between two 1080p frames, the second the first moved (`media::estimateFlow`, FluidMotion) |
+| `fluidmotion_frame_1080p` | a FluidMotion in-between frame of those two (`media::interpolateFrames`; on the card where it is used, docs/spec/gpu.md) |
 | `encode_ffv1_1080p` | encoding 25 1080p frames as FFV1 (`media::MediaWriter`) |
 | `decode_ffv1_1080p` | decoding those 25 frames in order (`media::VideoReader`) |
 | `seek_ffv1_1080p` | 10 of them out of order, as scrubbing reads them |
