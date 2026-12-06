@@ -2160,8 +2160,9 @@ Direct3D's WARP).
 **Status (Phase 13, 2026-12-05):** G1 and G2 are done. Neither makes playback faster yet: the compositor still works on
 the processor until G3 hands it chains. One blend with its upload and read-back costs more than the processor's
 (1080p: 21.5 ms against 2.7 ms on the owner's RTX 5060 Ti, 15.8 ms against 2.1 ms on their M1, 96 ms against 2.7 ms on
-llvmpipe; docs/spec/gpu.md "Checking it"); a chain pays that round trip once for all its steps, and `--gpu-info` now
-times one (dissolve, colour correction, blur, Picture-in-Picture) for the owner to run on their machines. Next, G3:
+llvmpipe; docs/spec/gpu.md "Checking it"); a chain pays that round trip once for all its steps: a dissolve, colour
+correction, blur and Picture-in-Picture at 1080p take 25.8 ms on the RTX against the processor's 113.3 ms, and 37.8 ms
+on the M1 against 104.2 ms (2026.10, `--gpu-info`). Next, G3:
 the compositor builds a chain for a frame whose effects all have GPU steps, with decoded frames uploaded once in their
 own bit depth and tables kept on the card.
 

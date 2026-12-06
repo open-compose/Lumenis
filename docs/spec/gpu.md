@@ -106,8 +106,18 @@ tool's limit, p.662) and the twelve vectors.
   a border, level, move and crop, Resize up and to nothing, Stabilize; blurs to a radius of 45; a long chain, run twice
   (the pool's textures reused), and the refusals.
 - `cutthulhu --gpu-info` also times a chain of a frame's effects at 1080p: a dissolve, a colour correction, a blur and a
-  Picture-in-Picture over a third picture, each picture uploaded once. On llvmpipe (4 cores): 376 ms against the
-  processor's 232 ms (llvmpipe is the processor too); the owner's cards are to be measured.
+  Picture-in-Picture over a third picture, each picture uploaded once. The owner's machines with 2026.10 (2026-12-06):
+
+  | Machine | One dissolve, GPU / processor | The chain of four, GPU / processor |
+  |---|---|---|
+  | Windows PC, RTX 5060 Ti (Direct3D 11) | 21.92 / 2.77 ms | 25.81 / 113.30 ms (4.4 times faster) |
+  | Mac mini, M1 (Metal) | 17.40 / 2.19 ms | 37.80 / 104.20 ms (2.8 times faster) |
+  | CI container, llvmpipe (Vulkan, 4 cores) | 68 / 1.4 ms | 376 / 232 ms (llvmpipe is the processor too) |
+
+  The chain's three uploads and one read-back cost about what one dissolve's did, and the four steps add 4 ms on the
+  RTX and 20 ms on the M1: the card pays as soon as a frame has more than one effect. At 25 fps a frame has 40 ms, which
+  the chain now fits on both machines and the processor does not; uploading in the frames' own bit depth and keeping the
+  result on the card for display (G3, G4) take most of the rest away.
 
 ## The steps
 
