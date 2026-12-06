@@ -106,5 +106,13 @@ lumenis_add_test(tst_fields SOURCES tst_fields.cpp LIBS lumenis::media)
 lumenis_add_test(tst_fluid_fx SOURCES tst_fluid_fx.cpp LIBS lumenis::media)
 # Render Effect: precomputes and playing them (docs/spec/rendering.md).
 lumenis_add_test(tst_render SOURCES tst_render.cpp LIBS lumenis::media)
+# Again with frames composed on the card (G3, LUMENIS_GPU_COMPOSE=1): CI's Linux runners have only a software renderer,
+# which the compositor leaves alone unless told, while Windows' and macOS's devices take frames by themselves; this is
+# where a difference between the two paths shows on Linux first (it found renders read twice, 2026-12-06).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND LUMENIS_XVFB_RUN)
+    add_test(NAME tst_render_on_card COMMAND ${LUMENIS_XVFB_RUN} -a $<TARGET_FILE:tst_render>
+             -o ${LUMENIS_TEST_LOGS}/tst_render_on_card.txt,txt -o -,txt)
+    set_tests_properties(tst_render_on_card PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=xcb;LUMENIS_GPU_COMPOSE=1" LABELS core)
+endif()
 
 lumenis_isolate_media_drives()

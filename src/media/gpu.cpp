@@ -428,6 +428,14 @@ Chain::Image Chain::colorCorrected(Image picture, const model::ColorCorrection& 
     return i;
 }
 
+std::optional<Picture> Chain::inputPicture(Image image) const {
+    if (!d_->has(image)) return std::nullopt;
+    const Data::Node& n = d_->nodes[static_cast<std::size_t>(image)];
+    if (n.kernel >= 0) return std::nullopt;
+    if (!n.image.isNull()) return Picture::fromImage(n.image, n.size.width(), n.size.height());
+    return *n.picture;
+}
+
 QSize Chain::size(Image image) const {
     return d_->has(image) ? d_->nodes[static_cast<std::size_t>(image)].size : QSize();
 }

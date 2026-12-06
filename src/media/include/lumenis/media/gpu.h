@@ -134,6 +134,10 @@ public:
     // for a correction whose curves have more points than the parameters hold.
     Image colorCorrected(Image picture, const model::ColorCorrection& correction);
 
+    // An input's picture as it was given (an 8-bit one as Picture::fromImage() makes it at its size); nothing for a step.
+    // For a chain whose result turns out to be one of its inputs, which needs no card.
+    std::optional<Picture> inputPicture(Image image) const;
+
     // The picture's width and height (0 for an image this chain does not have).
     QSize size(Image image) const;
     // Whether a step was refused (sizes); run() then returns nothing.

@@ -316,6 +316,10 @@ std::optional<Picture> gpuComposeFrame(const Composition& c, std::int64_t frame,
     if (mode == Mode::Auto && plan.processorCost() < kRoundTrip) return std::nullopt;
     Walk walk(c, frame, missing, true);
     if (!walk.run() || walk.blank() || walk.chain().failed()) return std::nullopt;
+    // A frame that came to one picture as it was read (a render in date over everything, at 32-bit): that picture,
+    // without the card, and without the processor reading it again.
+    if (auto same = walk.chain().inputPicture(walk.result())) return same;
+
     return walk.chain().run(walk.result());
 }
 
