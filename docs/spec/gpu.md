@@ -138,6 +138,22 @@ byte. `--gpu-info` adds the composed frame as the monitors take it, and the card
 16-pixel picture), which tells the transfers from the rest of the round trip. On llvmpipe (2026-12-06): the frame for
 the monitors 174 ms against the floats' 194 ms; the fixed cost 0.18 ms.
 
+The owner's machines with 2026.12 (2026-12-06), 1080p:
+
+| | Windows PC, RTX 5060 Ti (Direct3D 11) | Mac mini, M1 (Metal) |
+|---|---|---|
+| Composed frame read back as floats, GPU / processor | 22.77 / 61.77 ms | 17.30 / 91.37 ms |
+| The same frame for the monitors, in bytes, GPU / processor | **8.67** / 63.68 ms (7.3 times faster) | **13.54** / 93.84 ms (6.9 times) |
+| A frame with a 3D Warp for the monitors, GPU / processor | **8.39** / 61.97 ms (7.4 times) | **12.20** / 82.35 ms (6.8 times) |
+| A FluidMotion in-between frame, GPU / processor | **15.56** / 40.66 ms (2.6 times) | **15.34** / 57.33 ms (3.7 times) |
+| A one-step chain on 16 pixels (the fixed cost) | 0.13 ms | 0.34 ms |
+| One dissolve, two float uploads and a float read-back | 21.60 / 2.74 ms | 15.54 / 2.12 ms |
+
+The fixed cost of a round trip is a fraction of a millisecond: the card's time was the data. Reading back a 1080p frame
+in floats (33 MB) costs about 14 ms on the RTX and 4 ms on the M1; in bytes (8 MB) a fraction of that, so a frame for
+the monitors now takes 8.7 and 13.5 ms, within a 50 fps frame on the RTX and a 60 fps one on neither. What is left is
+the uploads, already in bytes, and the frames' own decoding; a single dissolve still goes to the processor (auto mode).
+
 ## The heavy effects (G5)
 
 Taken as far as each pays: the effects that cost the processor most a frame, each as a step mirroring the processor's

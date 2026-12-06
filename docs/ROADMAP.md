@@ -2194,7 +2194,10 @@ correction, blur and Picture-in-Picture at 1080p take 25.8 ms on the RTX against
 on the M1 against 104.2 ms (2026.10, `--gpu-info`). `--gpu-info` now also times a composed frame both ways, for the
 owner's machines. G4 is done as the display's read-back in bytes (drawing from the card cannot be done in this design;
 docs/spec/gpu.md "Display"). G5 is done for FluidMotion and the 3D Warp; the Illusion FX wait until one is reported
-slow. Left: the owner's `--gpu-info` with these, and playback runs on their machines.
+slow. The owner's `--gpu-info` with 2026.12: a 1080p frame for the monitors (a corrected clip under a
+Picture-in-Picture, or a 3D Warp) in 8.4-8.7 ms on the RTX 5060 Ti and 12.2-13.5 ms on the M1, about seven times the
+processor's speed; a FluidMotion frame 2.6 and 3.7 times; a round trip's fixed cost 0.13 and 0.34 ms
+(docs/spec/gpu.md "Display"). Left: playback runs on their machines.
 
 ## 6. Immediate next steps
 
