@@ -417,6 +417,14 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts\get-ffmpeg.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Python for the checks
+        # install-qt-action sets up the newest Python (3.15 from December
+        # 2026), for which OpenTimelineIO has no wheel and will not build here,
+        # so the interchange checks were skipped; 3.13 as on macOS.
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
       - name: Python packages for the checks
         # As on the other platforms (BUILDING.md, "Python packages for the
         # checks"). A machine with the environment made already names it in

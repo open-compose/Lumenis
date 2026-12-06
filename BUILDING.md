@@ -1191,6 +1191,11 @@ cmake --preset ci -DPython3_EXECUTABLE=$HOME/.cutthulhu-venv/bin/python
 On Windows: `py scripts\check-python.py`, then `cmake --preset ci
 -DPython3_EXECUTABLE="$HOME\.cutthulhu-venv\Scripts\python.exe"`.
 
+Use Python 3.13 for the environment: OpenTimelineIO 0.18.1 has wheels up to 3.13, and newer Pythons build it from source
+(it reads no JSON when built so on macOS, and did not build on Windows with 3.15). CI pins 3.13 in its macOS and
+Windows jobs ("Python for the checks"): from December 2026 the Qt install action's newest Python, 3.15, left the Windows
+interchange checks skipped.
+
 **CI** runs the script in every job before configuring ("Python packages
 for the checks") and configures with that Python. If the environment cannot
 be made, the step is marked failed with an error annotation and the job goes

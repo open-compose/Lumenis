@@ -64,26 +64,29 @@ vec2 lumaPoint(int range, int i) {
     return (i % 2) == 0 ? v.xy : v.zw;
 }
 
-// model::lumaRangeWeights().
-vec3 rangeWeights(float brightness) {
-    vec3 w;
-    for (int r = 0; r < 3; ++r) {
-        int n = int(p[kLumaCounts][r]);
-        float v = lumaPoint(r, 0).y;
-        if (brightness >= lumaPoint(r, n - 1).x) {
-            v = lumaPoint(r, n - 1).y;
-        } else {
-            for (int i = 1; i < n; ++i) {
-                vec2 b = lumaPoint(r, i);
-                if (brightness > b.x) continue;
-                vec2 a = lumaPoint(r, i - 1);
-                float t = b.x > a.x ? (brightness - a.x) / (b.x - a.x) : 0.0;
-                v = a.y + (b.y - a.y) * clamp(t, 0.0, 1.0);
-                break;
-            }
+// One luma range curve's value at a brightness (model::lumaRangeWeights()' walk), at least 0.
+float rangeValue(int r, float brightness) {
+    int n = int(p[kLumaCounts][r]);
+    float v = lumaPoint(r, 0).y;
+    if (brightness >= lumaPoint(r, n - 1).x) {
+        v = lumaPoint(r, n - 1).y;
+    } else {
+        for (int i = 1; i < n; ++i) {
+            vec2 b = lumaPoint(r, i);
+            if (brightness > b.x) continue;
+            vec2 a = lumaPoint(r, i - 1);
+            float t = b.x > a.x ? (brightness - a.x) / (b.x - a.x) : 0.0;
+            v = a.y + (b.y - a.y) * clamp(t, 0.0, 1.0);
+            break;
         }
-        w[r] = max(0.0, v);
     }
+    return max(0.0, v);
+}
+
+// model::lumaRangeWeights(). Direct3D's compiler cannot write a vector's component chosen by a loop's index unless it
+// can unroll the loop, so the components are written one by one here and below.
+vec3 rangeWeights(float brightness) {
+    vec3 w = vec3(rangeValue(0, brightness), rangeValue(1, brightness), rangeValue(2, brightness));
     float sum = w.x + w.y + w.z;
     if (sum <= 0.0) return vec3(0.0, 1.0, 0.0);
     return w / sum;
@@ -113,22 +116,23 @@ vec3 hslPixel(vec3 rgb) {
     return toRgb(c);
 }
 
+// One output channel's row: its four components' sum, or the channel as it was when the row is not adjusted.
+float channelValue(int ch, float was, float components[8]) {
+    if (p[kChannels][ch] < 0.5) return was;
+    float v = 0.0;
+    for (int n = 0; n < 4; ++n) {
+        vec4 part = p[kChannels + 1 + ch * 4 + n];
+        v += part.x * components[clamp(int(part.y), 0, 7)];
+    }
+    return clamp(v, 0.0, 1.0);
+}
+
 vec3 channelsPixel(vec3 rgb) {
     float y = kR * rgb.r + kG * rgb.g + kB * rgb.b;
     vec3 ycc = toYcc(rgb);
     // Red, Green, Blue, Luma, Cr, Cb, Offset (color_correction.cpp's Component).
     float components[8] = float[8](rgb.r, rgb.g, rgb.b, y, 0.5 + ycc.z, 0.5 + ycc.y, 1.0, 0.0);
-    vec3 out_ = rgb;
-    for (int ch = 0; ch < 3; ++ch) {
-        if (p[kChannels][ch] < 0.5) continue;
-        float v = 0.0;
-        for (int n = 0; n < 4; ++n) {
-            vec4 part = p[kChannels + 1 + ch * 4 + n];
-            v += part.x * components[clamp(int(part.y), 0, 7)];
-        }
-        out_[ch] = clamp(v, 0.0, 1.0);
-    }
-    return out_;
+    return vec3(channelValue(0, rgb.r, components), channelValue(1, rgb.g, components), channelValue(2, rgb.b, components));
 }
 
 // model::levelsValue() with the tab's two vec4s at `at`.
@@ -151,9 +155,9 @@ float level8(int at, float v) { return (levelsValue(at, 16.0 + 219.0 * v) - 16.0
 
 vec3 levelsPixel(vec3 rgb) {
     if (p[kLevels].x > 0.5) rgb = vec3(level8(kLevels, rgb.r), level8(kLevels, rgb.g), level8(kLevels, rgb.b));
-    for (int ch = 0; ch < 3; ++ch) {
-        if (p[kLevels + 2 + ch * 2].x > 0.5) rgb[ch] = level8(kLevels + 2 + ch * 2, rgb[ch]);
-    }
+    if (p[kLevels + 2].x > 0.5) rgb.r = level8(kLevels + 2, rgb.r);
+    if (p[kLevels + 4].x > 0.5) rgb.g = level8(kLevels + 4, rgb.g);
+    if (p[kLevels + 6].x > 0.5) rgb.b = level8(kLevels + 6, rgb.b);
     bool luma = p[kLevels + 8].x > 0.5, composite = p[kLevels + 10].x > 0.5;
     if (luma || composite) {
         vec3 c = toYcc(rgb);
@@ -191,10 +195,10 @@ float curve8(int graph, int n, float v) { return clamp(curveValue(graph, n, v * 
 vec3 curvesPixel(vec3 rgb) {
     int master = int(p[kCurveCounts].x);
     if (master > 0) rgb = vec3(curve8(0, master, rgb.r), curve8(0, master, rgb.g), curve8(0, master, rgb.b));
-    for (int ch = 0; ch < 3; ++ch) {
-        int n = int(p[kCurveCounts][ch + 1]);
-        if (n > 0) rgb[ch] = curve8(ch + 1, n, rgb[ch]);
-    }
+    int red = int(p[kCurveCounts].y), green = int(p[kCurveCounts].z), blue = int(p[kCurveCounts].w);
+    if (red > 0) rgb.r = curve8(1, red, rgb.r);
+    if (green > 0) rgb.g = curve8(2, green, rgb.g);
+    if (blue > 0) rgb.b = curve8(3, blue, rgb.b);
     return rgb;
 }
 
