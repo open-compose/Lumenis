@@ -1192,7 +1192,7 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   2026-12-05** (transcription's messages below; its macOS job needed three tries for want of a runner). **Cutthulhu 2026.8 was
   published on 2026-12-05** (the bundled transcription engine and the items below; its run passed first time).
   **Cutthulhu 2026.9 was published on 2026-12-05** (parallel import and the GPU path's G1 below; its run passed first time).
-  **Cutthulhu 2026.10 was published on 2026-12-06** (the GPU path's G2 below; its run passed first time). **Cutthulhu 2026.11 was published on 2026-12-06** (G3 below; its macOS job re-run once for a runner without DNS). The next release: Actions > Release on `main` with no version. Before a release run, run
+  **Cutthulhu 2026.10 was published on 2026-12-06** (the GPU path's G2 below; its run passed first time). **Cutthulhu 2026.11 was published on 2026-12-06** (G3 below; its macOS job re-run once for a runner without DNS). **Cutthulhu 2026.12 was published on 2026-12-06** (G4 and G5 below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
   a changed packaging step's shell locally on a dummy folder (each run takes an hour). Media Foundation's encoders
   refuse the GUI thread's single-threaded COM apartment, so `MediaWriter` calls them on an `EncoderThread`
   (`LUMENIS_ENCODER_THREAD=1` sends every encoder there, for tests); a new encoder call goes through `onEncoder`.
