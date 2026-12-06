@@ -2077,7 +2077,13 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
-**Status (Phase 12, 2026-12-05): Cutthulhu 2026.9 was published on 2026-12-05** (tag `v2026.9`, the same 17 files):
+**Status (Phase 12, 2026-12-06): Cutthulhu 2026.10 was published on 2026-12-06** (tag `v2026.10`, the same 17 files):
+Phase 13's G2, the core operations as chains on the GPU (dissolves and blends, Picture-in-Picture, Resize, Stabilize,
+Blur, colour transformations and LUT files, colour correction), and `--gpu-info`'s chain timing; nothing in the app
+runs on the card yet (G3). Its release run passed first time. The owner's `--gpu-info` with it: the chain 4.4 times the
+processor's speed on the RTX 5060 Ti and 2.8 times on the M1 (docs/spec/gpu.md).
+
+Cutthulhu 2026.9 was published on 2026-12-05 (tag `v2026.9`, the same 17 files):
 Import transcodes several clips at once (the owner's report that importing into a bin was slow), and Phase 13's G1, the
 GPU device, with Disable GPU effects, Software OpenGL, the About box's Graphics row and `--gpu-info`. Every package was
 built with the GPU path (`LUMENIS_REQUIRE_GPU` in the dist presets). Its release run passed first time. The owner's

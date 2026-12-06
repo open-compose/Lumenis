@@ -1191,7 +1191,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   (Extract at the end and smooth waveforms below; its run passed first time). **Cutthulhu 2026.7 was published on
   2026-12-05** (transcription's messages below; its macOS job needed three tries for want of a runner). **Cutthulhu 2026.8 was
   published on 2026-12-05** (the bundled transcription engine and the items below; its run passed first time).
-  **Cutthulhu 2026.9 was published on 2026-12-05** (parallel import and the GPU path's G1 below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
+  **Cutthulhu 2026.9 was published on 2026-12-05** (parallel import and the GPU path's G1 below; its run passed first time).
+  **Cutthulhu 2026.10 was published on 2026-12-06** (the GPU path's G2 below; its run passed first time). The next release: Actions > Release on `main` with no version. Before a release run, run
   a changed packaging step's shell locally on a dummy folder (each run takes an hour). Media Foundation's encoders
   refuse the GUI thread's single-threaded COM apartment, so `MediaWriter` calls them on an `EncoderThread`
   (`LUMENIS_ENCODER_THREAD=1` sends every encoder there, for tests); a new encoder call goes through `onEncoder`.
@@ -1229,7 +1230,7 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   releases; test `tst_gpu`, run under `xvfb-run` on Linux), is done. G2, the core operations as chains (`gpu::Chain`:
   pictures uploaded once, steps kept on the card, one read-back; kernels share `src/media/shaders/common.glsl`'s layout;
   the dissolve family, `placed` from `gpu::placementOf`, `blurred`, `colorTransformed` with `ColorStep::lut`/`cdlSop`,
-  `colorCorrected` from `CorrectionPlan::gpuParameters`; test `tst_gpu`, docs/spec/gpu.md "Chains"), is done. A new GPU
+  `colorCorrected` from `CorrectionPlan::gpuParameters`; test `tst_gpu`, docs/spec/gpu.md "Chains"), is done (in 2026.10). A new GPU
   step mirrors a processor function and is tested against it; change both together. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the

@@ -24,7 +24,7 @@ made (BUILDING.md "Releases").
 | 10.4 localisation | done but the reviews | native speakers' reviews of German, French, Italian and Irish (translations/glossary_*.md) |
 | 10.5 crash reports | done | a crash from the release package reads as functions and lines with its symbols (BUILDING.md "Crash reports") |
 | 10.6 update check | done (12.1), checked 2026-11-19: 2026.1 offered 2026.2 (the owner) | — |
-| 10.7 release pipeline | done (12.2): 2026.1 published 2026-11-16, 2026.2 2026-11-19 (its run passed first time), 2026.3 2026-11-19 (macOS re-run for want of a runner), 2026.4 2026-11-29, 2026.5 2026-12-01, 2026.6 2026-12-02, 2026.7 2026-12-05 (macOS re-run twice for want of a runner), 2026.8 2026-12-05 (its run passed first time; the installed transcription engine checked on each package), 2026.9 2026-12-05 (its run passed first time; the first packages built with the GPU path) | section 1 above |
+| 10.7 release pipeline | done (12.2): 2026.1 published 2026-11-16, 2026.2 2026-11-19 (its run passed first time), 2026.3 2026-11-19 (macOS re-run for want of a runner), 2026.4 2026-11-29, 2026.5 2026-12-01, 2026.6 2026-12-02, 2026.7 2026-12-05 (macOS re-run twice for want of a runner), 2026.8 2026-12-05 (its run passed first time; the installed transcription engine checked on each package), 2026.9 2026-12-05 (its run passed first time; the first packages built with the GPU path), 2026.10 2026-12-06 (its run passed first time) | section 1 above |
 | 10.0 going public | done (2026-11-15) | the community files after §2.2; run 423, stuck queued, deleted from the Actions page or by GitHub Support |
 
 ## 3. Gates the phases left open
