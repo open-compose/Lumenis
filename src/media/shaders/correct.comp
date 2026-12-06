@@ -204,7 +204,9 @@ vec3 curvesPixel(vec3 rgb) {
 
 // (hue, saturation) on the wheels (color_correction.cpp's wheelPlace()).
 vec2 wheelPlace(vec3 c) {
-    float hue = (atan(c.z, c.y) - p[1].x) * 180.0 / kPi;
+    // atan(0, 0) is undefined in GLSL and HLSL (NaN on Direct3D's WARP); std::atan2 gives 0, so a grey pixel does here.
+    float angle = c.y == 0.0 && c.z == 0.0 ? 0.0 : atan(c.z, c.y);
+    float hue = (angle - p[1].x) * 180.0 / kPi;
     return vec2(remainder360(hue), length(c.yz) / 0.5 * 100.0);
 }
 
