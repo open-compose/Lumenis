@@ -148,6 +148,8 @@ cp "$work/sherpa-onnx-pyannote-segmentation-3-0/model.onnx" "$out/pyannote-segme
 cp "$work/sherpa-onnx-pyannote-segmentation-3-0/LICENSE" "$out/licenses/pyannote-segmentation-3.0-LICENSE.txt"
 fetch "$embedding_url" "$work/$embedding_file" "$embedding_sha256"
 cp "$work/$embedding_file" "$out/3dspeaker-campplus-zh-en.onnx"
+# The model is Apache-2.0 (its page on ModelScope; THIRD-PARTY-NOTICES.md): the licence's text, which sherpa-onnx's is.
+cp "$work/sherpa/LICENSE" "$out/licenses/3dspeaker-campplus-zh-en-LICENSE.txt"
 
 # It runs where it is: on two seconds of silence it loads both models and finds nobody speaking.
 python3 - "$work/silence.wav" <<'EOF'

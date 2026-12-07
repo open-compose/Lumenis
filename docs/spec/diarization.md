@@ -66,7 +66,7 @@ the first and last turns must come out as one speaker and the middle one as the 
 diarization engine" (`.github/workflows/diarization.yml`) builds the folder and runs the check on every platform when
 these files change. The release workflow takes the folder up once that passes everywhere.
 
-Open before the packages carry it: the CAM++ model's own page on ModelScope
-(`https://www.modelscope.cn/models/iic/speech_campplus_sv_zh_en_16k-common_advanced`) is to be read for its licence;
-the 3D-Speaker project that made it is Apache-2.0, and ModelScope could not be reached from the session that built
-this.
+The CAM++ model's own page on ModelScope
+(`https://www.modelscope.cn/models/iic/speech_campplus_sv_zh_en_16k-common_advanced`) gives Apache-2.0, as the
+3D-Speaker project that made it is (the owner read it, 2026-12-07; ModelScope could not be reached from the session
+that built this).

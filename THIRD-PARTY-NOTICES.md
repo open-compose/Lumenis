@@ -144,8 +144,8 @@ installs with the program. Built in:
   `24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488`) and 3D-Speaker's CAM++
   voiceprint model for English and Chinese, `speech_campplus_sv_zh_en_16k-common_advanced` (the
   3D-Speaker project is Apache-2.0, Copyright Alibaba; SHA-256
-  `53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b`). Before the packages carry it,
-  the model's own page on ModelScope is to be checked for its licence (ROADMAP 14.1).
+  `53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b`). The model's own page on
+  ModelScope gives Apache-2.0 too (the owner, 2026-12-07); `licenses/` carries the Apache-2.0 text for it.
 
 It is not in the release packages yet: the release workflow takes it up once the workflow
 "Speaker diarization engine" (`.github/workflows/diarization.yml`) passes on every platform.

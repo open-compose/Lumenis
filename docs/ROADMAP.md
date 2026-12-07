@@ -2267,8 +2267,8 @@ the recording's length; the package grows by ONNX Runtime and the two models (to
 `cmake/Diarization.cmake`; docs/spec/diarization.md) and works on Linux: two synthesised voices taking turns come out as
 two speakers at the right times, with the number of speakers given and counted (`scripts/check-diarization.py`, 19 s of
 speech in under 5 s on four cores). Left in 14.1: the workflow "Speaker diarization engine" passing on macOS and
-Windows, then the release workflow carrying the folder and its installer checks; and the CAM++ model's licence on its
-ModelScope page, which could not be reached from here (the owner to confirm).
+Windows, then the release workflow carrying the folder and its installer checks. The CAM++ model's page on ModelScope
+gives Apache-2.0 (the owner, 2026-12-07).
 
 ## 6. Immediate next steps
 

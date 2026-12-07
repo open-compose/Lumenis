@@ -112,10 +112,12 @@ jobs:
         run: scripts/build-release-ffmpeg.sh "$HOME/ffmpeg-release"
       - name: Transcription engine (whisper-cli with Metal, ggml-base.bin)
         run: scripts/build-whisper.sh "$HOME/whisper-bundle"
+      - name: Speaker diarization engine (sherpa-onnx, lumenis-diarize and its models)
+        run: scripts/build-diarization.sh "$HOME/diarization-bundle"
       - name: Configure
         run: >-
           cmake --preset dist-macos -DFFMPEG_ROOT="$HOME/ffmpeg-release" -DPRODUCT_VERSION="$VERSION"
-          -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle"
+          -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle" -DLUMENIS_DIARIZATION_BUNDLE="$HOME/diarization-bundle"
       - name: Build
         run: cmake --build --preset dist-macos
       - name: Test
@@ -142,6 +144,8 @@ jobs:
           "$app/Contents/MacOS/Cutthulhu" --list-providers | tee providers.txt
           grep -E 'org\.ggml\.whisper-cli .* available$' providers.txt
           python3 scripts/check-whisper.py --cli "$app/Contents/MacOS/whisper-cli" --model "$app/Contents/Resources/whisper/ggml-base.bin"
+          # The speaker diarization engine it carries, from the package (its libraries in Contents/Frameworks).
+          python3 scripts/check-diarization.py --program "$app/Contents/MacOS/lumenis-diarize" --models "$app/Contents/Resources/diarization"
           # The volume can still be busy for a moment after the app quits (Spotlight indexing it, "Resource busy",
           # CI 2026-11-17): a few tries, then forced.
           for try in 1 2 3 4 5; do hdiutil detach "$mnt" && break; sleep 3; done
@@ -193,9 +197,16 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-whisper.ps1 -OutDir "$env:USERPROFILE\whisper-bundle" -InstallVulkanSdk
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Speaker diarization engine (sherpa-onnx, lumenis-diarize and its models)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-diarization.ps1 -OutDir "$env:USERPROFILE\diarization-bundle"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Configure
         shell: pwsh
-        run: cmake --preset dist -DPRODUCT_VERSION="$env:VERSION" -DLUMENIS_WHISPER_BUNDLE="$env:USERPROFILE/whisper-bundle"
+        run: >-
+          cmake --preset dist -DPRODUCT_VERSION="$env:VERSION" -DLUMENIS_WHISPER_BUNDLE="$env:USERPROFILE/whisper-bundle"
+          -DLUMENIS_DIARIZATION_BUNDLE="$env:USERPROFILE/diarization-bundle"
       - name: Build
         run: cmake --build --preset dist
       - name: Test
@@ -229,6 +240,9 @@ jobs:
           Write-Host $providers
           if ($providers -notmatch '(?m)org\.ggml\.whisper-cli .* available\s*$') { Write-Error 'whisper-cli is not available'; exit 1 }
           python scripts/check-whisper.py --cli "$dir\whisper\whisper-cli.exe" --model "$dir\whisper\ggml-base.bin"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # The speaker diarization engine it carries.
+          python scripts/check-diarization.py --program "$dir\diarization\lumenis-diarize.exe" --models "$dir\diarization"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $p = Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn' -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
@@ -276,10 +290,12 @@ jobs:
         run: scripts/build-release-ffmpeg.sh "$HOME/ffmpeg-release"
       - name: Transcription engine (whisper-cli with Vulkan, ggml-base.bin)
         run: scripts/build-whisper.sh "$HOME/whisper-bundle"
+      - name: Speaker diarization engine (sherpa-onnx, lumenis-diarize and its models)
+        run: scripts/build-diarization.sh "$HOME/diarization-bundle"
       - name: Configure
         run: >-
           cmake --preset dist -DFFMPEG_ROOT="$HOME/ffmpeg-release" -DPRODUCT_VERSION="$VERSION"
-          -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle"
+          -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle" -DLUMENIS_DIARIZATION_BUNDLE="$HOME/diarization-bundle"
       - name: Build
         run: cmake --build --preset dist
       - name: Test
@@ -303,6 +319,9 @@ jobs:
           grep -E 'org\.ggml\.whisper-cli .* available$' providers.txt
           whisper=build/dist/squashfs-root/usr/libexec/cutthulhu/whisper
           python3 scripts/check-whisper.py --cli "$whisper/whisper-cli" --model "$whisper/ggml-base.bin"
+          # The speaker diarization engine it carries.
+          diarization=build/dist/squashfs-root/usr/libexec/cutthulhu/diarization
+          python3 scripts/check-diarization.py --program "$diarization/lumenis-diarize" --models "$diarization"
           sudo apt-get install -y --no-install-recommends weston
           scripts/check-appimage-wayland.sh "$appimage"
       - name: Upload to the draft release
@@ -334,8 +353,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends libvulkan-dev glslc spirv-headers espeak-ng
       - name: Transcription engine (whisper-cli with Vulkan, ggml-base.bin)
         run: scripts/build-whisper.sh "$HOME/whisper-bundle"
+      - name: Speaker diarization engine (sherpa-onnx, lumenis-diarize and its models)
+        run: scripts/build-diarization.sh "$HOME/diarization-bundle"
       - name: Configure
-        run: cmake --preset dist -DPRODUCT_VERSION="$VERSION" -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle"
+        run: >-
+          cmake --preset dist -DPRODUCT_VERSION="$VERSION" -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle"
+          -DLUMENIS_DIARIZATION_BUNDLE="$HOME/diarization-bundle"
       - name: Build
         run: cmake --build --preset dist
       - name: Test
@@ -353,6 +376,8 @@ jobs:
           cutthulhu --list-providers | tee providers.txt
           grep -E 'org\.ggml\.whisper-cli .* available$' providers.txt
           python3 scripts/check-whisper.py --cli /usr/libexec/cutthulhu/whisper/whisper-cli --model /usr/libexec/cutthulhu/whisper/ggml-base.bin
+          # The speaker diarization engine it carries.
+          python3 scripts/check-diarization.py --program /usr/libexec/cutthulhu/diarization/lumenis-diarize --models /usr/libexec/cutthulhu/diarization
           sudo apt-get remove -y cutthulhu
           test ! -e /usr/bin/cutthulhu
           test ! -e /usr/libexec/cutthulhu

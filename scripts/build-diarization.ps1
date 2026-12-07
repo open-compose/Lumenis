@@ -119,6 +119,8 @@ try {
     $embedding = Join-Path $work $EmbeddingFile
     Fetch-Checked $EmbeddingUrl $embedding $EmbeddingSha256
     Copy-Item $embedding "$OutDir\3dspeaker-campplus-zh-en.onnx"
+    # The model is Apache-2.0 (its page on ModelScope; THIRD-PARTY-NOTICES.md): the licence's text, which sherpa-onnx's is.
+    Copy-Item "$work\sherpa\LICENSE" "$OutDir\licenses\3dspeaker-campplus-zh-en-LICENSE.txt"
 
     # It runs where it is: on two seconds of silence it loads both models and finds nobody speaking. Its progress
     # lines go to stderr, which Windows PowerShell turns into a terminating error under 'Stop', so it runs under
