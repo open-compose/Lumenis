@@ -2263,7 +2263,12 @@ transcripts come with "Speaker 1", "Speaker 2" ... already told apart (p.444-445
 some lines (8.2b2's tools); giving the number of speakers helps most. Diarization on the processor takes a fraction of
 the recording's length; the package grows by ONNX Runtime and the two models (to be measured in 14.1).
 
-**Status (Phase 14, 2026-12-07):** planned; not started.
+**Status (Phase 14, 2026-12-07):** 14.1 is under way. The engine is built (`tools/diarize`, `scripts/build-diarization.*`,
+`cmake/Diarization.cmake`; docs/spec/diarization.md) and works on Linux: two synthesised voices taking turns come out as
+two speakers at the right times, with the number of speakers given and counted (`scripts/check-diarization.py`, 19 s of
+speech in under 5 s on four cores). Left in 14.1: the workflow "Speaker diarization engine" passing on macOS and
+Windows, then the release workflow carrying the folder and its installer checks; and the CAM++ model's licence on its
+ModelScope page, which could not be reached from here (the owner to confirm).
 
 ## 6. Immediate next steps
 

@@ -1242,7 +1242,10 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   warp3d.cpp's own values, `warp3dOver`, `warp3d.comp`, in G3's walk; tests `tst_gpu flowFrames`/`warp3dLayers`); the
   Illusion FX wait until one is reported slow (docs/spec/gpu.md "The heavy effects"). `gpu::use()` reads
   LUMENIS_GPU_COMPOSE for every such choice. Phase 14, speaker identification in transcripts through sherpa-onnx
-  (ROADMAP, planned 2026-12-07), has not started. Every GPU operation returns nothing
+  (ROADMAP), has started: 14.1, the engine (docs/spec/diarization.md: our `lumenis-diarize` in `tools/diarize` on
+  sherpa-onnx's C API, run as a separate process; `scripts/build-diarization.*` with ONNX Runtime from Microsoft's NuGet
+  package and the models checked by SHA-256; `cmake/Diarization.cmake` with `LUMENIS_DIARIZATION_BUNDLE`;
+  `scripts/check-diarization.py` and the workflow "Speaker diarization engine"), is built; not yet in the releases. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

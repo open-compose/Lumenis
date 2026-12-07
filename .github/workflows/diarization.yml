@@ -1,0 +1,67 @@
+name: Speaker diarization engine
+
+# The lumenis-diarize the release packages will carry (ROADMAP Phase 14; docs/spec/diarization.md,
+# cmake/Diarization.cmake): built by scripts/build-diarization.sh and scripts/build-diarization.ps1 on each platform,
+# then made to tell two synthesised voices apart with the bundled models (scripts/check-diarization.py).
+# It runs when those files change, so a release run does not find a broken build an hour in, and by hand.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - scripts/build-diarization.sh
+      - scripts/build-diarization.ps1
+      - scripts/check-diarization.py
+      - tools/diarize/**
+      - cmake/Diarization.cmake
+      - .github/workflows/diarization.yml
+  workflow_dispatch:
+
+concurrency:
+  group: diarization-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS arm64
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tools
+        run: brew install ninja
+      - name: Build
+        run: scripts/build-diarization.sh "$HOME/diarization-bundle"
+      - name: Tell two voices apart
+        run: python3 scripts/check-diarization.py --program "$HOME/diarization-bundle/lumenis-diarize" --models "$HOME/diarization-bundle"
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-diarization.ps1 -OutDir "$env:USERPROFILE\diarization-bundle"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tell two voices apart
+        shell: pwsh
+        run: |
+          python scripts/check-diarization.py --program "$env:USERPROFILE\diarization-bundle\lumenis-diarize.exe" --models "$env:USERPROFILE\diarization-bundle"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build espeak-ng
+      - name: Build
+        run: scripts/build-diarization.sh "$HOME/diarization-bundle"
+      - name: Tell two voices apart
+        run: python3 scripts/check-diarization.py --program "$HOME/diarization-bundle/lumenis-diarize" --models "$HOME/diarization-bundle"

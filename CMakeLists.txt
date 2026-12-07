@@ -183,4 +183,5 @@ endif()
 
 # Before Packaging.cmake, which signs the macOS bundle after everything is in it.
 include(cmake/Whisper.cmake)
+include(cmake/Diarization.cmake)
 include(cmake/Packaging.cmake)

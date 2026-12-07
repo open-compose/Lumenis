@@ -207,7 +207,9 @@ headers in `include/lumenis/<library>/`.
   store and which bins are transcribed), made by `src/media/transcription.*` through an
   `ext::TranscriptionProvider` (whisper.cpp's `whisper-cli` built in) and queued by
   `main_window_transcripts.cpp`; Manage Speaker Names is `speaker_names_dialog.*`, the Transcribe window and Manage Transcripts `transcript_dialogs.*`; the Transcript Tool is `transcript_tool.*` showing `src/model/transcript_view.*`
-  (docs/spec/transcripts.md).
+  (docs/spec/transcripts.md). Telling the speakers apart (Phase 14, docs/spec/diarization.md) is a program of its
+  own outside the libraries, `tools/diarize` (`lumenis-diarize` on sherpa-onnx's C API), built and packaged by
+  `scripts/build-diarization.*` and `cmake/Diarization.cmake` as whisper-cli is.
 
 ## Data flow
 

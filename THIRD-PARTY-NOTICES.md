@@ -124,6 +124,32 @@ found on PATH, in the user's Whisper folder or through `LUMENIS_WHISPER`. Buildi
 Windows and Linux uses the Vulkan SDK's shader compiler; nothing of it is shipped but
 whisper.cpp's own code.
 
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) v2.0.3 (Apache-2.0, Copyright Xiaomi
+Corporation and the k2-fsa authors) tells the speakers in a recording apart for the transcripts'
+Speaker IDs (ROADMAP Phase 14; docs/spec/diarization.md). Our program `lumenis-diarize`
+(`tools/diarize`) runs it through its C API. `scripts/build-diarization.sh` and
+`scripts/build-diarization.ps1` build it with only its C API and speaker diarization, and the
+folder they fill carries every licence below in `licenses/`, which `cmake/Diarization.cmake`
+installs with the program. Built in:
+
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.28.0 (MIT, Copyright Microsoft
+  Corporation), Microsoft's own build from its NuGet package `Microsoft.ML.OnnxRuntime` (SHA-256
+  `769d1d3ea8ab6cd69f737c9dd4d4462aa4ad0ccfa106eaf506efc40d7bead5db`), with its
+  ThirdPartyNotices.txt.
+- sherpa-onnx's dependencies, at the versions its v2.0.3 pins: kaldi-native-fbank, kaldi-native-io,
+  kaldifst, kaldi-decoder, kaldi-hmm-gmm, OpenFst and simple-sentencepiece (Apache-2.0), kissfft
+  (BSD-3-Clause), utf8proc and nlohmann/json (MIT) and hclust-cpp (fastcluster, BSD-2-Clause).
+- The models, from sherpa-onnx's model releases: pyannote's segmentation-3.0 converted to ONNX (MIT,
+  Copyright 2022 CNRS; SHA-256 of the archive
+  `24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488`) and 3D-Speaker's CAM++
+  voiceprint model for English and Chinese, `speech_campplus_sv_zh_en_16k-common_advanced` (the
+  3D-Speaker project is Apache-2.0, Copyright Alibaba; SHA-256
+  `53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b`). Before the packages carry it,
+  the model's own page on ModelScope is to be checked for its licence (ROADMAP 14.1).
+
+It is not in the release packages yet: the release workflow takes it up once the workflow
+"Speaker diarization engine" (`.github/workflows/diarization.yml`) passes on every platform.
+
 [asdcplib](https://github.com/cinecert/asdcplib) (BSD-3-Clause, Copyright John
 Hurst and CineCert): its `asdcp-wrap` program wraps our JPEG 2000 frames and WAVE
 sound as the SMPTE MXF track files of a DCP (docs/spec/dcp.md). It is found on
