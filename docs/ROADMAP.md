@@ -2269,7 +2269,13 @@ right times, with the number of speakers given and counted (`scripts/check-diari
 diarization engine" and the release's installer gates); the CAM++ model's page gives Apache-2.0 (the owner). 14.2,
 speakers in transcripts, is done: `ext::DiarizationProvider` with `media::SherpaDiarizer`, `media::transcribeClip`'s
 `SpeakerIdentification`, `model::linesBySpeaker`, `MainWindow::diarizer()` for every transcription job, a failure told
-once (test `tst_diarization`). Next, 14.3: the settings, the Transcribe window's choice and Identify Speakers Again.
+once (test `tst_diarization`). 14.3, the settings and Identify Speakers Again, is done: the Transcript setting's
+Identify Speakers, Number of Speakers and Speaker Separation (Automatic); the Transcript Tool's Fast menu Identify
+Speakers Again... asking for the number of speakers (`MainWindow::identifySpeakersAgain`, `media::clipSpeakers`,
+`model::reidentifySpeakers`), keeping named speakers and lines the user set (`TranscriptLine::speakerSet`); tests
+`tst_diarization`, `tst_transcripts_ui identifiesSpeakers`. The per-request choice the plan put in "the Transcribe
+window" went to Identify Speakers Again instead: our Transcribe window chooses a sequence's tracks, and clips are
+transcribed without a dialog. Next, 14.4: accuracy on recordings with known speakers, and the owner's interviews.
 
 ## 6. Immediate next steps
 

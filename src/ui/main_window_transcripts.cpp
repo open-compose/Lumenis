@@ -34,6 +34,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QInputDialog>
 #include <QFileInfo>
 #include <QFontDialog>
 #include <QMessageBox>
@@ -104,6 +105,33 @@ std::shared_ptr<ext::DiarizationProvider> MainWindow::diarizer() const {
     const auto usable = providers_.usable<ext::DiarizationProvider>();
     return usable.empty() ? nullptr : usable.front();
 }
+
+QString MainWindow::diarizationUnavailable() const {
+    if (diarizer()) return {};
+    for (const auto& p : providers_.all()) {
+        if (!std::dynamic_pointer_cast<ext::DiarizationProvider>(p)) continue;
+        const ext::ProviderInfo info = p->info();
+        if (!providers_.isEnabled(info.id)) {
+            return tr("The speaker diarization engine %1 is switched off.").arg(QString::fromStdString(info.displayName));
+        }
+        const ext::Availability a = p->probe();
+        if (!a.available && !a.reason.empty()) return QString::fromStdString(a.reason);
+    }
+    return tr("No speaker diarization engine is installed (docs/spec/diarization.md).");
+}
+
+namespace {
+
+// The Transcript setting's speaker options (ours; Phase 14.3) as the engine's: Number of Speakers ("0" Automatic) and
+// Speaker Separation (10-90, the distance threshold in hundredths).
+ext::DiarizationOptions speakerOptions(const Settings& settings, int speakers) {
+    ext::DiarizationOptions o;
+    o.speakers = speakers >= 0 ? speakers : settings.text(QStringLiteral("Transcript"), QStringLiteral("numberOfSpeakers")).toInt();
+    o.threshold = std::clamp(settings.number(QStringLiteral("Transcript"), QStringLiteral("speakerSeparation")), 10, 90) / 100.0;
+    return o;
+}
+
+} // namespace
 
 QString MainWindow::transcriptionUnavailable() const {
     if (transcriber()) return {};
@@ -201,9 +229,13 @@ bool MainWindow::queueTranscription(const QString& binId, const model::BinItem& 
     const auto cancelled = std::make_shared<std::atomic<bool>>(false);
     // Who spoke when (Phase 14): the diarization engine when there is one; why it failed, when it did (the transcript is
     // made all the same, with the transcription engine's speaker turns).
-    const auto speakerEngine = diarizer();
+    // The Transcript setting's Identify Speakers (ours) chooses whether it is used.
+    const auto speakerEngine = settings_->flag(QStringLiteral("Transcript"), QStringLiteral("identifySpeakers"))
+                                   ? diarizer() : std::shared_ptr<ext::DiarizationProvider>();
+    const ext::DiarizationOptions speakerChoices = speakerOptions(*settings_, -1);
     const auto speakersError = std::make_shared<QString>();
-    auto work = [item, provider, options, folder, cancelled, speakerEngine, speakersError](const std::function<bool(double)>& progress) {
+    auto work = [item, provider, options, folder, cancelled, speakerEngine, speakerChoices,
+                 speakersError](const std::function<bool(double)>& progress) {
         media::ConsolidateResult result;
         QString error;
         const auto going = [&progress, &cancelled](double fraction) {
@@ -213,6 +245,7 @@ bool MainWindow::queueTranscription(const QString& binId, const model::BinItem& 
         };
         media::SpeakerIdentification speakers;
         speakers.engine = speakerEngine.get();
+        speakers.options = speakerChoices;
         const auto t = media::transcribeClip(item, *provider, options, going, &error, speakers, speakersError.get());
         if (!t) {
             result.error = error;
@@ -297,6 +330,67 @@ int MainWindow::transcribeNow(const QStringList& mobs, const QString& title) {
     return queued;
 }
 
+int MainWindow::identifySpeakersAgain(const QStringList& mobs, int speakers) {
+    if (!project_ || mobs.isEmpty()) return 0;
+    const QString title = tr("Identify Speakers Again");
+    const auto engine = diarizer();
+    if (!engine) {
+        reportFailure(this, title + QStringLiteral(": ") + diarizationUnavailable());
+        return 0;
+    }
+    const ext::DiarizationOptions options = speakerOptions(*settings_, speakers);
+    const QString folder = model::TranscriptStore().folder();
+    QSet<QString> wanted(mobs.cbegin(), mobs.cend());
+    int queued = 0;
+    for (const auto& [binId, item] : projectClips(*binContainer_, nullptr)) {
+        const QString mob = QString::fromStdString(model::mobIdOf(item).toString());
+        if (!wanted.remove(mob) || transcribing_.contains(mob) || !model::TranscriptStore(folder).has(mob)) continue;
+        // The entry is this station's while its speakers are found (p.452's locks, as transcription takes them).
+        if (!model::TranscriptStore(folder).lock(mob)) continue;
+        transcribing_.insert(mob);
+        const auto cancelled = std::make_shared<std::atomic<bool>>(false);
+        auto work = [item, engine, options, folder, mob, cancelled](const std::function<bool(double)>& progress) {
+            media::ConsolidateResult result;
+            QString error;
+            const auto going = [&progress, &cancelled](double fraction) {
+                const bool go = !progress || progress(fraction);
+                if (!go) cancelled->store(true);
+                return go;
+            };
+            const auto spans = media::clipSpeakers(item, *engine, options, going, &error);
+            if (!spans) {
+                result.error = error;
+                return result;
+            }
+            // The transcript as it is now: edits made meanwhile are kept.
+            const model::TranscriptStore store(folder);
+            std::optional<model::Transcript> t = store.load(mob);
+            if (!t) {
+                result.error = QObject::tr("The transcript of \"%1\" is gone.").arg(item.name);
+            } else if (model::reidentifySpeakers(*t, *spans)) {
+                if (model::TranscriptLock held; !store.save(*t, &held)) {
+                    result.error = held.station.isEmpty()
+                                       ? QObject::tr("The transcript of \"%1\" could not be saved in %2.").arg(item.name, folder)
+                                       : QObject::tr("%1 took over the transcript of \"%2\"; it was not saved here.").arg(held.station, item.name);
+                }
+            }
+            return result;
+        };
+        auto done = [this, mob, folder, name = item.name, title, cancelled](const media::ConsolidateResult& result) {
+            transcribing_.remove(mob);
+            model::TranscriptStore(folder).unlock(mob);
+            if (!result.error.isEmpty() && !cancelled->load()) reportFailure(this, tr("%1: \"%2\": %3").arg(title, name, result.error));
+            ++transcriptGeneration_;
+            refreshTranscriptTool();
+        };
+        backgroundQueue_->add(tr("Identify speakers in %1").arg(item.name), binId, work, BackgroundQueue::Priority::High, done,
+                              tr("Transcription"));
+        ++queued;
+    }
+    if (queued > 0) showTool(QStringLiteral("BackgroundQueue"));
+    return queued;
+}
+
 void MainWindow::setBinsTranscribed(bool included) {
     if (!transcriptionBins_ || !binContainer_->bins()) return;
     QStringList ids;
@@ -354,6 +448,19 @@ void MainWindow::setUpTranscriptTool() {
     connect(transcriptTool_, &TranscriptTool::speakerAngleChosen, this,
             [this](const QString& speaker, int angle) { assignSpeakerAngle(speaker, angle); });
     connect(transcriptTool_, &TranscriptTool::deleteRequested, this, [this](const QStringList& mobs) { deleteTranscripts(mobs); });
+    // Identify Speakers Again (ours): how many speakers, the Transcript setting's choice offered first.
+    connect(transcriptTool_, &TranscriptTool::identifySpeakersRequested, this, [this](const QStringList& mobs) {
+        QStringList choices{tr("Automatic")};
+        for (int n = 2; n <= 10; ++n) choices << QString::number(n);
+        const int setting = settings_->text(QStringLiteral("Transcript"), QStringLiteral("numberOfSpeakers")).toInt();
+        bool ok = false;
+        const QString chosen = QInputDialog::getItem(this, tr("Identify Speakers Again"), tr("Number of speakers:"), choices,
+                                                     setting >= 2 && setting <= 10 ? setting - 1 : 0, false, &ok);
+        if (!ok) return;
+        if (identifySpeakersAgain(mobs, chosen == choices.first() ? 0 : chosen.toInt()) == 0 && diarizer()) {
+            reportFailure(this, tr("Identify Speakers Again: the clips' media cannot be found in the project's bins."));
+        }
+    });
     connect(transcriptTool_, &TranscriptTool::editRequested, this,
             [this](const QString& mob, const TranscriptTool::TranscriptEdit& edit) { editTranscript(mob, edit); });
     // "Choosing the Set Font option in the fast menu opens a window to select a Font Family and Size" (p.443).

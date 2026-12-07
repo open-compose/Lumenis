@@ -1565,6 +1565,10 @@
         <source>GPU: %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The transcript of &quot;%1&quot; is gone.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -15200,6 +15204,38 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
         <source>Transcription: the speakers of &quot;%1&quot; were not told apart; its lines take the speaker turns the transcription engine found. %2</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The speaker diarization engine %1 is switched off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No speaker diarization engine is installed (docs/spec/diarization.md).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Identify Speakers Again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: &quot;%2&quot;: %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Identify speakers in %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="unfinished">Automatico</translation>
+    </message>
+    <message>
+        <source>Number of speakers:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Identify Speakers Again: the clips&apos; media cannot be found in the project&apos;s bins.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -20922,6 +20958,10 @@ I file media non vengono eliminati.</translation>
         <source>Revert</source>
         <translation type="unfinished">Ripristina</translation>
     </message>
+    <message>
+        <source>Identify Speakers Again...</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::UnmountDialog</name>
@@ -24865,6 +24905,30 @@ I file media non vengono eliminati.</translation>
     </message>
     <message>
         <source>Largest Found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Identify Speakers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Number of Speakers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>6</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>7</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>9</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Speaker Separation (Automatic)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

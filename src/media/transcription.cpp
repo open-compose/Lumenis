@@ -352,4 +352,27 @@ std::optional<model::Transcript> transcribeClip(const model::BinItem& clip, ext:
     return t;
 }
 
+std::optional<QList<model::SpeakerSpan>> clipSpeakers(const model::BinItem& clip, ext::DiarizationProvider& engine,
+                                                      const ext::DiarizationOptions& options,
+                                                      const ext::DiarizationProgress& progress, QString* error) {
+    const auto fail = [&](const QString& why) -> std::optional<QList<model::SpeakerSpan>> {
+        if (error) *error = why;
+        return std::nullopt;
+    };
+    const double seconds = clip.editRate.toDouble() > 0 ? static_cast<double>(clip.durationFrames) / clip.editRate.toDouble() : 3600.0;
+    QString why;
+    const ClipSound sound = clipSound(clip, seconds > 0 ? seconds : 3600.0, &why);
+    if (sound.samples.empty() || sound.rate <= 0) return fail(why.isEmpty() ? QStringLiteral("\"%1\" has no sound.").arg(clip.name) : why);
+    QList<model::SpeakerSpan> spans;
+    try {
+        for (const ext::SpeakerSegment& s : engine.diarize(sound.samples, sound.rate, options, progress)) {
+            spans << model::SpeakerSpan{s.startSeconds, s.endSeconds, s.speaker};
+        }
+    } catch (const std::exception& e) {
+        return fail(QString::fromStdString(e.what()));
+    }
+    if (progress && !progress(1.0)) return fail(QStringLiteral("Identifying speakers was cancelled."));
+    return spans;
+}
+
 } // namespace lumenis::media

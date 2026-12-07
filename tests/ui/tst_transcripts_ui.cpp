@@ -1,6 +1,7 @@
 // Transcription in the application (8.2a; Editing Guide p.446-448, docs/spec/transcripts.md): master clips in the bins
 // included in transcription transcribed on the Background Queue through the engine, Include/Exclude Bin in
 // Transcription with the Sidebar's status, and "Include all new bins in transcription".
+#include "lumenis/ext/diarization.h"
 #include "lumenis/ext/provider.h"
 #include "lumenis/ext/transcription.h"
 #include "lumenis/media/media.h"
@@ -94,6 +95,43 @@ public:
     std::atomic<int> calls{0};
 };
 
+// Hears four words over three seconds.
+class WordsProvider : public ext::TranscriptionProvider {
+public:
+    ext::ProviderInfo info() const override {
+        return {"test.words", "Words", ext::Category::Transcription, ext::LicenseTier::OpenSource, "", ""};
+    }
+    ext::Transcript transcribe(std::span<const float>, int, const ext::TranscriptionOptions&, const ext::TranscriptionProgress&) override {
+        ext::Transcript t;
+        t.words = {{"Hello", 0.1, 0.4, 1.0f, false}, {"there.", 0.5, 0.9, 1.0f, false}, {"Hi.", 1.2, 1.5, 1.0f, false},
+                   {"Again.", 2.2, 2.6, 1.0f, false}};
+        return t;
+    }
+};
+
+// Finds the segments it is given, keeping the options it was asked with (Phase 14).
+class SegmentsDiarizer : public ext::DiarizationProvider {
+public:
+    ext::ProviderInfo info() const override {
+        return {"test.segments", "Segments", ext::Category::Diarization, ext::LicenseTier::OpenSource, "", ""};
+    }
+    std::vector<ext::SpeakerSegment> diarize(std::span<const float>, int, const ext::DiarizationOptions& options,
+                                             const ext::DiarizationProgress&) override {
+        ++calls;
+        asked = options;
+        return segments;
+    }
+    std::vector<ext::SpeakerSegment> segments;
+    ext::DiarizationOptions asked;
+    std::atomic<int> calls{0};
+};
+
+QStringList linesOf(const model::Transcript& t) {
+    QStringList out;
+    for (const model::TranscriptLine& l : t.lines) out << QStringLiteral("%1:%2").arg(l.speaker).arg(l.text());
+    return out;
+}
+
 QString statusOf(BinContainer& bins, const QString& id) {
     const QModelIndex name = bins.treeModel()->indexOf(id);
     return bins.treeModel()->index(name.row(), BinTreeModel::kTranscriptionColumn, name.parent()).data().toString();
@@ -167,6 +205,92 @@ private slots:
         window.settings().setValue(QStringLiteral("Transcript"), QStringLiteral("includeNewBins"), false);
         const QString later = bins.newBin();
         QVERIFY(!window.isBinTranscribed(later));
+        qunsetenv("LUMENIS_TRANSCRIPTS");
+    }
+
+    // Phase 14 (docs/spec/diarization.md): transcription tells the speakers apart through the diarization engine with
+    // the Transcript setting's Number of Speakers and Speaker Separation; Identify Speakers off leaves it out; Identify
+    // Speakers Again gives the speakers again, keeping a named speaker and a line whose speaker the user set.
+    void identifiesSpeakers() {
+        QTemporaryDir dir;
+        qputenv("LUMENIS_TRANSCRIPTS", dir.filePath(QStringLiteral("Transcripts")).toLocal8Bit());
+        const QString a = dir.filePath(QStringLiteral("talk.wav"));
+        const QString b = dir.filePath(QStringLiteral("other.wav"));
+        QVERIFY(writeTone(a, 3.0));
+        QVERIFY(writeTone(b, 3.0));
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.resize(1200, 760);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Film"));
+        project.settings.name = QStringLiteral("Film");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        // Without an engine: Identify Speakers Again says why and queues nothing.
+        QVERIFY(!window.diarizer());
+        QVERIFY(window.diarizationUnavailable().contains(QStringLiteral("diarization")));
+        window.setTranscriber(std::make_shared<WordsProvider>());
+        auto diarizer = std::make_shared<SegmentsDiarizer>();
+        diarizer->segments = {{0.0, 1.0, 7}, {1.1, 2.0, 3}, {2.1, 3.0, 7}};
+        window.setDiarizer(diarizer);
+        window.settings().setValue(QStringLiteral("Transcript"), QStringLiteral("numberOfSpeakers"), QStringLiteral("2"));
+        window.settings().setValue(QStringLiteral("Transcript"), QStringLiteral("speakerSeparation"), 40);
+        BinContainer& bins = window.binContainer();
+        const QString bin = bins.newBin();
+        bins.openBin(bin);
+        QCOMPARE(window.linkFiles(bin, {a, b}).size(), qsizetype(2));
+        const QList<model::BinItem> items = bins.document(bin)->bin().items;
+        const QString first = QString::fromStdString(model::mobIdOf(items.at(0)).toString());
+        const QString second = QString::fromStdString(model::mobIdOf(items.at(1)).toString());
+        QCOMPARE(window.transcribeNow({first}), 1);
+        window.backgroundQueue().waitForIdle();
+        QCoreApplication::processEvents();
+        const model::TranscriptStore store;
+        QCOMPARE(linesOf(*store.load(first)), (QStringList{QStringLiteral("1:Hello there."), QStringLiteral("2:Hi."), QStringLiteral("1:Again.")}));
+        QCOMPARE(diarizer->asked.speakers, 2);
+        QVERIFY(std::abs(diarizer->asked.threshold - 0.4) < 1e-9);
+        // Identify Speakers off: the engine is not asked.
+        window.settings().setValue(QStringLiteral("Transcript"), QStringLiteral("identifySpeakers"), false);
+        QCOMPARE(window.transcribeNow({second}), 1);
+        window.backgroundQueue().waitForIdle();
+        QCoreApplication::processEvents();
+        QCOMPARE(diarizer->calls.load(), 1);
+        QCOMPARE(linesOf(*store.load(second)), (QStringList{QStringLiteral("1:Hello there. Hi. Again.")}));
+        window.settings().setValue(QStringLiteral("Transcript"), QStringLiteral("identifySpeakers"), true);
+
+        // Identify Speakers Again: speaker 1 named, the last line set to speaker 2 by the user; the engine now hears
+        // one voice (label 0) over the first second and another (label 5) after it.
+        model::Transcript t = *store.load(first);
+        QVERIFY(model::renameSpeaker(t, 1, QStringLiteral("Ana")));
+        QVERIFY(model::correctSpeaker(t, 2, 2));
+        QVERIFY(store.save(t));
+        diarizer->segments = {{0.0, 1.0, 0}, {1.1, 3.0, 5}};
+        QCOMPARE(window.identifySpeakersAgain({first}, 0), 1);
+        window.backgroundQueue().waitForIdle();
+        QCoreApplication::processEvents();
+        QCOMPARE(diarizer->asked.speakers, 0); // Automatic, as asked
+        // "Hello there." is Ana's (named, kept) and "Again." keeps the speaker the user set; "Hi." takes label 5's
+        // speaker, who is heard over "Again." only, so is speaker 2.
+        const model::Transcript again = *store.load(first);
+        QCOMPARE(linesOf(again), (QStringList{QStringLiteral("1:Hello there."), QStringLiteral("2:Hi."), QStringLiteral("2:Again.")}));
+        QVERIFY(again.lines.at(2).speakerSet);
+        QCOMPARE(again.speakerName(1), QStringLiteral("Ana"));
+        // The Transcript Tool's fast menu offers it for the transcripts shown.
+        TranscriptTool* tool = nullptr;
+        for (QWidget* w : QApplication::allWidgets()) {
+            if (auto* found = qobject_cast<TranscriptTool*>(w)) tool = found;
+        }
+        QVERIFY(tool);
+        std::unique_ptr<QMenu> menu(tool->fastMenu(nullptr));
+        QVERIFY(menu->findChild<QAction*>(QStringLiteral("identifySpeakersAgain")));
+        // No engine: nothing queued.
+        window.setDiarizer(nullptr);
+        QCOMPARE(window.identifySpeakersAgain({first}, 0), 0);
         qunsetenv("LUMENIS_TRANSCRIPTS");
     }
 

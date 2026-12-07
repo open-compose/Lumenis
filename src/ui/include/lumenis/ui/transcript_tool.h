@@ -148,6 +148,8 @@ signals:
     void speakerAngleChosen(const QString& speaker, int angle);
     // The fast menu's Delete Transcript (2026.8 guide p.456): the shown transcripts, by MobID.
     void deleteRequested(const QStringList& mobs);
+    // The fast menu's Identify Speakers Again (ours; Phase 14.3): the shown transcripts, by MobID.
+    void identifySpeakersRequested(const QStringList& mobs);
 
 private:
     struct SpeakerSpan {

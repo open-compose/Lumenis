@@ -40,6 +40,9 @@ in the Find window, 8.2d transcripts out, 8.2e AutoCut. This page covers what is
   or when it fails, with a tinydiarize model (`-tdrz`, "tdrz" in the model's file name) whisper.cpp marks speaker turns.
   Ours (`model::transcriptLines`): a turn goes back to the speaker before, or to a new Speaker ID after the first,
   which suits a conversation of two; the user corrects the rest (8.2b). Without turns every line is Speaker 1.
+* Telling speakers apart (ours; Phase 14, docs/spec/diarization.md): the Transcript setting's Identify Speakers,
+  Number of Speakers and Speaker Separation (Automatic), and the Transcript Tool's Fast menu Identify Speakers Again...,
+  which keeps speakers the user named or set.
 * Lines (ours): a line ends at a speaker turn, at a pause of more than 2 seconds, and at the end of a sentence once it
   lasts 30 seconds (the 2026.8 New Line After default, 2026.8 guide p.446).
 * The Language Hint (p.448) is passed as whisper.cpp's `-l`; Multilingual is `auto`.

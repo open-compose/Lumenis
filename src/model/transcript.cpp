@@ -25,7 +25,9 @@ QJsonArray linesToJson(const QList<TranscriptLine>& lines) {
         QJsonArray words;
         // Each word as [text, start, end]: transcripts run to thousands of words.
         for (const TranscriptWord& w : l.words) words.append(QJsonArray{w.text, w.start, w.end});
-        out.append(QJsonObject{{QStringLiteral("speaker"), l.speaker}, {QStringLiteral("words"), words}});
+        QJsonObject line{{QStringLiteral("speaker"), l.speaker}, {QStringLiteral("words"), words}};
+        if (l.speakerSet) line.insert(QStringLiteral("speakerSet"), true);
+        out.append(line);
     }
     return out;
 }
@@ -36,6 +38,7 @@ QList<TranscriptLine> linesFromJson(const QJsonArray& array) {
         const QJsonObject o = v.toObject();
         TranscriptLine l;
         l.speaker = std::max(1, o.value(QStringLiteral("speaker")).toInt(1));
+        l.speakerSet = o.value(QStringLiteral("speakerSet")).toBool();
         for (const QJsonValue& w : o.value(QStringLiteral("words")).toArray()) {
             const QJsonArray a = w.toArray();
             if (a.size() < 3) continue;
@@ -143,10 +146,11 @@ QList<TranscriptLine> transcriptLines(const QList<EngineWord>& words, double pau
     return lines;
 }
 
-QList<TranscriptLine> linesBySpeaker(const QList<EngineWord>& words, const QList<SpeakerSpan>& speakers, double pause,
-                                     double longest) {
-    if (speakers.isEmpty()) return transcriptLines(words, pause, longest);
-    // Each word's engine speaker: the most overlap, else the nearest span within a second; -1 for none.
+namespace {
+
+// Each word's engine speaker (SpeakerSpan::speaker): the most overlap, else the nearest span within a second, else the
+// word before's (the first words: the first one placed). Empty when no word is near a span.
+QList<int> engineSpeakers(const QList<EngineWord>& words, const QList<SpeakerSpan>& speakers) {
     constexpr double kNear = 1.0;
     QList<int> engine;
     engine.reserve(words.size());
@@ -174,7 +178,6 @@ QList<TranscriptLine> linesBySpeaker(const QList<EngineWord>& words, const QList
         }
         engine << best;
     }
-    // The gaps: the word before's speaker; the first words, the first one found.
     int known = -1;
     for (const int e : engine) {
         if (e >= 0) {
@@ -182,11 +185,21 @@ QList<TranscriptLine> linesBySpeaker(const QList<EngineWord>& words, const QList
             break;
         }
     }
-    if (known < 0) return transcriptLines(words, pause, longest);
+    if (known < 0) return {};
     for (int& e : engine) {
         if (e < 0) e = known;
         known = e;
     }
+    return engine;
+}
+
+} // namespace
+
+QList<TranscriptLine> linesBySpeaker(const QList<EngineWord>& words, const QList<SpeakerSpan>& speakers, double pause,
+                                     double longest) {
+    if (speakers.isEmpty()) return transcriptLines(words, pause, longest);
+    const QList<int> engine = engineSpeakers(words, speakers);
+    if (engine.isEmpty()) return transcriptLines(words, pause, longest);
     // Speaker IDs in the order the speakers first speak.
     QMap<int, int> ids;
     QList<TranscriptLine> lines;
@@ -206,6 +219,78 @@ QList<TranscriptLine> linesBySpeaker(const QList<EngineWord>& words, const QList
         lines.last().words << TranscriptWord{text, w.start, std::max(w.start, w.end)};
     }
     return lines;
+}
+
+bool reidentifySpeakers(Transcript& t, const QList<SpeakerSpan>& speakers) {
+    if (speakers.isEmpty()) return false;
+    const auto kept = [&t](const TranscriptLine& l) { return l.speakerSet || t.speakers.contains(l.speaker); };
+    // The words of the lines given again, each with its line.
+    QList<EngineWord> words;
+    QList<int> lineOf;
+    for (int i = 0; i < t.lines.size(); ++i) {
+        if (kept(t.lines[i])) continue;
+        for (const TranscriptWord& w : t.lines[i].words) {
+            words << EngineWord{w.text, w.start, w.end, false};
+            lineOf << i;
+        }
+    }
+    if (words.isEmpty()) return false;
+    const QList<int> engine = engineSpeakers(words, speakers);
+    if (engine.isEmpty()) return false;
+    // An engine speaker who mostly speaks where a kept line's speaker does is that speaker.
+    QMap<int, QMap<int, double>> heard; // engine speaker -> kept Speaker ID -> seconds together
+    int highest = 0;
+    for (const TranscriptLine& l : t.lines) {
+        if (!kept(l)) continue; // its ID is being given again
+        highest = std::max(highest, l.speaker);
+        for (const SpeakerSpan& s : speakers) {
+            const double overlap = std::min(l.end(), s.end) - std::max(l.start(), s.start);
+            if (overlap > 0) heard[s.speaker][l.speaker] += overlap;
+        }
+    }
+    if (!t.speakers.isEmpty()) highest = std::max(highest, t.speakers.lastKey());
+    // The kept speaker it shares most of its time with among the kept lines, when that is most of it and at least 0.3 s
+    // (a voice the engine smears over a kept line's edge is not that speaker).
+    constexpr double kShared = 0.3;
+    QMap<int, int> ids;
+    for (auto it = heard.cbegin(); it != heard.cend(); ++it) {
+        int best = 0;
+        double most = 0.0;
+        double all = 0.0;
+        for (auto k = it.value().cbegin(); k != it.value().cend(); ++k) {
+            all += k.value();
+            if (k.value() > most) {
+                most = k.value();
+                best = k.key();
+            }
+        }
+        if (best > 0 && most >= kShared && most > 0.5 * all) ids.insert(it.key(), best);
+    }
+    // The others: new IDs after the kept and named ones, in the order they first speak.
+    for (const int e : engine) {
+        if (!ids.contains(e)) ids.insert(e, ++highest);
+    }
+    // The lines again: kept ones as they are, the others split where their speaker changes.
+    QList<TranscriptLine> lines;
+    qsizetype next = 0;
+    for (int i = 0; i < t.lines.size(); ++i) {
+        const TranscriptLine& l = t.lines[i];
+        if (kept(l)) {
+            lines << l;
+            continue;
+        }
+        // A new line at the start of each line given again and where its speaker changes.
+        bool first = true;
+        for (const TranscriptWord& w : l.words) {
+            const int speaker = ids.value(engine.at(next++));
+            if (first || lines.last().speaker != speaker) lines << TranscriptLine{speaker, {}, false};
+            first = false;
+            lines.last().words << w;
+        }
+    }
+    if (lines == t.lines) return false;
+    t.lines = lines;
+    return true;
 }
 
 namespace {
@@ -555,9 +640,10 @@ bool identifySpeaker(Transcript& t, int line, const QString& name) {
         keepOriginal(t);
         t.speakers.insert(id, n);
     }
-    if (t.lines[line].speaker == id) return false;
+    if (t.lines[line].speaker == id && t.lines[line].speakerSet) return false;
     keepOriginal(t);
     t.lines[line].speaker = id;
+    t.lines[line].speakerSet = true;
     return true;
 }
 
@@ -567,16 +653,17 @@ bool correctSpeaker(Transcript& t, int line, int speaker) {
         const QList<int> ids = speakerIds(t);
         speaker = std::max(ids.isEmpty() ? 0 : ids.last(), t.speakers.isEmpty() ? 0 : t.speakers.lastKey()) + 1;
     }
-    if (t.lines[line].speaker == speaker) return false;
+    if (t.lines[line].speaker == speaker && t.lines[line].speakerSet) return false;
     keepOriginal(t);
     t.lines[line].speaker = speaker;
+    t.lines[line].speakerSet = true;
     return true;
 }
 
 bool startNewLine(Transcript& t, int line, int word) {
     if (line < 0 || line >= t.lines.size() || word <= 0 || word >= t.lines[line].words.size()) return false;
     keepOriginal(t);
-    TranscriptLine second{t.lines[line].speaker, t.lines[line].words.mid(word)};
+    TranscriptLine second{t.lines[line].speaker, t.lines[line].words.mid(word), t.lines[line].speakerSet};
     t.lines[line].words = t.lines[line].words.mid(0, word);
     t.lines.insert(line + 1, second);
     return true;

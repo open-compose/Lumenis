@@ -34,6 +34,9 @@ struct TranscriptWord {
 struct TranscriptLine {
     int speaker = 1; // Speaker ID: "Speaker 1", "Speaker 2" ... until named (Transcript::speakers)
     QList<TranscriptWord> words;
+    // The user gave this line its speaker (Identify Speaker, Correct Speaker ID): Identify Speakers Again keeps it
+    // (reidentifySpeakers; Phase 14).
+    bool speakerSet = false;
     bool operator==(const TranscriptLine&) const = default;
 
     // The words joined by spaces.
@@ -95,6 +98,16 @@ struct SpeakerSpan {
 // speakers first speak. Without spans, or when no word is near one, as transcriptLines(words, pause, longest).
 QList<TranscriptLine> linesBySpeaker(const QList<EngineWord>& words, const QList<SpeakerSpan>& speakers, double pause = 2.0,
                                      double longest = 30.0);
+
+// Identify Speakers Again (ours; Phase 14.3, docs/spec/diarization.md): a transcript's speakers given again from a
+// diarization engine's spans, keeping what the user did. Lines whose speaker the user set (TranscriptLine::speakerSet)
+// and lines of a named speaker keep their speaker. The other lines' words take the speakers the spans give them (as
+// linesBySpeaker), each line splitting where its speaker changes. An engine speaker heard over kept lines is the kept
+// speaker it shares most of that time with (at least 0.3 s, and more than half of it); the others take new Speaker
+// IDs after the kept and named ones, in the order they first speak, so asking again with the same spans changes
+// nothing. The words, their times and the original transcript are not changed. Returns false when nothing changed (no
+// spans, or no word near one).
+bool reidentifySpeakers(Transcript& t, const QList<SpeakerSpan>& speakers);
 
 // Editing transcripts (Editing Guide p.445-446; 2026.8 guide p.446-447). Each function changes `t` and returns false (with
 // `t` unchanged) when there is nothing to do. The first change keeps the lines as transcribed in Transcript::original.

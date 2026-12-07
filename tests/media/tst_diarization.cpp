@@ -98,6 +98,38 @@ private slots:
         QCOMPARE(model::linesBySpeaker(words, {{50.0, 51.0, 0}}), model::transcriptLines(words));
     }
 
+    // Identify Speakers Again (14.3): named speakers and lines the user set keep their speakers; the others are given
+    // again, split where the speaker changes, an engine speaker heard over kept lines becoming that kept speaker and the
+    // others new IDs after the kept and named ones. The flag survives saving.
+    void reidentifiesKeepingTheUsers() {
+        model::Transcript t;
+        t.mob = QStringLiteral("m");
+        t.lines = {{1, {{QStringLiteral("One"), 0.0, 0.5}, {QStringLiteral("two."), 0.6, 1.0}}, false},
+                   {2, {{QStringLiteral("Three"), 1.2, 1.6}, {QStringLiteral("four."), 2.4, 2.8}}, false},
+                   {1, {{QStringLiteral("Five."), 3.2, 3.6}}, false},
+                   {2, {{QStringLiteral("Six."), 4.2, 4.6}}, false}};
+        QVERIFY(model::renameSpeaker(t, 1, QStringLiteral("Ana"))); // lines 0 and 2 are Ana's: kept
+        QVERIFY(model::correctSpeaker(t, 3, 2));                    // the user set line 3: kept
+        QVERIFY(t.lines[3].speakerSet && !t.lines[1].speakerSet);
+        // The engine: label 4 over Ana's lines, label 8 over "Three" and "Six." (2's), label 9 over "four.".
+        const QList<model::SpeakerSpan> spans{{0.0, 1.1, 4}, {1.1, 2.0, 8}, {2.0, 3.0, 9}, {3.1, 3.7, 4}, {4.1, 4.7, 8}};
+        QVERIFY(model::reidentifySpeakers(t, spans));
+        QStringList got;
+        for (const model::TranscriptLine& l : t.lines) got << QStringLiteral("%1:%2").arg(l.speaker).arg(l.text());
+        QCOMPARE(got, (QStringList{QStringLiteral("1:One two."), QStringLiteral("2:Three"), QStringLiteral("3:four."),
+                                   QStringLiteral("1:Five."), QStringLiteral("2:Six.")}));
+        QCOMPARE(t.speakerName(1), QStringLiteral("Ana"));
+        // Again with the same spans: nothing changes; no spans or none near: false.
+        QVERIFY(!model::reidentifySpeakers(t, spans));
+        QVERIFY(!model::reidentifySpeakers(t, {}));
+        QVERIFY(!model::reidentifySpeakers(t, {{50.0, 51.0, 0}}));
+        // Saved and read back with the flag.
+        const auto back = model::Transcript::fromJson(t.toJson());
+        QVERIFY(back);
+        QCOMPARE(back->lines, t.lines);
+        QVERIFY(back->lines.last().speakerSet);
+    }
+
     void parsesDiarizerOutput() {
         const auto segments = media::parseDiarizationJson(
             R"({"speakers": 2, "segments": [{"start": 4.2, "end": 6.0, "speaker": 1}, {"start": 0.03, "end": 4.1, "speaker": 0},

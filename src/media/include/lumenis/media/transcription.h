@@ -72,4 +72,11 @@ std::optional<model::Transcript> transcribeClip(const model::BinItem& clip, ext:
                                                 const ext::TranscriptionProgress& progress = {}, QString* error = nullptr,
                                                 const SpeakerIdentification& speakers = {}, QString* speakersError = nullptr);
 
+// Identify Speakers Again (Phase 14.3, docs/spec/diarization.md): who spoke when in a master clip's sound (as
+// transcribeClip() reads it) through `engine`, for model::reidentifySpeakers. Nothing, with the reason, when the clip
+// has no sound, the engine fails or progress cancels it.
+std::optional<QList<model::SpeakerSpan>> clipSpeakers(const model::BinItem& clip, ext::DiarizationProvider& engine,
+                                                      const ext::DiarizationOptions& options,
+                                                      const ext::DiarizationProgress& progress = {}, QString* error = nullptr);
+
 } // namespace lumenis::media

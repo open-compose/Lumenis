@@ -785,6 +785,14 @@ public:
     // speaker turns.
     void setDiarizer(std::shared_ptr<ext::DiarizationProvider> provider);
     std::shared_ptr<ext::DiarizationProvider> diarizer() const;
+    // Why speakers cannot be told apart, for the user (lumenis-diarize or its models not found, or the engine switched
+    // off), or empty when diarizer() has an engine.
+    QString diarizationUnavailable() const;
+    // Identify Speakers Again (ours; Phase 14.3, docs/spec/diarization.md): a Background Queue job for each master clip
+    // of `mobs` with a transcript, giving its speakers again (model::reidentifySpeakers) and keeping those the user
+    // named or set. `speakers`: how many there are, 0 for Automatic, -1 for the Transcript setting's Number of Speakers.
+    // Returns how many were queued; without an engine it says why.
+    int identifySpeakersAgain(const QStringList& mobs, int speakers = -1);
     // Why nothing can be transcribed, for the user (whisper-cli or its model not found, with where to put them), or empty
     // when transcriber() has an engine.
     QString transcriptionUnavailable() const;

@@ -518,6 +518,10 @@ QMenu* TranscriptTool::fastMenu(QWidget* parent) {
     QAction* remove = menu->addAction(tr("Delete Transcript"), this, [this] { emit deleteRequested(shown_.speakers.keys()); });
     remove->setObjectName(QStringLiteral("deleteTranscript"));
     remove->setEnabled(!shown_.speakers.isEmpty());
+    // Ours (Phase 14.3): the shown transcripts' speakers told apart again, keeping those the user named or set.
+    QAction* identify = menu->addAction(tr("Identify Speakers Again..."), this, [this] { emit identifySpeakersRequested(shown_.speakers.keys()); });
+    identify->setObjectName(QStringLiteral("identifySpeakersAgain"));
+    identify->setEnabled(!shown_.speakers.isEmpty());
     menu->addSeparator();
     menu->addAction(tr("Set Font..."), this, [this] { emit fontRequested(); });
     // "Transcribe Remaining Clips, if transcripts are missing for some clips in groups, multigroups, or sequences, which

@@ -77,14 +77,38 @@ in `libexec/<name>/diarization/`, the libraries found through `$ORIGIN`.
   the order the speakers first speak, the engine's own numbers being only labels.
 - **Failures.** When only the diarization engine fails, the transcript is made with whisper.cpp's turns (as without
   the engine) and the reason is told once a session through `reportFailure`, then only in the Console.
-- **Not yet (14.3):** the Transcript setting's Identify Speakers and Number of Speakers, the Transcribe window's choice
-  and Identify Speakers Again on transcripts made before, keeping speakers the user named or corrected. Until then the
-  engine is used whenever it is installed, with the number of speakers worked out by its threshold (0.5).
+- **Settings (14.3; ours, the guide not saying how its speakers are found).** The Transcript setting's Identify
+  Speakers (on: the engine is used when it is installed), Number of Speakers (Automatic, 2-10: `--speakers`) and
+  Speaker Separation (Automatic) (10-90, the engine's distance threshold in hundredths, 50 by default: smaller finds
+  more speakers). They go to every transcription job (`speakerOptions` in main_window_transcripts.cpp).
 
-Test `tst_diarization`: the merge (overlaps, words between segments, the numbering, pauses, no segments near), the
+## Identify Speakers Again (14.3)
+
+Ours: the Transcript Tool's Fast menu offers Identify Speakers Again... for the transcripts shown
+(`TranscriptTool::identifySpeakersRequested`). It asks for the number of speakers (Automatic or 2-10, the Transcript
+setting's choice offered first) and queues a Background Queue job for each clip (`MainWindow::identifySpeakersAgain`),
+locking the transcript's entry as transcription does. The job runs the engine on the clip's sound
+(`media::clipSpeakers`) and gives the transcript's speakers again (`model::reidentifySpeakers`), keeping what the user
+did:
+
+- A line whose speaker the user set (Identify Speaker, Correct Speaker ID: `TranscriptLine::speakerSet`, saved as
+  "speakerSet" with the line) and every line of a named speaker keep their speaker.
+- The other lines' words take the speakers the engine finds, each line splitting where its speaker changes.
+- An engine speaker heard over kept lines is the kept speaker it shares most of that time with (at least 0.3 s, and
+  more than half of it), so a named voice keeps its name on lines it was not given before. The others take new Speaker
+  IDs after the kept and named ones, in the order they first speak; asking again with the same result changes nothing.
+- The words, their times and the original transcript (Revert) are not changed. The transcript is read when the job
+  ends, so edits made meanwhile are kept.
+
+Without an engine it says why (`MainWindow::diarizationUnavailable`).
+
+Tests: `tst_diarization`: the merge (overlaps, words between segments, the numbering, pauses, no segments near), the
 program's output read, a clip transcribed through stand-in engines (the speakers, the progress in two parts, a failing
 diarization engine keeping the transcript, cancelling), and `SherpaDiarizer` running a stand-in lumenis-diarize (its
-arguments, its progress, its failure's reason, what is missing).
+arguments, its progress, its failure's reason, what is missing), Identify Speakers Again in the model (named and set
+lines kept, the matching, the numbering, asking again, the flag saved); `tst_transcripts_ui identifiesSpeakers`: the
+settings reaching the engine, Identify Speakers off, Identify Speakers Again keeping a named speaker and a set line, the
+Fast menu's item, no engine.
 
 ### Checking it
 
