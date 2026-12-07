@@ -54,8 +54,13 @@ fetch() {
 }
 
 case "$(uname -s)" in
-Darwin) rid=osx-arm64; ort_lib=libonnxruntime.dylib; deployment=(-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0) ;;
-Linux) rid=linux-x64; ort_lib=libonnxruntime.so; deployment=() ;;
+Darwin)
+    rid=osx-arm64; ort_lib=libonnxruntime.dylib; deployment=(-DCMAKE_OSX_DEPLOYMENT_TARGET=12.0)
+    # Microsoft's package has no CoreML header, which sherpa-onnx includes on macOS for its CoreML provider; only the
+    # processor is used here, so that provider is left out (sherpa-onnx's own switch).
+    sherpa_flags=(-DCMAKE_CXX_FLAGS=-DSHERPA_ONNX_DISABLE_COREML)
+    ;;
+Linux) rid=linux-x64; ort_lib=libonnxruntime.so; deployment=(); sherpa_flags=() ;;
 *) echo "build-diarization.sh is for macOS and Linux; Windows uses scripts/build-diarization.ps1" >&2; exit 1 ;;
 esac
 
@@ -93,7 +98,7 @@ rpath='$ORIGIN'
 [ "$(uname -s)" = Darwin ] && rpath='@loader_path'
 # shellcheck disable=SC2086 # LUMENIS_SHERPA_CMAKE_ARGS is a list of arguments
 SHERPA_ONNXRUNTIME_INCLUDE_DIR="$ort_include" SHERPA_ONNXRUNTIME_LIB_DIR="$ort_libdir" \
-cmake -S "$work/sherpa" -B "$work/sherpa-build" -G Ninja -DCMAKE_BUILD_TYPE=Release "${deployment[@]}" \
+cmake -S "$work/sherpa" -B "$work/sherpa-build" -G Ninja -DCMAKE_BUILD_TYPE=Release "${deployment[@]}" "${sherpa_flags[@]}" \
     -DCMAKE_INSTALL_PREFIX="$work/sherpa-install" -DBUILD_SHARED_LIBS=ON \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON "-DCMAKE_INSTALL_RPATH=$rpath" -DCMAKE_MACOSX_RPATH=ON \
     -DSHERPA_ONNX_USE_PRE_INSTALLED_ONNXRUNTIME_IF_AVAILABLE=ON \

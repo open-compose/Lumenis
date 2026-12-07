@@ -64,7 +64,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "cloning sherpa-onnx $SherpaVersion failed" }
     $env:SHERPA_ONNXRUNTIME_INCLUDE_DIR = $ortInclude
     $env:SHERPA_ONNXRUNTIME_LIB_DIR = $ortLib
+    # location_onnxruntime_lib2, the import library: sherpa-onnx's cmake/onnxruntime.cmake sets it only for its GPU
+    # build, and an imported library without it is a configuration error (CI, 2026-12-07).
     $opts = @('-DBUILD_SHARED_LIBS=ON', "-DCMAKE_INSTALL_PREFIX=$work\sherpa-install",
+              "-Dlocation_onnxruntime_lib2=$ortLib\onnxruntime.lib",
               '-DSHERPA_ONNX_USE_PRE_INSTALLED_ONNXRUNTIME_IF_AVAILABLE=ON',
               '-DSHERPA_ONNX_ENABLE_C_API=ON', '-DSHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=ON',
               '-DSHERPA_ONNX_ENABLE_TTS=OFF', '-DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF', '-DSHERPA_ONNX_ENABLE_WEBSOCKET=OFF',
