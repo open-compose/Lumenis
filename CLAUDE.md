@@ -1241,7 +1241,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   (`gpu::flowFrame`, `flow.comp`, called from `interpolateFrames`) and the 3D Warp's flat plane (`gpu::warp3dOf` from
   warp3d.cpp's own values, `warp3dOver`, `warp3d.comp`, in G3's walk; tests `tst_gpu flowFrames`/`warp3dLayers`); the
   Illusion FX wait until one is reported slow (docs/spec/gpu.md "The heavy effects"). `gpu::use()` reads
-  LUMENIS_GPU_COMPOSE for every such choice. Every GPU operation returns nothing
+  LUMENIS_GPU_COMPOSE for every such choice. Phase 14, speaker identification in transcripts through sherpa-onnx
+  (ROADMAP, planned 2026-12-07), has not started. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

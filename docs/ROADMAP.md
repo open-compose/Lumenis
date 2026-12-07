@@ -2205,6 +2205,66 @@ Picture-in-Picture, or a 3D Warp) in 8.4-8.7 ms on the RTX 5060 Ti and 12.2-13.5
 processor's speed; a FluidMotion frame 2.6 and 3.7 times; a round trip's fixed cost 0.13 and 0.34 ms
 (docs/spec/gpu.md "Display"). Left: playback runs on their machines.
 
+### Phase 14 — Speaker identification in transcripts
+
+The owner's question (2026-12-07): whisper.cpp writes down words but cannot tell the speakers apart. With the bundled
+model every transcript line is Speaker 1; a tinydiarize ("tdrz") model marks only that the speaker changed, and
+`model::transcriptLines` guesses by alternating between two speakers (docs/spec/transcripts.md). The guide's
+transcripts come with "Speaker 1", "Speaker 2" ... already told apart (p.444-445), so ours should too.
+
+**The engine: sherpa-onnx** (checked 2026-12-07 against its repository, version 2.0.3 of 2026-12-05):
+
+- k2-fsa's on-device speech toolkit, Apache-2.0, with a C API (`sherpa-onnx/c-api/c-api.h`:
+  `SherpaOnnxCreateOfflineSpeakerDiarization`, `...Process`, `...ResultSortByStartTime`, segments with start, end and
+  speaker). It runs on ONNX Runtime (Microsoft, MIT) on Windows x64, macOS arm64 and Linux x64, on the processor, with no
+  account, key or network.
+- Its diarization in three stages: a segmentation model finds speech and speaker changes in sliding windows; a speaker
+  embedding model gives each stretch a voiceprint; clustering groups the voiceprints into speakers, either to a given
+  number (`num_clusters`) or by a distance threshold when the number is not known.
+- Models: pyannote's segmentation-3.0 converted to ONNX (MIT, Copyright 2022 CNRS, as sherpa-onnx's export writes it)
+  and a 3D-Speaker embedding model (CAM++ or ERes2Net; the 3D-Speaker project is Apache-2.0). Not Rev's
+  reverb-diarization-v1, which sherpa-onnx also converts: its licence is not open for commercial use.
+- The library pulls in kaldi-native-fbank, kaldi-native-io, kaldifst, kaldi-decoder, kaldi-hmm-gmm, openfst and
+  simple-sentencepiece (Apache-2.0), kissfft (BSD-3-Clause), utf8proc and nlohmann/json (MIT), and hclust-cpp for the
+  clustering. Text-to-speech (and with it any GPL phonemiser) is switched off (`SHERPA_ONNX_ENABLE_TTS=OFF`), as are
+  PortAudio, the WebSocket server, Python and the demo binaries.
+- Not Picovoice Falcon: a closed engine and model needing each user's AccessKey, checked online, trial then paid
+  (its README, 2026-12-07). The provider hook below would let a user plug in such an engine themselves; we do not ship it.
+
+**Steps:**
+
+- **14.1, the engine and its packaging.** `scripts/build-sherpa.sh`/`.ps1` (as `build-whisper.*`): sherpa-onnx at a
+  pinned tag with only the C API and diarization, against ONNX Runtime from Microsoft's own release archives (sherpa-onnx
+  downloads a third party's rebuilds by default; we pin and hash Microsoft's), shared libraries. Our own small helper,
+  `cutthulhu-diarize`, built from our source on the C API, reads 16 kHz mono and writes the segments as JSON: a separate
+  process, as whisper-cli is, so an engine crash never takes the editor down. `cmake/Diarization.cmake` with
+  `LUMENIS_DIARIZATION_BUNDLE`; the two models from a `diarization-models-1` pre-release checked by their hashes (as
+  `whisper-models-1`); `scripts/check-diarization.py` in the release workflow and the installer gates;
+  THIRD-PARTY-NOTICES.md and the licence texts for every piece above. Before bundling: confirm the chosen embedding
+  model's own card says Apache-2.0, and hclust-cpp's licence.
+- **14.2, speakers in transcripts.** `media::DiarizationProvider` (the hook) with the sherpa-onnx provider, found as
+  whisper-cli is (`LUMENIS_DIARIZE`, the user's folder, the package); run on the Background Queue after a clip's
+  transcription, on its sound mixed to mono at 16 kHz. Each word takes the speaker whose segment overlaps it most; a line
+  ends where the speaker changes. Speaker IDs are numbered in order of first speech. Speakers already named or corrected
+  by the user (8.2b2) are never overwritten. Without the engine, tinydiarize's turns as now. Test `tst_diarization`
+  (the merge of words and segments, the numbering, keeping corrections) with segments given, so it runs everywhere.
+- **14.3, settings and commands.** The Transcript setting's Identify Speakers (on when the engine is there) and Number
+  of Speakers (Automatic, 2-10) with its threshold for Automatic; the same choice in the Transcribe window per request;
+  Identify Speakers Again on the Transcript Tool's Fast menu for existing transcripts (`commands.json`, `menus.json`).
+  Failures through `reportFailure`. These settings and the command are ours (the guide does not describe how its
+  speakers are found), named generically for ctest `trademark_names`.
+- **14.4, accuracy.** A small set of recordings with known speakers and their timings, from openly licensed speech
+  (LibriSpeech, CC BY 4.0: different readers' passages put together, with overlaps and short replies), kept out of the
+  repository and fetched by a script as the interop corpus is; ctest `diarization_corpus` measures the diarization error
+  rate where the engine is installed and fails above a threshold set from the first run. The owner tries it on their own
+  interviews and panels; what they report sets the defaults (threshold, minimum segment length, which embedding model).
+
+**Expect:** overlapping speech, short interjections and similar voices are where it errs, so editors still correct
+some lines (8.2b2's tools); giving the number of speakers helps most. Diarization on the processor takes a fraction of
+the recording's length; the package grows by ONNX Runtime and the two models (to be measured in 14.1).
+
+**Status (Phase 14, 2026-12-07):** planned; not started.
+
 ## 6. Immediate next steps
 
 Updated 2026-11-17, after the first release (2026.1, Phase 12's status). The steps that build software are done; what
@@ -2238,7 +2298,7 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
+11. Phase 14, speaker identification in transcripts (sherpa-onnx; planned 2026-12-07). Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
 12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 
