@@ -7,7 +7,8 @@
 # The same pieces, versions and checks as scripts/build-diarization.sh, which says where each comes from: ONNX Runtime
 # from Microsoft's NuGet package, sherpa-onnx at a pinned tag with only its C API and speaker diarization, the models
 # from sherpa-onnx's model releases, each checked against its SHA-256, and the licences into <folder>\licenses.
-# LUMENIS_ONNXRUNTIME_NUPKG, LUMENIS_DIARIZATION_MODELS and LUMENIS_SHERPA_CMAKE_ARGS work as there.
+# LUMENIS_ONNXRUNTIME_NUPKG, LUMENIS_DIARIZATION_MODELS and LUMENIS_SHERPA_CMAKE_ARGS work as there. Needs Visual Studio,
+# CMake, Git and Python (python or py on the PATH, to unpack the segmentation model).
 param(
     [Parameter(Mandatory = $true)][string]$OutDir
 )
@@ -120,10 +121,13 @@ try {
     Write-Host 'build-diarization: the models'
     $segmentation = Join-Path $work $SegmentationFile
     Fetch-Checked $SegmentationUrl $segmentation $SegmentationSha256
-    # Windows' own tar (bsdtar): a GNU tar earlier on the PATH (Git's) takes "C:\..." for a remote host and waits on it.
+    # Python's tarfile: on the hosted runners both Git's GNU tar and Windows' own tar.exe hung on this .tar.bz2 for hours
+    # (CI, 2026-12-07).
     Write-Host "build-diarization: unpacking $SegmentationFile"
-    & "$env:SystemRoot\System32\tar.exe" -xjf $segmentation -C $work
+    $python = if (Get-Command python -ErrorAction SilentlyContinue) { 'python' } else { 'py' }
+    & $python -c "import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2])" $segmentation $work
     if ($LASTEXITCODE -ne 0) { throw "unpacking $SegmentationFile failed" }
+    Write-Host "build-diarization: unpacked $SegmentationFile"
     Copy-Item "$work\sherpa-onnx-pyannote-segmentation-3-0\model.onnx" "$OutDir\pyannote-segmentation-3.0.onnx"
     Copy-Item "$work\sherpa-onnx-pyannote-segmentation-3-0\LICENSE" "$OutDir\licenses\pyannote-segmentation-3.0-LICENSE.txt"
     $embedding = Join-Path $work $EmbeddingFile
