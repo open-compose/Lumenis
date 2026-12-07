@@ -33,6 +33,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import wave
 
@@ -117,12 +119,18 @@ def fetch(cache):
         path = os.path.join(cache, *name.split("/"))
         if not os.path.exists(path):
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            try:
-                with urllib.request.urlopen(URL + name, timeout=120) as response:
-                    data = response.read()
-            except OSError as error:
-                print(f"diarization-corpus: cannot fetch {URL + name} ({error}); skipped")
-                sys.exit(SKIP)
+            # Four tries a few seconds apart: Hugging Face answers the odd request with a server error (CI, 2026-12-07).
+            for attempt in range(4):
+                try:
+                    with urllib.request.urlopen(URL + name, timeout=120) as response:
+                        data = response.read()
+                    break
+                except OSError as error:
+                    refused = isinstance(error, urllib.error.HTTPError) and error.code < 500
+                    if refused or attempt == 3:
+                        print(f"diarization-corpus: cannot fetch {URL + name} ({error}); skipped")
+                        sys.exit(SKIP)
+                    time.sleep(5 * (attempt + 1))
             if hashlib.sha256(data).hexdigest() != sha256:
                 sys.exit(f"diarization-corpus: {name} as fetched does not have the expected SHA-256")
             with open(path + ".part", "wb") as out:
