@@ -12,6 +12,8 @@ param(
     [Parameter(Mandatory = $true)][string]$OutDir
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell's download progress bar slows Invoke-WebRequest many times over.
+$ProgressPreference = 'SilentlyContinue'
 
 $SherpaVersion = 'v2.0.3'
 $OrtVersion = '1.28.0'
@@ -89,8 +91,11 @@ try {
 
     # The folder: the program, the DLLs it loads from beside it, the models and the licences.
     Copy-Item "$work\diarize-build\Release\lumenis-diarize.exe" $OutDir
-    # (Only the C API's DLL: the C++ wrapper's is not used.)
-    Get-ChildItem "$work\sherpa-install" -Recurse -Filter 'sherpa-onnx-c-api*.dll' | Copy-Item -Destination $OutDir
+    Write-Host 'build-diarization: gathering the folder'
+    # Every DLL it installed but the C++ wrapper's, which is not used: on Windows the C API's DLL can need others of
+    # sherpa-onnx's beside it, and a program missing a DLL waits on an error box nobody closes (CI, 2026-12-07).
+    Get-ChildItem "$work\sherpa-install" -Recurse -Filter '*.dll' | Where-Object { $_.Name -notlike 'sherpa-onnx-cxx-api*' } |
+        Copy-Item -Destination $OutDir
     Get-ChildItem $ortLib -Filter '*.dll' | Copy-Item -Destination $OutDir
     Copy-Item "$work\ort\LICENSE" "$OutDir\licenses\onnxruntime-LICENSE.txt"
     Copy-Item "$work\ort\ThirdPartyNotices.txt" "$OutDir\licenses\onnxruntime-ThirdPartyNotices.txt"
@@ -110,6 +115,7 @@ try {
         }
     }
 
+    Write-Host 'build-diarization: the models'
     $segmentation = Join-Path $work $SegmentationFile
     Fetch-Checked $SegmentationUrl $segmentation $SegmentationSha256
     tar -xjf $segmentation -C $work
@@ -122,9 +128,7 @@ try {
     # The model is Apache-2.0 (its page on ModelScope; THIRD-PARTY-NOTICES.md): the licence's text, which sherpa-onnx's is.
     Copy-Item "$work\sherpa\LICENSE" "$OutDir\licenses\3dspeaker-campplus-zh-en-LICENSE.txt"
 
-    # It runs where it is: on two seconds of silence it loads both models and finds nobody speaking. Its progress
-    # lines go to stderr, which Windows PowerShell turns into a terminating error under 'Stop', so it runs under
-    # 'Continue' and only its exit code and output are checked.
+    # It runs where it is: on two seconds of silence it loads both models and finds nobody speaking.
     $silence = Join-Path $work 'silence.wav'
     $header = [System.Text.Encoding]::ASCII
     $w = New-Object System.IO.BinaryWriter([System.IO.File]::Create($silence))
@@ -132,12 +136,23 @@ try {
     $w.Write([int32]16); $w.Write([int16]1); $w.Write([int16]1); $w.Write([int32]16000); $w.Write([int32]32000)
     $w.Write([int16]2); $w.Write([int16]16); $w.Write($header.GetBytes('data')); $w.Write([int32]64000)
     $w.Write((New-Object byte[] 64000)); $w.Close()
-    $ErrorActionPreference = 'Continue'
-    $result = & "$OutDir\lumenis-diarize.exe" --segmentation "$OutDir\pyannote-segmentation-3.0.onnx" `
-        --embedding "$OutDir\3dspeaker-campplus-zh-en.onnx" $silence 2> $null
-    $runExit = $LASTEXITCODE
-    $ErrorActionPreference = 'Stop'
-    if ($runExit -ne 0 -or "$result" -notmatch '"segments": \[\]') { throw "lumenis-diarize does not run ($runExit)" }
+    # Run with a time limit: a program that cannot start (a DLL missing) would otherwise wait for ever.
+    Write-Host 'build-diarization: running lumenis-diarize on silence'
+    Get-ChildItem $OutDir -Filter '*.dll' | Format-Table Name, Length
+    $stdout = Join-Path $work 'out.txt'
+    $stderr = Join-Path $work 'err.txt'
+    $run = Start-Process -FilePath "$OutDir\lumenis-diarize.exe" -NoNewWindow -PassThru -RedirectStandardOutput $stdout `
+        -RedirectStandardError $stderr -ArgumentList @('--segmentation', "`"$OutDir\pyannote-segmentation-3.0.onnx`"",
+            '--embedding', "`"$OutDir\3dspeaker-campplus-zh-en.onnx`"", "`"$silence`"")
+    if (-not $run.WaitForExit(300000)) {
+        $run.Kill()
+        throw 'lumenis-diarize did not finish within five minutes (a DLL missing?)'
+    }
+    $result = Get-Content $stdout -Raw
+    if ($run.ExitCode -ne 0 -or "$result" -notmatch '"segments": \[\]') {
+        Write-Host (Get-Content $stderr -Raw)
+        throw "lumenis-diarize does not run ($($run.ExitCode)): $result"
+    }
     Write-Host "build-diarization: sherpa-onnx $SherpaVersion, ONNX Runtime $OrtVersion in $OutDir"
     Get-ChildItem $OutDir | Format-Table Name, Length
 } finally {
