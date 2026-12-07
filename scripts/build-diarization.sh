@@ -78,6 +78,9 @@ ort_libdir="$work/ort/runtimes/$rid/native"
 if [ "$(uname -s)" = Darwin ]; then
     # The library names itself @rpath/...: found beside the programs through their @loader_path rpath.
     install_name_tool -id "@rpath/$ort_lib" "$ort_libdir/$ort_lib"
+    # Changing it breaks Microsoft's signature, and Apple silicon runs no unsigned code: signed again, ad hoc, as the
+    # application's packages are.
+    codesign --force --sign - "$ort_libdir/$ort_lib"
 else
     # The package's libonnxruntime.so names itself libonnxruntime.so.1 (its SONAME), which is what sherpa-onnx's
     # library then asks the loader for.
