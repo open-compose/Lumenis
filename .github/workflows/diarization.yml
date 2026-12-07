@@ -3,6 +3,8 @@ name: Speaker diarization engine
 # The lumenis-diarize the release packages will carry (ROADMAP Phase 14; docs/spec/diarization.md,
 # cmake/Diarization.cmake): built by scripts/build-diarization.sh and scripts/build-diarization.ps1 on each platform,
 # then made to tell two synthesised voices apart with the bundled models (scripts/check-diarization.py).
+# Then its diarization error rate on conversations made from LibriSpeech is measured (scripts/diarization-corpus.py,
+# docs/spec/diarization.md "Accuracy"); each job uploads the figures as diarization-corpus-<platform>.
 # It runs when those files change, so a release run does not find a broken build an hour in, and by hand.
 on:
   push:
@@ -11,6 +13,7 @@ on:
       - scripts/build-diarization.sh
       - scripts/build-diarization.ps1
       - scripts/check-diarization.py
+      - scripts/diarization-corpus.py
       - tools/diarize/**
       - cmake/Diarization.cmake
       - .github/workflows/diarization.yml
@@ -35,6 +38,19 @@ jobs:
         run: scripts/build-diarization.sh "$HOME/diarization-bundle"
       - name: Tell two voices apart
         run: python3 scripts/check-diarization.py --program "$HOME/diarization-bundle/lumenis-diarize" --models "$HOME/diarization-bundle"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Diarization error rate
+        run: |
+          python -m pip install pyarrow soundfile
+          python scripts/diarization-corpus.py --program "$HOME/diarization-bundle/lumenis-diarize" --models "$HOME/diarization-bundle" --json diarization-corpus.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diarization-corpus-macos
+          path: diarization-corpus.json
+          if-no-files-found: ignore
 
   windows:
     name: Windows x64
@@ -51,6 +67,21 @@ jobs:
         run: |
           python scripts/check-diarization.py --program "$env:USERPROFILE\diarization-bundle\lumenis-diarize.exe" --models "$env:USERPROFILE\diarization-bundle"
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Diarization error rate
+        shell: pwsh
+        run: |
+          python -m pip install pyarrow soundfile
+          python scripts/diarization-corpus.py --program "$env:USERPROFILE\diarization-bundle\lumenis-diarize.exe" --models "$env:USERPROFILE\diarization-bundle" --json diarization-corpus.json
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diarization-corpus-windows
+          path: diarization-corpus.json
+          if-no-files-found: ignore
 
   linux:
     name: Linux x64
@@ -65,3 +96,16 @@ jobs:
         run: scripts/build-diarization.sh "$HOME/diarization-bundle"
       - name: Tell two voices apart
         run: python3 scripts/check-diarization.py --program "$HOME/diarization-bundle/lumenis-diarize" --models "$HOME/diarization-bundle"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Diarization error rate
+        run: |
+          python -m pip install pyarrow soundfile
+          python scripts/diarization-corpus.py --program "$HOME/diarization-bundle/lumenis-diarize" --models "$HOME/diarization-bundle" --json diarization-corpus.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diarization-corpus-linux
+          path: diarization-corpus.json
+          if-no-files-found: ignore

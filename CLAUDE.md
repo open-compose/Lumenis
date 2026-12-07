@@ -1250,7 +1250,9 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `MainWindow::diarizer()`; test `tst_diarization`), is done. 14.3, the Transcript setting's Identify Speakers, Number of
   Speakers and Speaker Separation and the Fast menu's Identify Speakers Again (`MainWindow::identifySpeakersAgain`,
   `media::clipSpeakers`, `model::reidentifySpeakers` keeping named speakers and `TranscriptLine::speakerSet` lines; test
-  `tst_transcripts_ui identifiesSpeakers`), is done. Every GPU operation returns nothing
+  `tst_transcripts_ui identifiesSpeakers`), is done. 14.4, accuracy (`scripts/diarization-corpus.py` on LibriSpeech conversations, the diarization error rate in the
+  workflow "Speaker diarization engine" and ctest `diarization_corpus`; docs/spec/diarization.md "Accuracy"), is done but
+  the owner's own interviews. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

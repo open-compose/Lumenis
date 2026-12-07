@@ -122,3 +122,25 @@ The CAM++ model's own page on ModelScope
 (`https://www.modelscope.cn/models/iic/speech_campplus_sv_zh_en_16k-common_advanced`) gives Apache-2.0, as the
 3D-Speaker project that made it is (the owner read it, 2026-12-07; ModelScope could not be reached from the session
 that built this).
+
+## Accuracy (14.4)
+
+`scripts/diarization-corpus.py` measures the engine's diarization error rate (DER) on conversations made from
+LibriSpeech (CC BY 4.0): the 73 utterances of Hugging Face's `librispeech_asr_dummy`, one 9 MB Parquet file fetched at
+a fixed revision and checked by its SHA-256 into `~/.cache/cutthulhu/diarization-corpus` (or
+`LUMENIS_DIARIZATION_CORPUS`), never into the repository. Reading it takes the Python packages pyarrow and soundfile.
+
+The script makes six conversations, two each of two, three and four readers, the same every run: ten turns of one or
+two utterances each, a speaker never following themself, with pauses of a quarter to a whole second. Each utterance's
+speech, found by its loudness, is a reference turn. lumenis-diarize runs on each conversation twice, with the number of
+speakers given and with it counted, as the Transcript setting's Number of Speakers allows. The rate is NIST's: missed
+speech, false alarms and speech given the wrong speaker over the reference speech, each found speaker mapped one to one
+to the reference speaker it overlaps most (the Hungarian method), a quarter second either side of each reference
+boundary not scored, over all six conversations together. The readers never overlap, so the rate says nothing about
+crosstalk; read speech is also cleaner than interviews. It is a check that a change of engine, model or setting does not
+make things worse, not a measure of how editors' recordings will fare.
+
+It fails when either rate is over its limit (`MAX_DER_GIVEN`, `MAX_DER_COUNTED`), set from the first runs on the hosted
+runners. The workflow "Speaker diarization engine" runs it on every platform after the voices check and uploads the
+figures (`diarization-corpus-<platform>`); ctest `diarization_corpus` runs it where the build names the engine
+(`LUMENIS_DIARIZATION_BUNDLE`) and is skipped where the corpus cannot be fetched or read.

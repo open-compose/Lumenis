@@ -2275,7 +2275,7 @@ Speakers Again... asking for the number of speakers (`MainWindow::identifySpeake
 `model::reidentifySpeakers`), keeping named speakers and lines the user set (`TranscriptLine::speakerSet`); tests
 `tst_diarization`, `tst_transcripts_ui identifiesSpeakers`. The per-request choice the plan put in "the Transcribe
 window" went to Identify Speakers Again instead: our Transcribe window chooses a sequence's tracks, and clips are
-transcribed without a dialog. Next, 14.4: accuracy on recordings with known speakers, and the owner's interviews.
+transcribed without a dialog. 14.4, accuracy, is done but the owner's interviews: `scripts/diarization-corpus.py` makes six conversations of two to four LibriSpeech readers (Hugging Face's `librispeech_asr_dummy`, fetched and checked by its hash, never committed) and measures the diarization error rate with the number of speakers given and counted, in the workflow "Speaker diarization engine" on every platform and as ctest `diarization_corpus` where a build names the engine; its limits come from the first runs (docs/spec/diarization.md "Accuracy"). Left: the owner tries it on their own interviews and panels, which sets the defaults.
 
 ## 6. Immediate next steps
 

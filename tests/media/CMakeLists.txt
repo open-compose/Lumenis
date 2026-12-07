@@ -72,6 +72,19 @@ lumenis_add_test(tst_waveform SOURCES tst_waveform.cpp LIBS lumenis::media)
 lumenis_add_test(tst_waveform_sync SOURCES tst_waveform_sync.cpp LIBS lumenis::media)
 lumenis_add_test(tst_transcription SOURCES tst_transcription.cpp LIBS lumenis::media)
 lumenis_add_test(tst_diarization SOURCES tst_diarization.cpp LIBS lumenis::media)
+# The engine's diarization error rate on conversations made from LibriSpeech (docs/spec/diarization.md "Accuracy"), where
+# a build names the engine it ships (LUMENIS_DIARIZATION_BUNDLE). Skipped when the corpus cannot be fetched or read
+# (pyarrow and soundfile); CI's "Speaker diarization engine" workflow runs it on each platform.
+if(LUMENIS_DIARIZATION_BUNDLE)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME diarization_corpus
+            COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/scripts/diarization-corpus.py
+                    --program ${LUMENIS_DIARIZATION_BUNDLE}/lumenis-diarize${CMAKE_EXECUTABLE_SUFFIX}
+                    --models ${LUMENIS_DIARIZATION_BUNDLE})
+        set_tests_properties(diarization_corpus PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800 LABELS corpus)
+    endif()
+endif()
 lumenis_add_test(tst_audio_project SOURCES tst_audio_project.cpp LIBS lumenis::media)
 # The compositor: tracks, the dissolve family, Superimpose and precision (docs/spec/compositor.md).
 lumenis_add_test(tst_compositor SOURCES tst_compositor.cpp LIBS lumenis::media)
