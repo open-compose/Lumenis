@@ -30,6 +30,7 @@ jobs:
   macos:
     name: macOS arm64
     runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Build tools
@@ -55,6 +56,7 @@ jobs:
   windows:
     name: Windows x64
     runs-on: windows-2022
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -86,6 +88,7 @@ jobs:
   linux:
     name: Linux x64
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Build tools

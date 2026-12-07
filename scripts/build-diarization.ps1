@@ -40,8 +40,10 @@ function Fetch-Checked([string]$Url, [string]$File, [string]$Sha256) {
     if ($env:LUMENIS_DIARIZATION_MODELS -and (Test-Path (Join-Path $env:LUMENIS_DIARIZATION_MODELS $name))) {
         Copy-Item (Join-Path $env:LUMENIS_DIARIZATION_MODELS $name) $File
     } else {
-        Invoke-WebRequest -Uri $Url -OutFile $File
+        Write-Host "build-diarization: fetching $Url"
+        Invoke-WebRequest -Uri $Url -OutFile $File -TimeoutSec 600
     }
+    Write-Host "build-diarization: $name, $((Get-Item $File).Length) bytes"
     if ((Get-FileHash -Algorithm SHA256 $File).Hash.ToLower() -ne $Sha256) { throw "$name does not match its SHA-256" }
 }
 
@@ -118,7 +120,9 @@ try {
     Write-Host 'build-diarization: the models'
     $segmentation = Join-Path $work $SegmentationFile
     Fetch-Checked $SegmentationUrl $segmentation $SegmentationSha256
-    tar -xjf $segmentation -C $work
+    # Windows' own tar (bsdtar): a GNU tar earlier on the PATH (Git's) takes "C:\..." for a remote host and waits on it.
+    Write-Host "build-diarization: unpacking $SegmentationFile"
+    & "$env:SystemRoot\System32\tar.exe" -xjf $segmentation -C $work
     if ($LASTEXITCODE -ne 0) { throw "unpacking $SegmentationFile failed" }
     Copy-Item "$work\sherpa-onnx-pyannote-segmentation-3-0\model.onnx" "$OutDir\pyannote-segmentation-3.0.onnx"
     Copy-Item "$work\sherpa-onnx-pyannote-segmentation-3-0\LICENSE" "$OutDir\licenses\pyannote-segmentation-3.0-LICENSE.txt"
