@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lumenis/ext/diarization.h"
 #include "lumenis/ext/transcription.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/transcript.h"
@@ -54,10 +55,21 @@ public:
                                const ext::TranscriptionProgress& progress) override;
 };
 
-// A master clip's transcript: its first audio track, as mono samples at the media's rate, through `provider`. The transcript's mob is
-// the clip's MobID. Nothing, with the reason, when the clip has no sound, the engine fails or progress cancels it.
+// Telling the speakers apart while transcribing (Phase 14, docs/spec/diarization.md): the engine (none: the
+// transcription engine's own speaker turns, model::transcriptLines) and how it is asked.
+struct SpeakerIdentification {
+    ext::DiarizationProvider* engine = nullptr;
+    ext::DiarizationOptions options;
+};
+
+// A master clip's transcript: its first audio track, as mono samples at the media's rate, through `provider`, its
+// speakers told apart by `speakers.engine` when there is one (its words take the speakers it finds,
+// model::linesBySpeaker). The transcript's mob is the clip's MobID. Nothing, with the reason, when the clip
+// has no sound, the transcription engine fails or progress cancels it. When only the diarization engine fails, the
+// transcript is made with the transcription engine's turns and `speakersError` says why.
 std::optional<model::Transcript> transcribeClip(const model::BinItem& clip, ext::TranscriptionProvider& provider,
                                                 const ext::TranscriptionOptions& options,
-                                                const ext::TranscriptionProgress& progress = {}, QString* error = nullptr);
+                                                const ext::TranscriptionProgress& progress = {}, QString* error = nullptr,
+                                                const SpeakerIdentification& speakers = {}, QString* speakersError = nullptr);
 
 } // namespace lumenis::media

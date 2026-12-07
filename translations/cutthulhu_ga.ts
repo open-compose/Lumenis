@@ -15248,6 +15248,10 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
             <numerusform></numerusform>
         </translation>
     </message>
+    <message>
+        <source>Transcription: the speakers of &quot;%1&quot; were not told apart; its lines take the speaker turns the transcription engine found. %2</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>

@@ -15196,6 +15196,10 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
             <numerusform></numerusform>
         </translation>
     </message>
+    <message>
+        <source>Transcription: the speakers of &quot;%1&quot; were not told apart; its lines take the speaker turns the transcription engine found. %2</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>

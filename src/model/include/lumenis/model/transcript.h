@@ -80,6 +80,22 @@ struct EngineWord {
 // tinydiarize marks turns, not voices). Empty words are left out.
 QList<TranscriptLine> transcriptLines(const QList<EngineWord>& words, double pause = 2.0, double longest = 30.0);
 
+// A stretch of one speaker's speech as a diarization engine finds it (ext::SpeakerSegment; Phase 14,
+// docs/spec/diarization.md), in seconds from the clip's first frame. `speaker` only tells the engine's speakers apart.
+struct SpeakerSpan {
+    double start = 0.0;
+    double end = 0.0;
+    int speaker = 0;
+};
+
+// Words from an engine as transcript lines with the speakers a diarization engine found: each word takes the speaker
+// whose spans cover most of it; a word no span touches takes the nearest span's within a second, else the speaker of
+// the word before (the first words, of the word after). A line ends where the speaker changes, and at pauses and long
+// sentences as above; the engine's speaker turns are not used. Speaker IDs are numbered 1, 2, ... in the order the
+// speakers first speak. Without spans, or when no word is near one, as transcriptLines(words, pause, longest).
+QList<TranscriptLine> linesBySpeaker(const QList<EngineWord>& words, const QList<SpeakerSpan>& speakers, double pause = 2.0,
+                                     double longest = 30.0);
+
 // Editing transcripts (Editing Guide p.445-446; 2026.8 guide p.446-447). Each function changes `t` and returns false (with
 // `t` unchanged) when there is nothing to do. The first change keeps the lines as transcribed in Transcript::original.
 

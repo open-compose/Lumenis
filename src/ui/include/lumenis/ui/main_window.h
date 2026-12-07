@@ -78,6 +78,7 @@ struct Essence;
 namespace lumenis::ext {
 class ProviderRegistry;
 class TranscriptionProvider;
+class DiarizationProvider;
 class SharedStorageProvider;
 }
 
@@ -779,6 +780,11 @@ public:
     // ext::TranscriptionProvider in the registry (whisper.cpp's when installed); none means no transcription.
     void setTranscriber(std::shared_ptr<ext::TranscriptionProvider> provider);
     std::shared_ptr<ext::TranscriptionProvider> transcriber() const;
+    // Who spoke when (Phase 14, docs/spec/diarization.md): `provider` (tests) in place of the best usable
+    // ext::DiarizationProvider in the registry (lumenis-diarize's when installed); none: the transcription engine's own
+    // speaker turns.
+    void setDiarizer(std::shared_ptr<ext::DiarizationProvider> provider);
+    std::shared_ptr<ext::DiarizationProvider> diarizer() const;
     // Why nothing can be transcribed, for the user (whisper-cli or its model not found, with where to put them), or empty
     // when transcriber() has an engine.
     QString transcriptionUnavailable() const;
@@ -1528,6 +1534,9 @@ private:
     // background transcription while editing" (p.447).
     std::optional<model::TranscriptionBins> transcriptionBins_;
     std::shared_ptr<ext::TranscriptionProvider> transcriber_;
+    std::shared_ptr<ext::DiarizationProvider> diarizer_;
+    // Whether a failure to tell speakers apart was told this session: once, then only in the Console.
+    bool diarizationFailureTold_ = false;
     QSet<QString> transcribing_;
     // Clips whose transcription failed this session: background transcription does not try them again (the user can,
     // with Transcribe), so a failure is told once.

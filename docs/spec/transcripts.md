@@ -35,7 +35,9 @@ in the Find window, 8.2d transcripts out, 8.2e AutoCut. This page covers what is
   found when the application started.
 * No engine (ours): asking for a transcript (Transcribe, Create Script from Clip, Script Alignment) says why in a
   message, naming what is missing and where it goes (`MainWindow::transcriptionUnavailable`, the provider's reason).
-* Speaker IDs: with a tinydiarize model (`-tdrz`, "tdrz" in the model's file name) whisper.cpp marks speaker turns.
+* Speaker IDs: told apart by the speaker diarization engine when it is installed (Phase 14, docs/spec/diarization.md;
+  `model::linesBySpeaker`): each word takes the speaker it finds, numbered in the order they first speak. Without it,
+  or when it fails, with a tinydiarize model (`-tdrz`, "tdrz" in the model's file name) whisper.cpp marks speaker turns.
   Ours (`model::transcriptLines`): a turn goes back to the speaker before, or to a new Speaker ID after the first,
   which suits a conversation of two; the user corrects the rest (8.2b). Without turns every line is Speaker 1.
 * Lines (ours): a line ends at a speaker turn, at a pause of more than 2 seconds, and at the end of a sentence once it

@@ -3,6 +3,7 @@
 #include "lumenis/ui/main_window.h"
 
 #include "lumenis/ext/provider.h"
+#include "lumenis/ext/diarization.h"
 #include "lumenis/ext/transcription.h"
 #include "lumenis/media/transcription.h"
 #include "lumenis/model/bin_lock.h"
@@ -91,6 +92,16 @@ void MainWindow::setTranscriber(std::shared_ptr<ext::TranscriptionProvider> prov
 std::shared_ptr<ext::TranscriptionProvider> MainWindow::transcriber() const {
     if (transcriber_) return transcriber_;
     const auto usable = providers_.usable<ext::TranscriptionProvider>();
+    return usable.empty() ? nullptr : usable.front();
+}
+
+void MainWindow::setDiarizer(std::shared_ptr<ext::DiarizationProvider> provider) {
+    diarizer_ = std::move(provider);
+}
+
+std::shared_ptr<ext::DiarizationProvider> MainWindow::diarizer() const {
+    if (diarizer_) return diarizer_;
+    const auto usable = providers_.usable<ext::DiarizationProvider>();
     return usable.empty() ? nullptr : usable.front();
 }
 
@@ -188,7 +199,11 @@ bool MainWindow::queueTranscription(const QString& binId, const model::BinItem& 
     const QString folder = model::TranscriptStore().folder();
     // Set when the user cancels the job (a progress call answered false): not a failure to tell.
     const auto cancelled = std::make_shared<std::atomic<bool>>(false);
-    auto work = [item, provider, options, folder, cancelled](const std::function<bool(double)>& progress) {
+    // Who spoke when (Phase 14): the diarization engine when there is one; why it failed, when it did (the transcript is
+    // made all the same, with the transcription engine's speaker turns).
+    const auto speakerEngine = diarizer();
+    const auto speakersError = std::make_shared<QString>();
+    auto work = [item, provider, options, folder, cancelled, speakerEngine, speakersError](const std::function<bool(double)>& progress) {
         media::ConsolidateResult result;
         QString error;
         const auto going = [&progress, &cancelled](double fraction) {
@@ -196,7 +211,9 @@ bool MainWindow::queueTranscription(const QString& binId, const model::BinItem& 
             if (!go) cancelled->store(true);
             return go;
         };
-        const auto t = media::transcribeClip(item, *provider, options, going, &error);
+        media::SpeakerIdentification speakers;
+        speakers.engine = speakerEngine.get();
+        const auto t = media::transcribeClip(item, *provider, options, going, &error, speakers, speakersError.get());
         if (!t) {
             result.error = error;
         } else if (model::TranscriptLock held; !model::TranscriptStore(folder).save(*t, &held)) {
@@ -206,9 +223,21 @@ bool MainWindow::queueTranscription(const QString& binId, const model::BinItem& 
         }
         return result;
     };
-    auto done = [this, mob, folder, name = item.name, cancelled](const media::ConsolidateResult& result) {
+    auto done = [this, mob, folder, name = item.name, cancelled, speakersError](const media::ConsolidateResult& result) {
         transcribing_.remove(mob);
         model::TranscriptStore(folder).unlock(mob);
+        if (result.error.isEmpty() && !speakersError->isEmpty()) {
+            // Told once a session (it is likely to fail the same way for every clip), then in the Console.
+            const QString why = tr("Transcription: the speakers of \"%1\" were not told apart; its lines take the speaker "
+                                   "turns the transcription engine found. %2").arg(name, *speakersError);
+            if (!diarizationFailureTold_) {
+                diarizationFailureTold_ = true;
+                reportFailure(this, why);
+            } else {
+                // Console only: the same failure as told before, for another clip.
+                ConsoleLog::instance().append(why);
+            }
+        }
         if (!result.error.isEmpty() && !cancelled->load()) {
             failedTranscriptions_.insert(mob);
             reportFailure(this, tr("Transcription: \"%1\" was not transcribed. %2").arg(name, result.error));

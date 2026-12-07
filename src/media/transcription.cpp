@@ -4,6 +4,8 @@
 #include "lumenis/core/branding.h"
 #include "lumenis/media/waveform_sync.h"
 
+#include "speech_audio.h"
+
 #include <QCoreApplication>
 #include <QDataStream>
 #include <QDateTime>
@@ -24,12 +26,9 @@
 
 namespace lumenis::media {
 
-namespace {
+namespace detail {
 
-constexpr int kEngineRate = 16000; // whisper.cpp reads 16 kHz mono
-
-// Linear interpolation to `to` samples a second (speech needs nothing better).
-std::vector<float> resampled(std::span<const float> in, int from, int to) {
+std::vector<float> resampledSpeech(std::span<const float> in, int from, int to) {
     if (from == to || from <= 0 || in.empty()) return {in.begin(), in.end()};
     const auto count = static_cast<std::size_t>(static_cast<double>(in.size()) * to / from);
     std::vector<float> out(count);
@@ -45,8 +44,7 @@ std::vector<float> resampled(std::span<const float> in, int from, int to) {
     return out;
 }
 
-// A 16-bit PCM mono WAV file.
-bool writeWav(const QString& path, const std::vector<float>& samples, int rate) {
+bool writeSpeechWav(const QString& path, const std::vector<float>& samples, int rate) {
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly)) return false;
     QDataStream out(&f);
@@ -62,7 +60,7 @@ bool writeWav(const QString& path, const std::vector<float>& samples, int rate) 
     return out.status() == QDataStream::Ok;
 }
 
-} // namespace
+} // namespace detail
 
 QString whisperFolder() {
     return QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath(QStringLiteral("Whisper"));
@@ -249,7 +247,7 @@ ext::Transcript WhisperProvider::transcribe(std::span<const float> samples, int 
     if (tool.isEmpty() || model.isEmpty()) fail(QString::fromStdString(probe().reason));
     if (!dir.isValid()) fail(QStringLiteral("No temporary folder for whisper-cli's files."));
     const QString wav = dir.filePath(QStringLiteral("sound.wav"));
-    if (!writeWav(wav, resampled(samples, sampleRate, kEngineRate), kEngineRate)) fail(QStringLiteral("The sound could not be written for whisper-cli."));
+    if (!detail::writeSpeechWav(wav, detail::resampledSpeech(samples, sampleRate, detail::kSpeechRate), detail::kSpeechRate)) fail(QStringLiteral("The sound could not be written for whisper-cli."));
     QStringList args{QStringLiteral("-m"), model, QStringLiteral("-f"), wav, QStringLiteral("-oj"), QStringLiteral("-of"),
                      dir.filePath(QStringLiteral("words")), QStringLiteral("-ml"), QStringLiteral("1"), QStringLiteral("-sow"),
                      QStringLiteral("-l"), options.language.empty() ? QStringLiteral("auto") : QString::fromStdString(options.language),
@@ -305,7 +303,8 @@ ext::Transcript WhisperProvider::transcribe(std::span<const float> samples, int 
 
 std::optional<model::Transcript> transcribeClip(const model::BinItem& clip, ext::TranscriptionProvider& provider,
                                                 const ext::TranscriptionOptions& options,
-                                                const ext::TranscriptionProgress& progress, QString* error) {
+                                                const ext::TranscriptionProgress& progress, QString* error,
+                                                const SpeakerIdentification& speakers, QString* speakersError) {
     const auto fail = [&](const QString& why) -> std::optional<model::Transcript> {
         if (error) *error = why;
         return std::nullopt;
@@ -315,11 +314,29 @@ std::optional<model::Transcript> transcribeClip(const model::BinItem& clip, ext:
     QString why;
     const ClipSound sound = clipSound(clip, seconds > 0 ? seconds : 3600.0, &why);
     if (sound.samples.empty() || sound.rate <= 0) return fail(why.isEmpty() ? QStringLiteral("\"%1\" has no sound.").arg(clip.name) : why);
+    // With speakers told apart, transcription is the first four fifths of the progress and diarization the rest.
+    const double share = speakers.engine ? 0.8 : 1.0;
+    const auto part = [&progress](double from, double size) -> ext::TranscriptionProgress {
+        if (!progress) return {};
+        return [&progress, from, size](double f) { return progress(from + size * std::clamp(f, 0.0, 1.0)); };
+    };
     ext::Transcript words;
     try {
-        words = provider.transcribe(sound.samples, sound.rate, options, progress);
+        words = provider.transcribe(sound.samples, sound.rate, options, part(0.0, share));
     } catch (const std::exception& e) {
         return fail(QString::fromStdString(e.what()));
+    }
+    if (progress && !progress(share)) return fail(QStringLiteral("Transcription was cancelled."));
+    QList<model::SpeakerSpan> spans;
+    if (speakers.engine && !words.words.empty()) {
+        try {
+            for (const ext::SpeakerSegment& s : speakers.engine->diarize(sound.samples, sound.rate, speakers.options, part(share, 1.0 - share))) {
+                spans << model::SpeakerSpan{s.startSeconds, s.endSeconds, s.speaker};
+            }
+        } catch (const std::exception& e) {
+            // The words are kept: their speakers come from the transcription engine's turns.
+            if (speakersError) *speakersError = QString::fromStdString(e.what());
+        }
     }
     if (progress && !progress(1.0)) return fail(QStringLiteral("Transcription was cancelled."));
     QList<model::EngineWord> engine;
@@ -331,7 +348,7 @@ std::optional<model::Transcript> transcribeClip(const model::BinItem& clip, ext:
     t.clipName = clip.name;
     t.language = QString::fromStdString(words.language);
     t.created = QDateTime::currentDateTimeUtc();
-    t.lines = model::transcriptLines(engine);
+    t.lines = spans.isEmpty() ? model::transcriptLines(engine) : model::linesBySpeaker(engine, spans);
     return t;
 }
 

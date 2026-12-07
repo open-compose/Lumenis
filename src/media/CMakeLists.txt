@@ -59,6 +59,7 @@ add_library(lumenis_media STATIC
     test_patterns.cpp
     subcap.cpp
     transcription.cpp
+    diarization.cpp
     ocio_colour.h
     link.cpp
     ltc.cpp

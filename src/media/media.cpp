@@ -7,6 +7,7 @@
 #include "lumenis/media/ofx_host.h"
 #include "lumenis/media/tape_deck.h"
 #include "lumenis/media/transcription.h"
+#include "lumenis/media/diarization.h"
 #include "lumenis/media/xdcam_disk.h"
 
 #include <QCryptographicHash>
@@ -2542,6 +2543,8 @@ void registerProviders(ext::ProviderRegistry& registry) {
     registry.add(std::make_shared<FolderTapeDeckProvider>());
     // Speech to text for transcripts through whisper.cpp's whisper-cli (docs/spec/transcripts.md).
     registry.add(std::make_shared<WhisperProvider>());
+    // Who spoke when, for the transcripts' Speaker IDs, through lumenis-diarize on sherpa-onnx (docs/spec/diarization.md).
+    registry.add(std::make_shared<SherpaDiarizer>());
     // Audio CD tracks the OS shows only as ".cda" files (docs/spec/audio-cd.md).
     registerAudioCdProviders(registry);
 }

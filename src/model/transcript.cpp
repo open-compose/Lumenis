@@ -143,6 +143,71 @@ QList<TranscriptLine> transcriptLines(const QList<EngineWord>& words, double pau
     return lines;
 }
 
+QList<TranscriptLine> linesBySpeaker(const QList<EngineWord>& words, const QList<SpeakerSpan>& speakers, double pause,
+                                     double longest) {
+    if (speakers.isEmpty()) return transcriptLines(words, pause, longest);
+    // Each word's engine speaker: the most overlap, else the nearest span within a second; -1 for none.
+    constexpr double kNear = 1.0;
+    QList<int> engine;
+    engine.reserve(words.size());
+    for (const EngineWord& w : words) {
+        const double end = std::max(w.start, w.end);
+        QMap<int, double> cover;
+        int nearest = -1;
+        double distance = kNear;
+        for (const SpeakerSpan& s : speakers) {
+            const double overlap = std::min(end, s.end) - std::max(w.start, s.start);
+            if (overlap > 0) cover[s.speaker] += overlap;
+            const double gap = overlap > 0 ? 0.0 : std::max(s.start - end, w.start - s.end);
+            if (gap <= distance) {
+                distance = gap;
+                nearest = s.speaker;
+            }
+        }
+        int best = nearest;
+        double most = 0.0;
+        for (auto it = cover.cbegin(); it != cover.cend(); ++it) {
+            if (it.value() > most) {
+                most = it.value();
+                best = it.key();
+            }
+        }
+        engine << best;
+    }
+    // The gaps: the word before's speaker; the first words, the first one found.
+    int known = -1;
+    for (const int e : engine) {
+        if (e >= 0) {
+            known = e;
+            break;
+        }
+    }
+    if (known < 0) return transcriptLines(words, pause, longest);
+    for (int& e : engine) {
+        if (e < 0) e = known;
+        known = e;
+    }
+    // Speaker IDs in the order the speakers first speak.
+    QMap<int, int> ids;
+    QList<TranscriptLine> lines;
+    for (qsizetype i = 0; i < words.size(); ++i) {
+        const EngineWord& w = words.at(i);
+        const QString text = w.text.trimmed();
+        if (text.isEmpty()) continue;
+        const int e = engine.at(i);
+        if (!ids.contains(e)) ids.insert(e, static_cast<int>(ids.size()) + 1);
+        const int speaker = ids.value(e);
+        bool newLine = lines.isEmpty() || lines.last().speaker != speaker;
+        if (!newLine) {
+            const TranscriptLine& last = lines.last();
+            newLine = w.start - last.end() > pause || (endsSentence(last.words.last().text) && last.end() - last.start() >= longest);
+        }
+        if (newLine) lines.append(TranscriptLine{speaker, {}});
+        lines.last().words << TranscriptWord{text, w.start, std::max(w.start, w.end)};
+    }
+    return lines;
+}
+
 namespace {
 
 struct Sharing {

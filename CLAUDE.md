@@ -1245,7 +1245,9 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   (ROADMAP), has started: 14.1, the engine (docs/spec/diarization.md: our `lumenis-diarize` in `tools/diarize` on
   sherpa-onnx's C API, run as a separate process; `scripts/build-diarization.*` with ONNX Runtime from Microsoft's NuGet
   package and the models checked by SHA-256; `cmake/Diarization.cmake` with `LUMENIS_DIARIZATION_BUNDLE`;
-  `scripts/check-diarization.py` and the workflow "Speaker diarization engine"), is built; not yet in the releases. Every GPU operation returns nothing
+  `scripts/check-diarization.py` and the workflow "Speaker diarization engine"), is done; 14.2, speakers in transcripts (`ext::DiarizationProvider`, `media::SherpaDiarizer` in
+  `src/media/diarization.*`, `media::transcribeClip`'s `SpeakerIdentification`, `model::linesBySpeaker`,
+  `MainWindow::diarizer()`; test `tst_diarization`), is done. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

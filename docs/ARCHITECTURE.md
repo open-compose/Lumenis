@@ -209,7 +209,8 @@ headers in `include/lumenis/<library>/`.
   `main_window_transcripts.cpp`; Manage Speaker Names is `speaker_names_dialog.*`, the Transcribe window and Manage Transcripts `transcript_dialogs.*`; the Transcript Tool is `transcript_tool.*` showing `src/model/transcript_view.*`
   (docs/spec/transcripts.md). Telling the speakers apart (Phase 14, docs/spec/diarization.md) is a program of its
   own outside the libraries, `tools/diarize` (`lumenis-diarize` on sherpa-onnx's C API), built and packaged by
-  `scripts/build-diarization.*` and `cmake/Diarization.cmake` as whisper-cli is.
+  `scripts/build-diarization.*` and `cmake/Diarization.cmake` as whisper-cli is, and run by `src/media/diarization.*`
+  (an `ext::DiarizationProvider`) from `media::transcribeClip`; `model::linesBySpeaker` gives its speakers to the words.
 
 ## Data flow
 

@@ -88,6 +88,7 @@ an official build.
 | QuickTime / MP4 | FFmpeg libavformat (LGPL) | — | — |
 | AAF | Our own implementation, modelled on pyaaf2 (MIT) | — | — |
 | ScriptSync / PhraseFind equivalent | whisper.cpp (MIT) with Whisper models (MIT), plus our own transcript / phonetic index | Apple Speech framework, Windows speech | Commercial engines or cloud ASR |
+| Transcripts' Speaker IDs (who spoke when, Phase 14) | sherpa-onnx (Apache-2.0) with pyannote's segmentation (MIT) and 3D-Speaker's CAM++ (Apache-2.0) models, through our `lumenis-diarize` (`media::SherpaDiarizer`) | — | Other engines through `ext::DiarizationProvider` (lumenis/ext/diarization.h), such as a licensed one the user installs |
 | Effect plug-ins | OpenFX host (BSD) | — | AVX bridge (Avid SDK) |
 | Audio plug-ins | CLAP host (MIT; built in since 5.5b); VST3 host (check the SDK licence when we start, since Steinberg has moved it to an open licence) | Audio Units (macOS) | AAX bridge (Avid SDK) |
 | Pro Tools Session export (.ptx, Editing Guide p.872-878) | AAF for Pro Tools (p.871-872) | — | Avid's unpublished .ptx format, through a provider |

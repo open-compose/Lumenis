@@ -58,6 +58,34 @@ Windows; on macOS the program in `Contents/MacOS`, its libraries in `Contents/Fr
 `@loader_path/../Frameworks`) and the models and licences in `Contents/Resources/diarization`; on Linux everything
 in `libexec/<name>/diarization/`, the libraries found through `$ORIGIN`.
 
+## Speakers in transcripts (14.2)
+
+- **The engine.** `ext::DiarizationProvider` (lumenis/ext/diarization.h) is the extension point; built in is
+  `media::SherpaDiarizer` (lumenis/media/diarization.h), registered with the other providers. It runs lumenis-diarize
+  found as whisper-cli is: `LUMENIS_DIARIZE` (its folder holding the models too), the user's application data
+  "Diarization" folder, then where the packages put it (`media::bundledDiarizationFolders()`); the models are the first
+  folder of those holding both. `probe()` says what is missing and where it goes. The sound goes to it as the 16 kHz WAV
+  file whisper-cli gets (`speech_audio.h`, shared with transcription.cpp); its progress lines are the job's progress.
+- **When.** `media::transcribeClip()` takes a `SpeakerIdentification` (the engine and its options): after the words,
+  the same sound goes to the diarization engine. Transcription is the first four fifths of the job's progress,
+  diarization the rest; cancelling during either gives no transcript. `MainWindow::diarizer()` is the best usable
+  provider (`setDiarizer` for tests), passed to every transcription job on the Background Queue.
+- **The merge (ours; `model::linesBySpeaker`).** Each word takes the speaker whose segments cover most of it. A word no
+  segment touches takes the nearest segment's speaker within a second, else the speaker of the word before (the first
+  words, of the first word placed). A line ends where the speaker changes, and at pauses and long sentences as
+  `model::transcriptLines` ends them; whisper.cpp's own turns are not used then. Speaker IDs are numbered 1, 2, ... in
+  the order the speakers first speak, the engine's own numbers being only labels.
+- **Failures.** When only the diarization engine fails, the transcript is made with whisper.cpp's turns (as without
+  the engine) and the reason is told once a session through `reportFailure`, then only in the Console.
+- **Not yet (14.3):** the Transcript setting's Identify Speakers and Number of Speakers, the Transcribe window's choice
+  and Identify Speakers Again on transcripts made before, keeping speakers the user named or corrected. Until then the
+  engine is used whenever it is installed, with the number of speakers worked out by its threshold (0.5).
+
+Test `tst_diarization`: the merge (overlaps, words between segments, the numbering, pauses, no segments near), the
+program's output read, a clip transcribed through stand-in engines (the speakers, the progress in two parts, a failing
+diarization engine keeping the transcript, cancelling), and `SherpaDiarizer` running a stand-in lumenis-diarize (its
+arguments, its progress, its failure's reason, what is missing).
+
 ### Checking it
 
 `scripts/check-diarization.py` makes a conversation with the operating system's synthesiser (`say` on macOS, SAPI on
