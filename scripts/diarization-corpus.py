@@ -98,9 +98,10 @@ COLLAR = 0.25            # seconds around each reference boundary that are not s
 FRAME = 0.01             # the scoring step, in seconds
 SEED = 14                # the conversations are the same every run
 
-# The limits: provisional until the first runs on the hosted runners set them (docs/spec/diarization.md "Accuracy").
-MAX_DER_GIVEN = 0.5
-MAX_DER_COUNTED = 0.6
+# The limits: the first runs on the hosted runners (2026-12-07, Linux and macOS alike) gave 6.2% with the number of
+# speakers given and 6.6% counted; about half as much again is allowed (docs/spec/diarization.md "Accuracy").
+MAX_DER_GIVEN = 0.09
+MAX_DER_COUNTED = 0.10
 
 
 def default_cache():

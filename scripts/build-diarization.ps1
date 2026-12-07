@@ -152,6 +152,8 @@ try {
     $run = Start-Process -FilePath "$OutDir\lumenis-diarize.exe" -NoNewWindow -PassThru -RedirectStandardOutput $stdout `
         -RedirectStandardError $stderr -ArgumentList @('--segmentation', "`"$OutDir\pyannote-segmentation-3.0.onnx`"",
             '--embedding', "`"$OutDir\3dspeaker-campplus-zh-en.onnx`"", "`"$silence`"")
+    # Reading the handle now keeps the exit code: Start-Process's object reports none for a process that ended unread.
+    $null = $run.Handle
     if (-not $run.WaitForExit(300000)) {
         $run.Kill()
         throw 'lumenis-diarize did not finish within five minutes (a DLL missing?)'

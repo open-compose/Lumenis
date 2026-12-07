@@ -143,7 +143,10 @@ boundary not scored, over all six conversations together. The readers never over
 crosstalk; read speech is also cleaner than interviews. It is a check that a change of engine, model or setting does not
 make things worse, not a measure of how editors' recordings will fare.
 
-It fails when either rate is over its limit (`MAX_DER_GIVEN`, `MAX_DER_COUNTED`), set from the first runs on the hosted
-runners. The workflow "Speaker diarization engine" runs it on every platform after the voices check and uploads the
+The first runs on the hosted runners (2026-12-07) gave the same figures on Linux and macOS: 6.2% with the number of
+speakers given and 6.6% with it counted, of 570 seconds of reference speech. Nearly all of it is missed speech (32
+seconds, most likely the pauses inside utterances, which the engine leaves out and the reference counts as speech); speech given the
+wrong speaker was 3.3 and 5.7 seconds, and once in six conversations a reader was counted as two. It fails when either
+rate is over its limit (`MAX_DER_GIVEN` 9%, `MAX_DER_COUNTED` 10%), about half as much again. The workflow "Speaker diarization engine" runs it on every platform after the voices check and uploads the
 figures (`diarization-corpus-<platform>`); ctest `diarization_corpus` runs it where the build names the engine
 (`LUMENIS_DIARIZATION_BUNDLE`) and is skipped where the corpus cannot be fetched or read.
