@@ -44,7 +44,7 @@ jobs:
           python-version: '3.12'
       - name: Diarization error rate
         run: |
-          python -m pip install pyarrow soundfile
+          python -m pip install soundfile
           python scripts/diarization-corpus.py --program "$HOME/diarization-bundle/lumenis-diarize" --models "$HOME/diarization-bundle" --json diarization-corpus.json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -75,7 +75,7 @@ jobs:
       - name: Diarization error rate
         shell: pwsh
         run: |
-          python -m pip install pyarrow soundfile
+          python -m pip install soundfile
           python scripts/diarization-corpus.py --program "$env:USERPROFILE\diarization-bundle\lumenis-diarize.exe" --models "$env:USERPROFILE\diarization-bundle" --json diarization-corpus.json
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
@@ -104,7 +104,7 @@ jobs:
           python-version: '3.12'
       - name: Diarization error rate
         run: |
-          python -m pip install pyarrow soundfile
+          python -m pip install soundfile
           python scripts/diarization-corpus.py --program "$HOME/diarization-bundle/lumenis-diarize" --models "$HOME/diarization-bundle" --json diarization-corpus.json
       - uses: actions/upload-artifact@v4
         if: always()

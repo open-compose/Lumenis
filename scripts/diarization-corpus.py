@@ -3,10 +3,12 @@
 
     python3 scripts/diarization-corpus.py --program <lumenis-diarize> --models <folder> [--cache DIR] [--json FILE]
 
-The recordings are LibriSpeech's (Panayotov et al., CC BY 4.0, https://www.openslr.org/12): the 73 utterances of
-Hugging Face's librispeech_asr_dummy, one Parquet file of 9 MB, fetched at a fixed revision into --cache (default
-$LUMENIS_DIARIZATION_CORPUS, else ~/.cache/cutthulhu/diarization-corpus) and checked by its SHA-256. Nothing is kept
-in the repository. Reading it needs the Python packages pyarrow and soundfile (pip install pyarrow soundfile).
+The recordings are LibriSpeech's test-clean (Panayotov et al., CC BY 4.0, https://www.openslr.org/12): six utterances
+of each of eight readers (UTTERANCES), 6 MB of FLAC files, fetched from a Hugging Face copy of test-clean with one file
+per utterance at a fixed revision into --cache (default $LUMENIS_DIARIZATION_CORPUS, else
+~/.cache/cutthulhu/diarization-corpus), each checked by its SHA-256. Nothing is kept in the repository. Reading FLAC
+needs the Python package soundfile (pip install soundfile). --files <folder> takes any <reader>/.../<name>.flac files
+instead, unchecked (to try the script where the corpus cannot be fetched).
 
 From them the script makes CONVERSATIONS conversations of two to four speakers, the same ones each run: turns of one or
 two utterances by a speaker other than the last one's, with pauses of a quarter to a whole second, written as 16 kHz
@@ -24,7 +26,6 @@ says where they come from), 77 when the corpus cannot be fetched or read here (s
 """
 import argparse
 import hashlib
-import io
 import json
 import os
 import random
@@ -37,11 +38,59 @@ import wave
 
 SKIP = 77
 RATE = 16000
-REVISION = "5be91486e11a2d616f4ec5db8d3fd248585ac07a"
-URL = ("https://huggingface.co/datasets/hf-internal-testing/librispeech_asr_dummy/resolve/"
-       f"{REVISION}/clean/validation-00000-of-00001.parquet")
-SHA256 = "4e69a06fa5edc90921e5e7e39a7084881f8b3ed9c805c574f4f39c6fde27c603"
-FILE = "librispeech_asr_dummy-clean-validation.parquet"
+REVISION = "4ce3c2c3808c492a9b0761f7cd704b74e7c494f7"
+URL = f"https://huggingface.co/datasets/JinchuanTian/librispeech-test-clean-plain-tts/resolve/{REVISION}/audio/"
+# <reader>/<chapter>/<utterance>.flac and its SHA-256: eight readers, men and women, two to eight seconds each.
+UTTERANCES = [
+    ("1089/134686/1089-134686-0000.flac", "30885601173f96b0d8ddd020dc959b055c6c1582b85a33e3fcab8c4b08ed94c2"),
+    ("1089/134686/1089-134686-0002.flac", "66277a3fa3df407261dc2a3ce685a7ceef19999ab0c10531bee5257cb64cb59d"),
+    ("1089/134686/1089-134686-0004.flac", "5658bd6183a1360eca5f58d618ca2efbb5f1fdcd74332b849549e722cc65d6fe"),
+    ("1089/134686/1089-134686-0005.flac", "e1de54742a0e04615bb7fb80ef9a613fc03ec91ed4f1548e8f0e96aac024361f"),
+    ("1089/134686/1089-134686-0006.flac", "cd6c37cf12d5a9394fe1e997c2a068aa598a431a489d40279e2bbddbfc2436f5"),
+    ("1089/134686/1089-134686-0007.flac", "c310a0558d2a9f3698a25675ce61c6ba1de232f2acb35ee8d096e504d0fe4299"),
+    ("1188/133604/1188-133604-0000.flac", "4a10149395cb5af8aa5d04ef3adb49b3980baa93114d0851046e6343744b26cb"),
+    ("1188/133604/1188-133604-0001.flac", "3022b442af790536b60f18abe88b5376418a208f2774547b8d9700d4ef00bb03"),
+    ("1188/133604/1188-133604-0004.flac", "8c29126fd45deee12f8368556dd6847a03bde9ac2b1241110fe9391964bf8bc4"),
+    ("1188/133604/1188-133604-0005.flac", "d94b8c28ac1fa90b2641f97e1e4e02c8b6d4de203b4f8c2fea00240a743afccf"),
+    ("1188/133604/1188-133604-0010.flac", "22bda5e7b49d6964cb7cd63a32887eb2a06e537ff89f5130211bfabd10ea6b5b"),
+    ("1188/133604/1188-133604-0014.flac", "23d118b9f76dcac8c2d5889e9a977a0560f21872337bd81fdbf9c0fa1544446a"),
+    ("1320/122612/1320-122612-0001.flac", "0a79505430aa3995a69d287ed16f8368a889b652ff6f3f4f25c371e07f7f0a20"),
+    ("1320/122612/1320-122612-0002.flac", "bcf8ec844960246ee63b0c22e95beef40dfc0b6e5efae89ac7a0d78e5afe0c9b"),
+    ("1320/122612/1320-122612-0003.flac", "0c77177884f8558fe30c0c61ab80c1edd164f9a914fdeb0a60ccb7eaecb4b933"),
+    ("1320/122612/1320-122612-0004.flac", "8d9a1195950140b1799204ed5d21577708d2398a0e7b3b5936dace5b03c66139"),
+    ("1320/122612/1320-122612-0005.flac", "f2ae6c60e32d69c7afdafe54694fe4b52c0128d4c0b3021f9dc854c9e3611eb8"),
+    ("1320/122612/1320-122612-0006.flac", "f5ce6e773df78fd026f5018e0b8c41566091876c562023760c01cbaaf18b4acb"),
+    ("2300/131720/2300-131720-0000.flac", "84cb3f03857e7a68d5811c2f07f14725f8583a61d3a280816e30ec44956d8d7e"),
+    ("2300/131720/2300-131720-0005.flac", "0a754ffc8d86480e82057e7c2e4d9d6cd6d9d35e5a919b1ccd5643d7bf088280"),
+    ("2300/131720/2300-131720-0006.flac", "f027efc2156257442c4bfc0aa585f034bf9179655a0792b37c548da80dbe8520"),
+    ("2300/131720/2300-131720-0008.flac", "46b7779e25462c3b4bddf3270e8cc1df50f7ba85b05d2a3e31ab7a93a53ee292"),
+    ("2300/131720/2300-131720-0009.flac", "a868fd5692be3c0f6def24ea0db73441950bba8d00dacc5719cac55b53515226"),
+    ("2300/131720/2300-131720-0010.flac", "2d53ef2e326793c1a564326614d9f2b9e3193c0429cbef200ca458918b23f198"),
+    ("121/121726/121-121726-0000.flac", "81378fdb3e648b43efb1cb8c4f87da3fc9cfbe19c5dda97e9e7361c4a2470d2f"),
+    ("121/121726/121-121726-0001.flac", "4d4459266056fcd052ced71563e093ecf74a420abfa3a402283fb6b8eb848441"),
+    ("121/121726/121-121726-0002.flac", "5d461a2020d7c302d607d3b5a6a8f81a01d29e2b29041faccc7925ee098d6dc7"),
+    ("121/121726/121-121726-0003.flac", "4ebfb6ebfc9dcc963e8d9c51b2ddce0d6c11f3113cea5ec0be40651c9b9872b2"),
+    ("121/121726/121-121726-0004.flac", "44b0420506873ae701c23442188985b373540acd9d505718deffedb81cc2b22c"),
+    ("121/121726/121-121726-0006.flac", "026df285b2c040506672ec0147d546d9581d6fab1e3a80f37a18fdae8f1adf85"),
+    ("1221/135766/1221-135766-0002.flac", "1f02bae046f9567010f0163e8f204612fd1035a751383586a7aef6cb0fcc6e60"),
+    ("1221/135766/1221-135766-0004.flac", "0c9ef992cd12b597219de360d086cd1638170c61640049fd3ebcb21918bf1009"),
+    ("1221/135766/1221-135766-0007.flac", "c52eccd918531dd78a4ebea822faa6c7018c33781ac95b9865338e9738e4bfd8"),
+    ("1221/135766/1221-135766-0013.flac", "afeb4a9850dd031ae25e8260d6589e7fda90b93d675e54dedaca1c6bf16bb6a8"),
+    ("1221/135766/1221-135766-0014.flac", "9378d3b134dfadc2aec857f0a212c18c01e453de25643b3ef68a8705cd775814"),
+    ("1221/135766/1221-135766-0015.flac", "01ec78f2b3c2b1f1324ae7d19be5ba20f39c48959fe22cd295ea59e232cd3c26"),
+    ("1284/1180/1284-1180-0000.flac", "1b76cef86ab0f918aac7f576be7398f29bfa968e6c78bdf024c335faedd378f1"),
+    ("1284/1180/1284-1180-0001.flac", "b44a1ad458675ba4d8d4dd6d4529d40fbc6fc63d27afce7877dc2024592b5414"),
+    ("1284/1180/1284-1180-0002.flac", "d63c23000041a12d901979f70ea981048d509b37bbcfbf176f92089ce13c0c5b"),
+    ("1284/1180/1284-1180-0003.flac", "e9850c58c0b066ec8eeceda7ded87ba42cb6823f69b935bfe5d3619c46fe166a"),
+    ("1284/1180/1284-1180-0004.flac", "a1c1b8e7f39f808dd4ec7a0aa45a0204f27ce05818b524d3c9674eb4117f8209"),
+    ("1284/1180/1284-1180-0005.flac", "846bd0e81db640e7ae56acc46b465a97e9820b3e3e2cff3c06a07e297d200a9c"),
+    ("1580/141083/1580-141083-0000.flac", "59123e88017e4bf645e39506a878b5734b3d94fe990018de25b712ba881cf7a5"),
+    ("1580/141083/1580-141083-0002.flac", "0c6462db43bf4400eb14dd29f67b5077013e4705a7ca72a77a8075ff041bd6cb"),
+    ("1580/141083/1580-141083-0003.flac", "cf85e23cde64fbc080a6c713a0a9d5bc047092f2365b59fe11437dacec7e0985"),
+    ("1580/141083/1580-141083-0004.flac", "30b322da14fed6218c8fb755c8ab009a72ff8c00088547e1ea3a2041ee1c73dc"),
+    ("1580/141083/1580-141083-0007.flac", "56c1527baba36973638a2442a008d93d7210459baaf6b4f093d0ac50304458f7"),
+    ("1580/141083/1580-141083-0008.flac", "bbb66a67d2298db02e682eb1d352fe3c0ee30c8aa51882135f84edfa043b589a"),
+]
 
 CONVERSATIONS = 6        # two each of two, three and four speakers
 TURNS = 10               # turns in each conversation
@@ -62,43 +111,45 @@ def default_cache():
 
 
 def fetch(cache):
-    """The Parquet file, downloaded once and checked by its hash every time."""
-    path = os.path.join(cache, FILE)
-    if not os.path.exists(path):
-        os.makedirs(cache, exist_ok=True)
-        print(f"diarization-corpus: fetching {URL}")
-        try:
-            with urllib.request.urlopen(URL, timeout=120) as response:
-                data = response.read()
-        except OSError as error:
-            print(f"diarization-corpus: cannot fetch the corpus ({error}); skipped")
-            sys.exit(SKIP)
-        if hashlib.sha256(data).hexdigest() != SHA256:
-            sys.exit("diarization-corpus: the corpus fetched does not have the expected SHA-256")
-        with open(path + ".part", "wb") as out:
-            out.write(data)
-        os.replace(path + ".part", path)
-    with open(path, "rb") as f:
-        if hashlib.sha256(f.read()).hexdigest() != SHA256:
-            sys.exit(f"diarization-corpus: {path} does not have the expected SHA-256; delete it to fetch it again")
-    return path
+    """The corpus folder, each file downloaded once and checked by its hash every time."""
+    for name, sha256 in UTTERANCES:
+        path = os.path.join(cache, *name.split("/"))
+        if not os.path.exists(path):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            try:
+                with urllib.request.urlopen(URL + name, timeout=120) as response:
+                    data = response.read()
+            except OSError as error:
+                print(f"diarization-corpus: cannot fetch {URL + name} ({error}); skipped")
+                sys.exit(SKIP)
+            if hashlib.sha256(data).hexdigest() != sha256:
+                sys.exit(f"diarization-corpus: {name} as fetched does not have the expected SHA-256")
+            with open(path + ".part", "wb") as out:
+                out.write(data)
+            os.replace(path + ".part", path)
+        with open(path, "rb") as f:
+            if hashlib.sha256(f.read()).hexdigest() != sha256:
+                sys.exit(f"diarization-corpus: {path} does not have the expected SHA-256; delete it to fetch it again")
+    return cache
 
 
-def utterances(path):
-    """{speaker id: [16 kHz mono samples as floats, ...]} from the Parquet file, in its order."""
+def utterances(folder):
+    """{reader: [16 kHz mono samples as floats, ...]} from <reader>/.../<name>.flac files, in their names' order."""
     try:
-        import pyarrow.parquet as pq
         import soundfile
-    except ImportError as error:
-        print(f"diarization-corpus: {error.name} is not installed (pip install pyarrow soundfile); skipped")
+    except ImportError:
+        print("diarization-corpus: soundfile is not installed (pip install soundfile); skipped")
         sys.exit(SKIP)
-    table = pq.read_table(path, columns=["audio", "speaker_id", "id"]).to_pylist()
+    found = []
+    for root, _, names in os.walk(folder):
+        found += [os.path.join(root, n) for n in names if n.endswith(".flac")]
     speakers = {}
-    for row in table:
-        samples, rate = soundfile.read(io.BytesIO(row["audio"]["bytes"]), dtype="float32", always_2d=True)
+    for path in sorted(found):
+        samples, rate = soundfile.read(path, dtype="float32", always_2d=True)
         if rate != RATE:
-            sys.exit(f"diarization-corpus: {row['id']} is at {rate} Hz, not {RATE}")
-        speakers.setdefault(row["speaker_id"], []).append([float(s[0]) for s in samples])
+            sys.exit(f"diarization-corpus: {path} is at {rate} Hz, not {RATE}")
+        reader = os.path.relpath(path, folder).replace("\\", "/").split("/")[0]
+        speakers.setdefault(reader, []).append([float(s[0]) for s in samples])
     return speakers
 
 
@@ -254,7 +305,7 @@ def main():
     parser.add_argument("--program", required=True, help="lumenis-diarize")
     parser.add_argument("--models", required=True, help="the folder with the two models")
     parser.add_argument("--cache", default=default_cache(), help="where the corpus is kept")
-    parser.add_argument("--parquet", help="use this Parquet file of the same columns instead of the corpus")
+    parser.add_argument("--files", help="use the FLAC files in this folder (<reader>/.../<name>.flac) instead")
     parser.add_argument("--json", help="write every conversation's figures here")
     parser.add_argument("--max-der-given", type=float, default=MAX_DER_GIVEN)
     parser.add_argument("--max-der-counted", type=float, default=MAX_DER_COUNTED)
@@ -264,7 +315,7 @@ def main():
         print(f"diarization-corpus: there is no {args.program}; skipped")
         sys.exit(SKIP)
 
-    made = conversations(utterances(args.parquet or fetch(args.cache)))
+    made = conversations(utterances(args.files or fetch(args.cache)))
     report = {"conversations": [], "totals": {}}
     totals = {how: {"speech": 0, "missed": 0, "falseAlarm": 0, "confusion": 0} for how in ("given", "counted")}
     with tempfile.TemporaryDirectory() as tmp:

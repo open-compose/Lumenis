@@ -126,9 +126,12 @@ that built this).
 ## Accuracy (14.4)
 
 `scripts/diarization-corpus.py` measures the engine's diarization error rate (DER) on conversations made from
-LibriSpeech (CC BY 4.0): the 73 utterances of Hugging Face's `librispeech_asr_dummy`, one 9 MB Parquet file fetched at
-a fixed revision and checked by its SHA-256 into `~/.cache/cutthulhu/diarization-corpus` (or
-`LUMENIS_DIARIZATION_CORPUS`), never into the repository. Reading it takes the Python packages pyarrow and soundfile.
+LibriSpeech's test-clean (CC BY 4.0): six utterances from each of eight readers, 48 FLAC files (6 MB) fetched from a
+Hugging Face copy of test-clean that keeps one file per utterance (`JinchuanTian/librispeech-test-clean-plain-tts`, at
+a fixed revision), each checked by its SHA-256, into `~/.cache/cutthulhu/diarization-corpus` (or
+`LUMENIS_DIARIZATION_CORPUS`), never into the repository. Reading them takes the Python package soundfile.
+(`hf-internal-testing/librispeech_asr_dummy`, tried first, has only one reader with more than one utterance.)
+`--files <folder>` runs it on any `<reader>/.../<name>.flac` files instead.
 
 The script makes six conversations, two each of two, three and four readers, the same every run: ten turns of one or
 two utterances each, a speaker never following themself, with pauses of a quarter to a whole second. Each utterance's
