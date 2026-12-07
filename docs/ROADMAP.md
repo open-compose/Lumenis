@@ -2077,11 +2077,13 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
-**Status (Phase 12, 2026-12-06): Cutthulhu 2026.12 was published on 2026-12-06** (tag `v2026.12`, the same 17 files):
-Phase 13's G4, frames for the monitors read back from the card as display bytes, and G5, FluidMotion and the 3D Warp's
-flat plane on the card (FluidMotion also on all the processor's threads). Its release run passed first time. The owner's
-`--gpu-info` with it: a 1080p frame for the monitors about seven times the processor's speed on the RTX 5060 Ti and the
-M1 (8.7 and 13.5 ms), within a 60 fps frame on both (docs/spec/gpu.md).
+**Status (Phase 12, 2026-12-07): Cutthulhu 2026.13 was published on 2026-12-07** (tag `v2026.13`, the same 17 files):
+Phase 14's speaker identification in transcripts, with the speaker diarization engine (lumenis-diarize, sherpa-onnx and
+ONNX Runtime with its two models) in every package beside the transcription engine: speakers found as clips are
+transcribed, the Transcript setting's Identify Speakers, Number of Speakers and Speaker Separation, and the Fast menu's
+Identify Speakers Again. Its release run passed first time. Before it, 2026.12 (2026-12-06) carried G4 and G5: the
+owner's `--gpu-info` with it gave a 1080p frame for the monitors about seven times the processor's speed on the RTX 5060
+Ti and the M1 (8.7 and 13.5 ms), within a 60 fps frame on both (docs/spec/gpu.md).
 
 Cutthulhu 2026.11 was published on 2026-12-06 (tag `v2026.11`, the same 17 files):
 Phase 13's G3, frames composed on the GPU when that is quicker (`detail::gpuComposeFrame`), and the fix for a render
