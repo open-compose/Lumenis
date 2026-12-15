@@ -3269,6 +3269,18 @@ QMenu* Composer::contextMenu(MonitorId monitor) {
             emit commandRequested(QStringLiteral("composer.sequence_report"));
         });
     }
+    // Spot to Timecode "can be accessed by right-clicking in a bin or the Source monitor" (2026.12 guide p.497): the Source
+    // monitor's clip within its marks; "Or right-click in the Record Monitor and choose Spot to Timecode" (What's New
+    // 2026.12 p.15): the bin's selected clips, into the sequence there.
+    if (monitor == MonitorId::Source || monitor == MonitorId::Record) {
+        QAction* spot = menu->addAction(tr("Spot to Timecode"));
+        spot->setObjectName(QStringLiteral("spotToTimecode"));
+        const bool source = monitor == MonitorId::Source;
+        spot->setEnabled(!state(monitor).isEmpty() || !source);
+        connect(spot, &QAction::triggered, this, [this, source] {
+            emit commandRequested(source ? QStringLiteral("composer.spot_to_timecode") : QStringLiteral("bin.spot_to_timecode"));
+        });
+    }
     // Show Captions (p.983), a choice of each monitor's.
     QAction* captions = menu->addAction(tr("Show Captions"));
     captions->setObjectName(QStringLiteral("showCaptions"));

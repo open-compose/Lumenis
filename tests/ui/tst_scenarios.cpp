@@ -179,6 +179,9 @@ struct Run {
             i.fields.insert(QStringLiteral("Tracks"), o.value(QStringLiteral("tracks")).toString(QStringLiteral("V1 A1-2")));
             // The source tape (the Tape column), for the Src Tape relationship (FX Guide p.597).
             if (o.contains(QStringLiteral("tape"))) i.fields.insert(QStringLiteral("Tape"), o.value(QStringLiteral("tape")).toString());
+            // Its Start timecode and Camera column, for Spot to Timecode (2026.12 guide p.497).
+            if (o.contains(QStringLiteral("start"))) i.fields.insert(QStringLiteral("Start"), o.value(QStringLiteral("start")).toString());
+            if (o.contains(QStringLiteral("camera"))) i.fields.insert(QStringLiteral("Camera"), o.value(QStringLiteral("camera")).toString());
             // Multichannel groups, as the Track Formats column has them (p.671).
             if (o.contains(QStringLiteral("formats"))) i.fields.insert(QStringLiteral("Track Formats"), o.value(QStringLiteral("formats")).toString());
             // The Reformat attribute (the Reformatting Options column, p.476) and a FrameFlex box's Size (p.530).
@@ -772,6 +775,21 @@ struct Run {
         }
         if (o.contains(QStringLiteral("lock"))) {
             timeline.setTracksLocked({o.value(QStringLiteral("lock")).toString()}, true);
+            return true;
+        }
+        if (o.contains(QStringLiteral("spot"))) {
+            // Spot to Timecode (2026.12 guide p.497-498): the named clips, whole, at their Start timecode.
+            const QJsonObject spot = o.value(QStringLiteral("spot")).toObject();
+            QList<model::SpotSource> sources;
+            for (const QJsonValue& n : spot.value(QStringLiteral("clips")).toArray()) {
+                if (!clips.contains(n.toString())) return fail(QStringLiteral("no clip %1").arg(n.toString()));
+                sources << model::SpotSource{clips.value(n.toString()), QStringLiteral("bin")};
+            }
+            model::SpotOptions options;
+            options.newTracks = spot.value(QStringLiteral("new_tracks")).toBool(false);
+            options.separateByCamera = spot.value(QStringLiteral("separate_by_camera")).toBool(true);
+            const model::SpotResult result = timeline.spotClips(sources, options);
+            if (!result.ok()) return fail(QStringLiteral("nothing was spotted: %1").arg(result.error));
             return true;
         }
         if (o.contains(QStringLiteral("bin_edit"))) {

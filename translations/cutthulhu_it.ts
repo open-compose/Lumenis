@@ -3889,6 +3889,10 @@
         <source>Show Audio Waveform Thumbnails</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -8151,6 +8155,45 @@
     </message>
 </context>
 <context>
+    <name>lumenis::ui::AutoSequenceDialog</name>
+    <message>
+        <source>AutoSequence</source>
+        <translation type="unfinished">AutoSequenza</translation>
+    </message>
+    <message>
+        <source>Sequence Clips Using</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sequenced</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current sort order</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Ascending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Descending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Separate by Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::AutoVoDialog</name>
     <message>
         <source>Auto VO</source>
@@ -8838,6 +8881,14 @@ Data creazione: %4</translation>
         <source>Locked bin columns</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>AutoSequence</source>
+        <translation type="unfinished">AutoSequenza</translation>
+    </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::BrushPreview</name>
@@ -9364,6 +9415,10 @@ Data creazione: %4</translation>
     <message>
         <source>Resize Monitor to Image</source>
         <translation type="unfinished">Ridimensiona il monitor all&apos;immagine</translation>
+    </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -15288,6 +15343,18 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
         <source>Override audio waveform for all Bins to be</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Some clips selected don&apos;t have a valid %1. Those clips will be ignored.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load a clip into the Source monitor first.</source>
+        <translation type="unfinished">Caricare prima una clip nel monitor Sorgente.</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -17616,6 +17683,33 @@ I file media non vengono eliminati.</translation>
     </message>
 </context>
 <context>
+    <name>lumenis::ui::SpotToTimecodeDialog</name>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot Clips Using</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Separate by Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create New Tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::SubcapPropertiesDialog</name>
     <message>
         <source>(none)</source>
@@ -19560,6 +19654,10 @@ I file media non vengono eliminati.</translation>
     <message>
         <source>Segment Preview plays in Color Correction mode.</source>
         <translation type="unfinished">L&apos;anteprima del segmento funziona in Modalità Correzione colore.</translation>
+    </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -25013,6 +25111,94 @@ I file media non vengono eliminati.</translation>
     </message>
     <message>
         <source>Left Lock:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AutoSequence: Sequence Clips Using</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sequenced</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AutoSequence: Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auxiliary TC1</source>
+        <translation type="unfinished">TC1 ausiliario</translation>
+    </message>
+    <message>
+        <source>Auxiliary TC2</source>
+        <translation type="unfinished">TC2 ausiliario</translation>
+    </message>
+    <message>
+        <source>Auxiliary TC3</source>
+        <translation type="unfinished">TC3 ausiliario</translation>
+    </message>
+    <message>
+        <source>Auxiliary TC4</source>
+        <translation type="unfinished">TC4 ausiliario</translation>
+    </message>
+    <message>
+        <source>Auxiliary TC5</source>
+        <translation type="unfinished">TC5 ausiliario</translation>
+    </message>
+    <message>
+        <source>Aux TC 24</source>
+        <translation type="unfinished">Aux TC 24</translation>
+    </message>
+    <message>
+        <source>Film TC</source>
+        <translation type="unfinished">TC pellicola</translation>
+    </message>
+    <message>
+        <source>Sound TC</source>
+        <translation type="unfinished">TC audio</translation>
+    </message>
+    <message>
+        <source>AutoSequence: Sequenced order</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current sort order</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Ascending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Descending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AutoSequence: Separate by Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode: Spot Clips Using</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode: Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode: Separate by Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode: Create New Tracks</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

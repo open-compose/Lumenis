@@ -125,6 +125,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Align and Fill > Fill Sorted |  | p.251 | works | ☐ | | |
 | Align and Fill > Fill Window |  | p.251 | works | ☐ | | |
 | AutoSequence |  | p.500 | works | ☐ | | |
+| Spot to Timecode |  | p.15 | works | ☐ | | |
 | Choose Columns |  | p.124 | works | ☐ | | |
 | Create Proxies |  | p.508 | works | ☐ | | |
 | Hide Column |  | p.268 | works | ☐ | | |
@@ -161,6 +162,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Audio > Split All Tracks |  | p.736 | works | ☐ | | |
 | Auto VO |  | p.754 | works | ☐ | | |
 | AutoSequence |  | p.499 | works | ☐ | | |
+| Spot to Timecode |  | p.497 | works | ☐ | | |
 | Sync Clips |  | p.497 | works | ☐ | | |
 | Batch Capture |  | p.179 | *later* | ☐ | | |
 | Batch Import |  | p.1098 | works | ☐ | | |
@@ -340,6 +342,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 236 menu commands, 214 of them working with a project open; the
+* 238 menu commands, 216 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

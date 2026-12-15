@@ -3890,6 +3890,10 @@
         <source>Show Audio Waveform Thumbnails</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -8153,6 +8157,45 @@
     </message>
 </context>
 <context>
+    <name>lumenis::ui::AutoSequenceDialog</name>
+    <message>
+        <source>AutoSequence</source>
+        <translation type="unfinished">Uathsheicheamh</translation>
+    </message>
+    <message>
+        <source>Sequence Clips Using</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sequenced</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current sort order</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Ascending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Descending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Separate by Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::AutoVoDialog</name>
     <message>
         <source>Auto VO</source>
@@ -8840,6 +8883,14 @@ Dáta Cruthaithe: %4</translation>
         <source>Locked bin columns</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>AutoSequence</source>
+        <translation type="unfinished">Uathsheicheamh</translation>
+    </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::BrushPreview</name>
@@ -9366,6 +9417,10 @@ Dáta Cruthaithe: %4</translation>
     <message>
         <source>Resize Monitor to Image</source>
         <translation type="unfinished">Athraigh Méid an Mhonatóra go dtí an Íomhá</translation>
+    </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -15340,6 +15395,18 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>Override audio waveform for all Bins to be</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Some clips selected don&apos;t have a valid %1. Those clips will be ignored.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load a clip into the Source monitor first.</source>
+        <translation type="unfinished">Luchtaigh gearrthóg isteach sa mhonatóir Foinse ar dtús.</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -17672,6 +17739,33 @@ Ní scriostar comhaid mheán.</translation>
     </message>
 </context>
 <context>
+    <name>lumenis::ui::SpotToTimecodeDialog</name>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot Clips Using</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Separate by Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create New Tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::SubcapPropertiesDialog</name>
     <message>
         <source>(none)</source>
@@ -19616,6 +19710,10 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>Segment Preview plays in Color Correction mode.</source>
         <translation type="unfinished">Seinneann Réamhamharc Deighleáin i Mód Ceartú Datha.</translation>
+    </message>
+    <message>
+        <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -25070,6 +25168,94 @@ Ní scriostar comhaid mheán.</translation>
     </message>
     <message>
         <source>Left Lock:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AutoSequence: Sequence Clips Using</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sequenced</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AutoSequence: Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auxiliary TC1</source>
+        <translation type="unfinished">TC1 Cúnta</translation>
+    </message>
+    <message>
+        <source>Auxiliary TC2</source>
+        <translation type="unfinished">TC2 Cúnta</translation>
+    </message>
+    <message>
+        <source>Auxiliary TC3</source>
+        <translation type="unfinished">TC3 Cúnta</translation>
+    </message>
+    <message>
+        <source>Auxiliary TC4</source>
+        <translation type="unfinished">TC4 Cúnta</translation>
+    </message>
+    <message>
+        <source>Auxiliary TC5</source>
+        <translation type="unfinished">TC5 Cúnta</translation>
+    </message>
+    <message>
+        <source>Aux TC 24</source>
+        <translation type="unfinished">TC Cúnta 24</translation>
+    </message>
+    <message>
+        <source>Film TC</source>
+        <translation type="unfinished">TC Scannáin</translation>
+    </message>
+    <message>
+        <source>Sound TC</source>
+        <translation type="unfinished">TC Fuaime</translation>
+    </message>
+    <message>
+        <source>AutoSequence: Sequenced order</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current sort order</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Ascending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name Descending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AutoSequence: Separate by Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode: Spot Clips Using</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode: Other TC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode: Separate by Camera</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spot to Timecode: Create New Tracks</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

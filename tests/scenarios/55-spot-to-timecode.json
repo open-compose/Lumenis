@@ -1,0 +1,49 @@
+[
+  {
+    "name": "Spot to Timecode overwrites clips at their Start timecode on the selected tracks",
+    "guide": "2026.12 guide p.497",
+    "clips": [{"name": "A"}, {"name": "B", "start": "01:00:02:00", "frames": 20, "tracks": "V1 A1"}],
+    "sequence": {"tracks": {"V1": [["A", 0, 100]], "A1": [["A", 0, 100]]}},
+    "steps": [
+      {"spot": {"clips": ["B"]}}
+    ],
+    "expect": {
+      "V1": [["A", 0, 50], ["B", 0, 20], ["A", 70, 30]],
+      "A1": [["A", 0, 50], ["B", 0, 20], ["A", 70, 30]]},
+    "expect_duration": 100
+  },
+  {
+    "name": "Spot to Timecode passes over tracks not selected, adds tracks when the selected ones run out, and Create New Tracks uses only new ones",
+    "guide": "2026.12 guide p.497-498",
+    "clips": [{"name": "A"}, {"name": "B", "start": "01:00:02:00", "frames": 20, "tracks": "V1 A1-2"},
+              {"name": "C", "start": "01:00:01:00", "frames": 10, "tracks": "V1"}],
+    "sequence": {"tracks": {"V1": [["A", 0, 100]], "A1": [["A", 0, 100]], "A2": []}},
+    "steps": [
+      {"record_tracks": ["V1", "A1"]},
+      {"spot": {"clips": ["B"]}},
+      {"spot": {"clips": ["C"], "new_tracks": true}}
+    ],
+    "expect": {
+      "V1": [["A", 0, 50], ["B", 0, 20], ["A", 70, 30]],
+      "V2": [["filler", 25], ["C", 0, 10, "V1"]],
+      "A1": [["A", 0, 50], ["B", 0, 20], ["A", 70, 30]],
+      "A2": [],
+      "A3": [["filler", 50], ["B", 0, 20, "A2"]]},
+    "expect_duration": 100
+  },
+  {
+    "name": "Separate by Camera puts each camera's clips on tracks of their own",
+    "guide": "2026.12 guide p.497",
+    "clips": [{"name": "A", "start": "01:00:00:00", "frames": 40, "tracks": "V1", "camera": "A"},
+              {"name": "B", "start": "01:00:01:00", "frames": 40, "tracks": "V1", "camera": "B"},
+              {"name": "C", "start": "01:00:02:00", "frames": 20, "tracks": "V1", "camera": "A"}],
+    "sequence": {"tracks": {"V1": []}},
+    "steps": [
+      {"spot": {"clips": ["A", "B", "C"]}}
+    ],
+    "expect": {
+      "V1": [["A", 0, 40], ["filler", 10], ["C", 0, 20]],
+      "V2": [["filler", 25], ["B", 0, 40, "V1"]]},
+    "expect_duration": 70
+  }
+]

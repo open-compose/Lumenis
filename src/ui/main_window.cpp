@@ -706,46 +706,9 @@ int MainWindow::binSelect(const QString& what) {
 }
 
 QString MainWindow::autoSequence(bool noFiller, QString* error) {
-    auto fail = [error](const QString& text) {
-        if (error) *error = text;
-        return QString();
-    };
-    BinView* view = binContainer_->activeView();
-    if (!view || view->selectedIds().isEmpty()) return fail(tr("Select clips in a bin first."));
-    BinDocument& doc = view->document();
-    if (doc.isReadOnly()) return fail(tr("The bin is locked by another user."));
-    const QStringList selected = view->selectedIds();
-    QList<model::BinItem> clips;
-    for (const QString& id : view->visibleIds()) {
-        if (const model::BinItem* item = selected.contains(id) ? doc.bin().item(id) : nullptr) clips << *item;
-    }
-    const model::AutoSequenceResult result = model::autoSequence(clips, doc.nodeId(), noFiller);
-    if (!result.ok()) return fail(result.error);
-    const model::BinItem* first = nullptr;
-    for (const model::BinItem& c : clips) {
-        if (c.durationFrames > 0 && c.kind != model::BinItemKind::Sequence) {
-            first = &c;
-            break;
-        }
-    }
-    const Rational rate = first ? first->editRate : Rational(25);
-    const TimecodeFormat format = TimecodeFormat::forRate(rate, first && model::isDropFrame(*first));
-    model::BinItem item = model::newSequence(doc.bin(), rate, QDateTime::currentDateTimeUtc(),
-                                             QString::fromStdString(Timecode(result.start, format).toString()));
-    // "The same name as the tape name ... or the same name as the source file name ... with a .xx (.01,
-    // .02, .03) extension" (p.500).
-    QStringList names;
-    for (const model::BinItem& i : doc.bin().items) names << i.name;
-    for (int n = 1;; ++n) {
-        item.name = QStringLiteral("%1.%2").arg(result.name).arg(n, 2, 10, QLatin1Char('0'));
-        if (!names.contains(item.name)) break;
-    }
-    result.sequence.storeIn(item);
-    doc.addItem(item);
-    view->selectIds({item.id});
-    // "The new sequence appears in the Record monitor and in the Timeline" (p.500).
-    composer_->load(MonitorId::Record, doc.nodeId(), item);
-    return item.id;
+    model::AutoSequenceOptions options;
+    options.noFiller = noFiller;
+    return autoSequence(options, error);
 }
 
 void MainWindow::createPanels() {
@@ -10097,13 +10060,14 @@ void MainWindow::installPanelHandlers() {
         findWindow_->findBox()->setFocus();
     });
     for (const char* id : {"bin.autosequence", "clip.autosequence"}) {
-        handle(id, [this] {
-            QString error;
-            if (autoSequence(QApplication::keyboardModifiers() & Qt::AltModifier, &error).isEmpty() && !error.isEmpty()) {
-                QMessageBox::warning(this, tr("AutoSequence"), error);
-            }
-        });
+        handle(id, [this] { runAutoSequence(QApplication::keyboardModifiers() & Qt::AltModifier); });
     }
+    // Spot to Timecode (2026.12 guide p.497; What's New 2026.12 p.15): the Bin and Clip menus and the bin's and Record
+    // monitor's right-click menus take the bin's selection, the Source monitor's right-click menu its clip.
+    for (const char* id : {"bin.spot_to_timecode", "clip.spot_to_timecode"}) {
+        handle(id, [this] { runSpotToTimecode(false, QApplication::keyboardModifiers() & Qt::AltModifier); });
+    }
+    handle("composer.spot_to_timecode", [this] { runSpotToTimecode(true, QApplication::keyboardModifiers() & Qt::AltModifier); });
     for (const char* what : {"offline_items", "media_relatives", "sources", "unreferenced_clips", "unrendered_titles"}) {
         const QString kind = QString::fromLatin1(what);
         handle(("bin.select." + kind).toLatin1().constData(), [this, kind] {

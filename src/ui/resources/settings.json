@@ -1110,7 +1110,20 @@
             {"key": "defaultSegmentTool", "type": "choice", "style": "radio", "label": "Default Segment Tool", "default": "overwrite", "page": 1220,
              "choices": [{"value": "insert", "label": "Segment Insert"}, {"value": "overwrite", "label": "Segment Overwrite"}]},
             {"key": "lassoTransitions", "type": "choice", "style": "radio", "label": "Lassoing transitions enters:", "default": "trim", "page": 1220,
-             "choices": [{"value": "trim", "label": "Trim Mode"}, {"value": "segment", "label": "Segment Mode"}]}
+             "choices": [{"value": "trim", "label": "Trim Mode"}, {"value": "segment", "label": "Segment Mode"}]},
+            {"key": "autoSequenceUsing", "type": "choice", "style": "menu", "label": "AutoSequence: Sequence Clips Using", "default": "start", "page": 15, "guide": "whatsnew-2026.12",
+             "choices": [{"value": "start", "label": "Start Timecode"}, {"value": "other", "label": "Other TC"}, {"value": "sequenced", "label": "Sequenced"}]},
+            {"key": "autoSequenceOtherTc", "type": "choice", "style": "menu", "label": "AutoSequence: Other TC", "default": "Auxiliary TC1", "page": 15, "guide": "whatsnew-2026.12",
+             "choices": [{"value": "Auxiliary TC1", "label": "Auxiliary TC1"}, {"value": "Auxiliary TC2", "label": "Auxiliary TC2"}, {"value": "Auxiliary TC3", "label": "Auxiliary TC3"}, {"value": "Auxiliary TC4", "label": "Auxiliary TC4"}, {"value": "Auxiliary TC5", "label": "Auxiliary TC5"}, {"value": "Aux TC 24", "label": "Aux TC 24"}, {"value": "Film TC", "label": "Film TC"}, {"value": "Sound TC", "label": "Sound TC"}]},
+            {"key": "autoSequenceOrder", "type": "choice", "style": "menu", "label": "AutoSequence: Sequenced order", "default": "current", "page": 15, "guide": "whatsnew-2026.12",
+             "choices": [{"value": "current", "label": "Current sort order"}, {"value": "nameAscending", "label": "Name Ascending"}, {"value": "nameDescending", "label": "Name Descending"}]},
+            {"key": "autoSequenceSeparateByCamera", "type": "bool", "label": "AutoSequence: Separate by Camera", "default": true, "page": 15, "guide": "whatsnew-2026.12"},
+            {"key": "spotUsing", "type": "choice", "style": "menu", "label": "Spot to Timecode: Spot Clips Using", "default": "start", "page": 15, "guide": "whatsnew-2026.12",
+             "choices": [{"value": "start", "label": "Start Timecode"}, {"value": "other", "label": "Other TC"}]},
+            {"key": "spotOtherTc", "type": "choice", "style": "menu", "label": "Spot to Timecode: Other TC", "default": "Auxiliary TC1", "page": 15, "guide": "whatsnew-2026.12",
+             "choices": [{"value": "Auxiliary TC1", "label": "Auxiliary TC1"}, {"value": "Auxiliary TC2", "label": "Auxiliary TC2"}, {"value": "Auxiliary TC3", "label": "Auxiliary TC3"}, {"value": "Auxiliary TC4", "label": "Auxiliary TC4"}, {"value": "Auxiliary TC5", "label": "Auxiliary TC5"}, {"value": "Aux TC 24", "label": "Aux TC 24"}, {"value": "Film TC", "label": "Film TC"}, {"value": "Sound TC", "label": "Sound TC"}]},
+            {"key": "spotSeparateByCamera", "type": "bool", "label": "Spot to Timecode: Separate by Camera", "default": true, "page": 15, "guide": "whatsnew-2026.12"},
+            {"key": "spotNewTracks", "type": "bool", "label": "Spot to Timecode: Create New Tracks", "default": false, "page": 15, "guide": "whatsnew-2026.12"}
           ]
         }
       ]

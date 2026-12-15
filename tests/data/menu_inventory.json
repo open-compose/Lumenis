@@ -384,6 +384,11 @@
           "page": 500
         },
         {
+          "text": "Spot to Timecode",
+          "page": 15,
+          "doc": "whatsnew-2026.12"
+        },
+        {
           "text": "Choose Columns",
           "page": 124
         },
@@ -535,6 +540,11 @@
         {
           "text": "AutoSequence",
           "page": 499
+        },
+        {
+          "text": "Spot to Timecode",
+          "page": 497,
+          "doc": "2026.12"
         },
         {
           "text": "Sync Clips",

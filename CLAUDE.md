@@ -1258,7 +1258,9 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   "Editions" (15.0, done). 15.1, the Bin Left Lock (`BinView::LeftLock` in `src/ui/bin_left_lock.*`) and audio
   waveform thumbnails (`media::waveformThumbnail`, `main_window_bin_options.cpp`), is done (docs/spec/bin-settings.md;
   test `tst_bin_settings`); settings options from a later edition carry `"guide": "2026.12"` or
-  `"whatsnew-2026.12"`. Every GPU operation returns nothing
+  `"whatsnew-2026.12"`. 15.2, AutoSequence's options and Spot to Timecode (docs/spec/autosequence.md:
+  `model::spotToTimecode` in `src/model/auto_sequence.*`, `autosequence_dialogs.*`, `main_window_autosequence.cpp`,
+  `Timeline::spotClips`; test `tst_autosequence`, scenario `55-spot-to-timecode.json`), is done. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

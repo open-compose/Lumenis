@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lumenis/core/timecode.h"
+#include "lumenis/model/auto_sequence.h"
 #include "lumenis/media/waveform.h"
 #include "lumenis/model/automation.h"
 #include "lumenis/model/clip_coloring.h"
@@ -685,6 +686,10 @@ public:
     // Timeline > Add Filler at Start (p.462): Start Filler Duration's filler before everything, an
     // undo step. Refused for an empty sequence or a locked track.
     bool addFillerAtStart();
+    // Spot to Timecode (2026.12 guide p.497-498): the sources overwritten into the Record monitor's sequence at their
+    // timecode (model::spotToTimecode) on the Track Selector's selected record tracks and within the record marks, one
+    // undo step. The result says what was placed and skipped; its error (also the Timeline's message) when nothing was.
+    model::SpotResult spotClips(const QList<model::SpotSource>& sources, const model::SpotOptions& options);
     // Timeline > Find Black Hole (false) and Find Flash Frame (true) (p.644-645): moves the Record
     // position to the next one after it on the selected tracks; false, with a message, if there is
     // none or no track is selected.

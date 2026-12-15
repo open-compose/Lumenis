@@ -2659,6 +2659,29 @@ QMenu* BinView::contextMenu(const QPoint& viewportPos, QWidget* view) {
             report->setObjectName(QStringLiteral("sequenceReport"));
         }
     }
+    // "Select clips in a bin ... right-click the clips and choose AutoSequence" and "Spot to Timecode" (What's New 2026.12
+    // p.14-15): clips for both, sequences too for Spot to Timecode ("works with both clips and sequences", 2026.12 guide
+    // p.497).
+    {
+        bool clips = false;
+        bool sequences = false;
+        for (const QString& id : selectedIds()) {
+            const model::BinItem* item = document_.bin().item(id);
+            if (!item) continue;
+            clips = clips || item->kind == model::BinItemKind::MasterClip || item->kind == model::BinItemKind::Subclip ||
+                    item->kind == model::BinItemKind::AudioClip;
+            sequences = sequences || item->kind == model::BinItemKind::Sequence;
+        }
+        if (clips) {
+            QAction* autoSequence = menu->addAction(tr("AutoSequence"), this, [this] { emit commandRequested(QStringLiteral("bin.autosequence")); });
+            autoSequence->setObjectName(QStringLiteral("autoSequence"));
+            autoSequence->setEnabled(!document_.isReadOnly());
+        }
+        if (clips || sequences) {
+            QAction* spot = menu->addAction(tr("Spot to Timecode"), this, [this] { emit commandRequested(QStringLiteral("bin.spot_to_timecode")); });
+            spot->setObjectName(QStringLiteral("spotToTimecode"));
+        }
+    }
     // "Select one or more clips in the bin, right-click and choose Source Settings" (p.529; 8.5b1).
     {
         bool clips = false;

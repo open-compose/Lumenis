@@ -2369,7 +2369,12 @@ two bin options, is done: the Bin Left Lock (`BinView::LeftLock` in `src/ui/bin_
 columns) and audio waveform thumbnails in Frame and Script views (`media::waveformThumbnail`,
 `MainWindow::binWaveformPicture` in `main_window_bin_options.cpp`), each with Bin > Show/Hide and the Interface
 setting's default for new Bins and override (docs/spec/bin-settings.md; tests `tst_bin_settings leftLock`/
-`waveformThumbnails`, `tst_waveform thumbnail`). Next: 15.2, AutoSequence's options and Spot to Timecode.
+`waveformThumbnails`, `tst_waveform thumbnail`). 15.2 is done: the AutoSequence dialog (Start Timecode, Other TC, Sequenced with its order,
+Separate by Camera) and Spot to Timecode from the Bin and Clip menus and the bin's and monitors' right-click menus
+(`model::autoSequence`'s options and `model::spotToTimecode` in `src/model/auto_sequence.*`, `autosequence_dialogs.*`,
+`main_window_autosequence.cpp`, `Timeline::spotClips`; both dialogs' choices kept in the Timeline setting for Alt;
+docs/spec/autosequence.md; tests `tst_autosequence`, scenario `55-spot-to-timecode.json`). Next: 15.3, Timeline Clip
+Note fields.
 
 ## 6. Immediate next steps
 

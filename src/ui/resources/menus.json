@@ -129,6 +129,7 @@
           ]
         },
         "bin.autosequence",
+        "bin.spot_to_timecode",
         "bin.choose_columns",
         "bin.create_proxies",
         "bin.hide_column",
@@ -184,6 +185,7 @@
         },
         "clip.auto_vo",
         "clip.autosequence",
+        "clip.spot_to_timecode",
         "clip.autosync",
         "clip.batch_capture",
         "clip.batch_import",

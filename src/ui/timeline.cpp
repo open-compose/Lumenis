@@ -7651,6 +7651,25 @@ bool Timeline::addFillerAtStart() {
     return commitSequence(tr("Add Filler at Start"), seq);
 }
 
+model::SpotResult Timeline::spotClips(const QList<model::SpotSource>& sources, const model::SpotOptions& options) {
+    message_.clear();
+    model::SpotResult result;
+    const model::LoadedClip* rec = recordSequence();
+    if (!rec) {
+        result.error = message_;
+        return result;
+    }
+    model::Sequence seq = model::Sequence::fromItem(rec->item);
+    const model::MonitorState& state = composer_.state(MonitorId::Record);
+    result = model::spotToTimecode(seq, state.startFrame(), sources, options, patch_.selectedRecordTracks(seq), state.in(), state.out());
+    if (!result.ok()) {
+        fail(result.error);
+        return result;
+    }
+    commitSequence(tr("Spot to Timecode"), seq);
+    return result;
+}
+
 bool Timeline::findGap(bool flash) {
     message_.clear();
     const model::LoadedClip* rec = recordSequence();

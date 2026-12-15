@@ -21,6 +21,7 @@ add_library(lumenis_ui STATIC
     clip_audio_dialogs.cpp
     group_clips_dialog.cpp
     sync_clips_dialog.cpp
+    autosequence_dialogs.cpp
     clip_color_dialog.cpp
     target_settings_dialog.cpp
     surround_panner.cpp
@@ -91,6 +92,7 @@ add_library(lumenis_ui STATIC
     main_window_transcode_offer.cpp
     main_window_popup.cpp
     main_window_bin_options.cpp
+    main_window_autosequence.cpp
     main_window_proxy.cpp
     popup_monitor.cpp
     proxy_dialogs.cpp
@@ -158,6 +160,7 @@ add_library(lumenis_ui STATIC
     include/lumenis/ui/clip_audio_dialogs.h
     include/lumenis/ui/group_clips_dialog.h
     include/lumenis/ui/sync_clips_dialog.h
+    include/lumenis/ui/autosequence_dialogs.h
     include/lumenis/ui/clip_color_dialog.h
     include/lumenis/ui/target_settings_dialog.h
     include/lumenis/ui/surround_panner.h

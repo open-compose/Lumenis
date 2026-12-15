@@ -76,6 +76,10 @@ Each file is a JSON list of scenarios:
     formats (p.629); a clip's `"formats"` is its Track Formats column
     (p.671), and its `"gain"` and `"pan"` its Apply Gain and Center Pan
     (p.216, p.714);
+  * `{"spot": {"clips": [name, ...], "new_tracks": bool, "separate_by_camera":
+    bool}}` is Spot to Timecode (2026.12 guide p.497-498) of whole clips at
+    their Start timecode; a clip's `"start"` is its Start column and its
+    `"camera"` its Camera column;
   * `{"punch_in": {"clip": name, "targets": [track or "" for New Track, ...],
     "punches": [[record frame, length, clip frame], ...], "extend_to": record
     frame}}` edits in an Audio Punch-In take (p.749-751), an undo step per

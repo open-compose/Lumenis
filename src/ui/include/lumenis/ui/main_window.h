@@ -13,6 +13,7 @@
 #include "lumenis/media/sequence_report.h"
 #include "lumenis/media/managed.h"
 #include "lumenis/media/mixdown.h"
+#include "lumenis/model/auto_sequence.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/group_clip.h"
 #include "lumenis/model/closed_captions.h"
@@ -239,6 +240,28 @@ public:
     // "<tape or source file>.NN" and loaded into the Record monitor. Returns the new item's id, or empty
     // with *error set.
     QString autoSequence(bool noFiller, QString* error = nullptr);
+    // The same with the AutoSequence dialog's options (2026.12 guide p.499; What's New 2026.12 p.14-15;
+    // main_window_autosequence.cpp). Clips without the chosen timecode are left out with a message.
+    QString autoSequence(const model::AutoSequenceOptions& options, QString* error = nullptr);
+    // Spot to Timecode (2026.12 guide p.497-498): the active bin's selected clips and sequences, whole, or
+    // (`fromSourceMonitor`) the Source monitor's clip within its marks, overwritten into the Record monitor's sequence at
+    // their timecode (Timeline::spotClips). False with *error set when nothing was spotted; clips skipped for want of
+    // the timecode are told in a message ("Some clips selected don't have a valid Film TC. Those clips will be ignored",
+    // What's New 2026.12 p.15).
+    bool spotToTimecode(bool fromSourceMonitor, const model::SpotOptions& options, QString* error = nullptr);
+    // The dialogs' last choices, kept in the Timeline setting: "Hold Alt ... to bypass the dialog. Media Composer then
+    // uses the values in your Timeline settings" (What's New 2026.12 p.15).
+    model::AutoSequenceOptions autoSequenceOptions() const;
+    void setAutoSequenceOptions(const model::AutoSequenceOptions& options);
+    model::SpotOptions spotOptions() const;
+    void setSpotOptions(const model::SpotOptions& options);
+    // The commands: the dialog (answered by the hook in tests) unless `bypass` (Alt), then the action. AutoSequence with
+    // Alt also builds "a sequence without filler" (p.499 step 7).
+    void runAutoSequence(bool bypass);
+    void runSpotToTimecode(bool fromSourceMonitor, bool bypass);
+    // Tests: answers the AutoSequence and Spot to Timecode dialogs in place of exec(); true is OK.
+    using SequenceDialogHook = std::function<bool(QDialog& dialog)>;
+    void setSequenceDialogHook(SequenceDialogHook hook) { sequenceDialogHook_ = std::move(hook); }
     // Bin > Select (p.266-267; docs/spec/bin-select.md): "offline_items" in the active bin;
     // "media_relatives" and "sources" of the selected objects, and "unreferenced_clips", in all open
     // bins. Selects them and returns how many were selected.
@@ -1810,6 +1833,7 @@ private:
     // Printing (main_window_print.cpp).
     std::unique_ptr<QPrinter> printer_;
     PrintDialogHook printDialogHook_;
+    SequenceDialogHook sequenceDialogHook_;
     std::function<BatchImportChoice()> batchImportChoiceHook_;
     std::function<PsdLayersChoice(const QStringList&)> psdChoiceHook_;
     std::function<std::optional<QList<int>>(const QString&, const QStringList&)> psdSelectHook_;
