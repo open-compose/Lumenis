@@ -1053,6 +1053,7 @@
             {"key": "showLineNumbers", "type": "bool", "label": "Show Line Number", "default": false, "page": 1217},
             {"key": "interpolatePosition", "type": "bool", "label": "Interpolate Position", "default": false, "page": 1217},
             {"key": "holdSlates", "type": "bool", "label": "Hold Slates Onscreen", "default": false, "page": 1217},
+            {"key": "showRestarts", "type": "bool", "label": "Show Restarts", "default": false, "page": 580, "guide": "2026.12"},
             {"key": "background", "type": "choice", "style": "menu", "label": "Script Window Background", "default": "rows", "page": 1217,
              "choices": [{"value": "rows", "label": "Interface Setting: Rows"}, {"value": "white", "label": "White"}]}
           ]

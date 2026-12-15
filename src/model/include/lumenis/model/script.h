@@ -142,6 +142,34 @@ void setTakeLines(Script& script, const QString& takeId, int first, int last);
 // representative frames moved by `frames` (not before 0). The slate shows `takeId` from now on.
 void stepTakeFrames(Script& script, const QStringList& takeIds, std::int64_t frames);
 void setActiveTake(Script& script, const QString& takeId);
+// Copy and Paste (2026.12 guide p.579; What's New 2026.12 p.13): "You can also copy slates and takes and paste them at
+// another line, in the same script or in a different script. Script marks and color ranges are copied with the takes."
+// The copied takes, each in a copy of its slate holding only them, with the line the earliest starts at.
+struct ScriptClipboard {
+    QList<ScriptSlate> slates;
+    int firstLine = 0;
+    bool isEmpty() const { return slates.isEmpty(); }
+};
+ScriptClipboard copyScriptTakes(const Script& script, const QStringList& takeIds);
+// Pastes so that the earliest copied line lands on `line`: new slates and takes (new ids), their lines, marks and ranges
+// moved with them and cut at the script's end (ours: what falls past it is left out). Returns the new takes' ids.
+QStringList pasteScriptTakes(Script& script, const ScriptClipboard& clipboard, int line);
+// "You can now drag a take to a different position in the script" (What's New 2026.12 p.13). Ours: within its slate, a
+// take dragged along the tabs takes place `index` (reorderTake); dragged up or down, it moves by `lines` lines with its
+// marks and ranges (moveTake): into slate `toSlate` when dropped on one, else alone into a new slate at its new first
+// line (a take alone in its slate moves the slate with it). Lines are kept in the script. False without the take.
+bool reorderTake(Script& script, const QString& takeId, int index);
+bool moveTake(Script& script, const QString& takeId, int lines, const QString& toSlate = {});
+// Restart (2026.12 guide p.580; What's New 2026.12 p.13): "When an actor restarts a line partway through a take, you can
+// add another take of the same clip after the selected take. If the clip is loaded in the Source Monitor, the new take is
+// marked at the Source Monitor position": the new take comes right after `takeId` in its slate, over its lines from
+// `fromLine` (ours: the selected line where the actor restarts, else the take's first line) to its last; with `frame`, its
+// representative frame and a script mark on `fromLine` are that frame. Returns its id; empty without the take.
+QString addRestart(Script& script, const QString& takeId, int fromLine = -1, std::optional<std::int64_t> frame = std::nullopt);
+// Show Restarts: "back-to-back takes from the same clip are joined together" (p.580): runs of a slate's takes, in its
+// order, that link the same clip, as indexes [first, last] into slate.takes.
+QList<std::pair<int, int>> restartRuns(const ScriptSlate& slate);
+
 // "Click the Set Offscreen button ... You can switch the indicators on or off by clicking the button repeatedly"
 // (p.581): over lines [first, last] of the takes, on unless the first take already has it there. Set Color the same
 // with `color` (p.582). Return whether the indicators are now on.

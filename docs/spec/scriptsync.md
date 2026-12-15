@@ -1,7 +1,8 @@
 # Script-based editing and ScriptSync AI (8.3)
 
 Editing Guide ch.18, p.566-590, and the Script setting, p.1217. Pages are the Editing Guide's. 8.3 is in five parts
-(ROADMAP); this page grows with them.
+(ROADMAP); this page grows with them. Media Composer 2026.12's additions (15.4) cite "2026.12 guide p.N" and "What's New
+2026.12 p.N".
 
 Code:
 * Model: `src/model/script.*`: `Script` (lines, scene and page numbers by the line they start at, `ScriptLayout`),
@@ -58,7 +59,8 @@ a script is opened, as are Take Coloring, Show Frames, Show All Takes, Interpola
   enter key while editing text, a new row is created". The scene and page numbers stay with their lines (the changed
   lines replace the old ones, `model::replaceLines`). Ours: undo is the editor's own (Ctrl+Z in the window), not Edit >
   Undo Edit Script Text.
-* Show Find Tools (p.575-576): Find with the arrows (going round, ignoring case), Replace and Replace All.
+* Find (p.575-576): Find with the arrows (going round, ignoring case), Replace and Replace All. 2026.12: see "2026.12's
+  additions" below.
 
 ## Slates and takes (p.576-582, 8.3b)
 
@@ -166,6 +168,44 @@ bins.
   window active, or opening another script) asks Save Script As (a new script item, in the active bin when it can be
   changed, else in the first open bin that can), Don't Save or Cancel (p.590).
 
+## 2026.12's additions (2026.12 guide p.574-580; What's New 2026.12 p.13; 15.4)
+
+Code: `model::copyScriptTakes`/`pasteScriptTakes`, `reorderTake`/`moveTake`, `addRestart`, `restartRuns` in
+`src/model/script.*`; `ScriptWindow::copyTakes`/`pasteTakes`/`reorderTake`/`moveTake`/`addRestart`/`setShowRestarts`/
+`contextMenu`/`setReplaceToolsShown`; the Script setting's `showRestarts`. Tests: `tst_script copyMoveAndRestart`,
+`tst_script_ui windowAdditions`.
+
+* **Find.** "The Find row is now always visible in the Script window, so you can search the script at any time.
+  Previously, you had to enter text edit mode to show the Find tools. The Replace tools are available when you are in
+  text edit mode; click the Show Replace tools button to display them" (What's New p.13). Finding does not enter Edit
+  Mode (the 2026.12 guide p.574 still says the window "outlines in purple to let you know you are in Edit Mode"; What's
+  New says it is "without switching to edit mode", which ours follows). The Show Replace tools button is dimmed out of
+  Edit Mode, and Replace All does nothing there.
+* **Moving takes.** "You can now drag a take to a different position in the script" (What's New p.13). Ours, as the
+  guide does not say how: a take's tab dragged onto another tab of its slate takes that place among the slate's takes;
+  onto another slate, the take joins it with its lines as they were; up or down elsewhere, its lines, marks and ranges
+  move by the lines dragged, into a slate of its own (a take alone in its slate moves the slate with it). Lines stay
+  in the script.
+* **Copy and Paste.** "Select the slates or takes. Right-click and select Copy. Select a destination line.
+  Right-click and select Paste. Script marks and color ranges are copied with the takes" (2026.12 guide p.579), "in
+  the same script or in a different script" (What's New p.13). The earliest copied line lands on the first selected
+  line; each copied slate becomes a new slate with new takes, which are selected. What falls past the script's end is
+  left out (ours). The copy stays while other scripts are opened in the window. Ours: the right-click menu has them
+  out of Edit Mode; in it, the text editor's own menu copies text.
+* **Restart.** "When an actor restarts a line during a take, you can add another take from the same clip immediately
+  after the selected take. Select a take. (Optional) Load the clip in the Source monitor and position the indicator at
+  the restart location. Right-click and select Restart. Restart requires a selected take and is unavailable during
+  playback or text editing" (2026.12 guide p.580); "If the clip is loaded in the Source Monitor, the new take is marked
+  at the Source Monitor position" (What's New p.13).
+  * The new take is right after the selected one in its slate, with its lines from the first selected line inside it
+    (else its first line) to its last (ours), its representative frame and a script mark on that line at the Source
+    monitor's position when that clip is loaded there.
+  * Ours: exactly one selected take; dimmed in Edit Mode and while the Record button screens takes.
+* **Show Restarts.** "Right-click in the Script window and select Show Restarts. When Show Restarts is selected,
+  back-to-back takes from the same clip are joined together." "The Show Restarts option is saved in your Script
+  settings, not in the script" (p.580): the Script setting's Show Restarts (off), which the menu item changes too.
+  Joined takes show one tab, the run's first take's, and their lines in its column; a click on it selects them all.
+
 ## The Find window (p.429-430, p.440-441, 8.3e)
 
 The Script Text tab searches the current script or every script in the project, with its own Whole Words only, and a
@@ -178,7 +218,9 @@ as takes (docs/spec/find.md).
   find and replace; slates and takes (adding, moving, lines, frames, indicators, Interpolate Position, JSON); script marks
   (adding, extending, Find Script's lines, marked frames, moving, deleting, through line edits); `scriptSync`: the skip
   options, alignment with a changed word, Overwrite, Sync between first and last mark, scripts from transcripts;
-  `findInScripts`: Script Text with Whole Words and case, the clips scripts link.
+  `findInScripts`: Script Text with Whole Words and case, the clips scripts link; `copyMoveAndRestart`: Copy and Paste
+  into another script, cut at its end, reordering and moving takes, Restart with and without the Source position, the
+  restart runs.
 * `tst_script_ui`: New Script into the active bin, AS/AP, the status bar and menus, Edit Mode, Find and Replace, the
   Delete dialog, Text Layout, Save Script, reopening, Save a Script Copy As; dropping clips, tabs, Ctrl+click and the
   lasso, the arrow keys, Set Offscreen and Set Color, Show All Takes and Show Frames, Enlarge Frame, moving slates,
@@ -186,4 +228,6 @@ as takes (docs/spec/find.md).
   button marking the playing take, moving a mark, splicing a script range, Find Bin, Delete mark(s);
   `scriptSyncAndCreateScript`: the dialog's tracks and Select Dialog, marks from a transcript, Create Script from Clip and
   its click to jump; `sharedScripts`: two users on a shared bin, the lock icon's colours and clicks, "(modified)", closing a
-  locked changed script (Cancel, Save Script As), the Find window's Script Text and Scripts in Project.
+  locked changed script (Cancel, Save Script As), the Find window's Script Text and Scripts in Project;
+  `windowAdditions`: the Find row out of Edit Mode and the Replace tools in it, dragging a tab to reorder, moving a take,
+  Copy and Paste into another script, Restart at the Source monitor's position, Show Restarts in the Script setting.

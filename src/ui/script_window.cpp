@@ -15,6 +15,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
@@ -24,6 +25,8 @@
 #include <QTextEdit>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+#include <memory>
 
 #include <algorithm>
 #include <cmath>
@@ -48,6 +51,8 @@ struct SlateGeometry {
         int x = 0; // the take line's column
         int top = 0;
         int bottom = 0;
+        // With Show Restarts, every take of its run (the first is `id`); else just `id`.
+        QStringList joined;
     };
     QList<Take> takes;
 };
@@ -143,9 +148,18 @@ public:
             // "Show only one take for each nonactive slate" (p.578): a slate is active while one of its takes is selected.
             const bool active = std::any_of(slate.takes.cbegin(), slate.takes.cend(),
                                             [&](const model::ScriptTake& t) { return window_.selectedTakes_.contains(t.id); });
+            // Runs of takes that show as one tab: each take alone, or with Show Restarts the restarts joined (p.580).
+            QList<std::pair<int, int>> runs;
+            if (o.showRestarts) {
+                runs = model::restartRuns(slate);
+            } else {
+                for (int i = 0; i < slate.takes.size(); ++i) runs.append({i, i});
+            }
+            QList<std::pair<int, int>> shownRuns;
+            for (const auto& run : runs)
+                if (o.showAllTakes || active || (slate.active >= run.first && slate.active <= run.second)) shownRuns << run;
             QList<int> shown;
-            for (int i = 0; i < slate.takes.size(); ++i)
-                if (o.showAllTakes || active || i == slate.active) shown << i;
+            for (const auto& run : shownRuns) shown << run.first;
             const int width = std::max({frameW, static_cast<int>(shown.size()) * tabW, 60});
             // "A slate frame appears above the text" (p.576): the tabs end where the slate's line begins, though not above
             // the script's first line.
@@ -165,10 +179,17 @@ public:
                 const model::ScriptTake& t = slate.takes[shown[k]];
                 SlateGeometry::Take gt;
                 gt.id = t.id;
+                int firstLine = t.first;
+                int lastLine = t.last;
+                for (int i = shownRuns[k].first; i <= shownRuns[k].second; ++i) {
+                    gt.joined << slate.takes[i].id;
+                    firstLine = std::min(firstLine, slate.takes[i].first);
+                    lastLine = std::max(lastLine, slate.takes[i].last);
+                }
                 gt.tab = QRect(g.box.left() + k * tabW, g.box.bottom() + 1, tabW, tabH);
                 gt.x = gt.tab.center().x();
-                const auto first = lineSpan(t.first);
-                const auto last = lineSpan(t.last);
+                const auto first = lineSpan(firstLine);
+                const auto last = lineSpan(lastLine);
                 // The line runs down from the tab when the slate stands over the take's lines, else over its lines.
                 gt.top = gt.tab.bottom() >= first.first && gt.tab.bottom() < last.second ? gt.tab.bottom() + 1 : first.first;
                 gt.bottom = last.second;
@@ -283,7 +304,12 @@ protected:
                 if (const model::ScriptTake* t = model::takeOf(window_.script_, h.takeId)) emit window_.takeInfoRequested(*t);
                 return;
             }
-            pick(h.takeId, ctrl || shift);
+            // A joined run of restarts is picked whole.
+            pick(h.takeId, ctrl || shift, joinedOf(h.takeId));
+            // "You can now drag a take to a different position in the script" (What's New 2026.12 p.13).
+            drag_.kind = Drag::Take;
+            drag_.takeId = h.takeId;
+            drag_.slateId = h.slateId;
             break;
         case SlateHit::Box:
             // "Click a slate to select it. Shift+click additional slates to select all the active takes" (p.578).
@@ -347,6 +373,21 @@ protected:
             const auto [top, bottom] = lineSpan(line);
             const int lines = static_cast<int>(std::lround(static_cast<double>(p.y() - d.start.y()) / std::max(1, bottom - top)));
             window_.moveSlate(d.slateId, lines, p.x() - d.start.x(), d.withTakes);
+        } else if (d.kind == Drag::Take && (p - d.start).manhattanLength() >= 3) {
+            // Along its own slate's tabs: a new place there; onto another slate: into it; else up or down by lines.
+            const SlateHit drop = hitAt(p);
+            const int lines = lineAt(p.y()).first - lineAt(d.start.y()).first;
+            const model::ScriptSlate* slate = model::slateOf(window_.script_, d.takeId);
+            if (slate && drop.slateId == slate->id && drop.kind == SlateHit::Tab && drop.takeId != d.takeId) {
+                const auto at = std::find_if(slate->takes.cbegin(), slate->takes.cend(),
+                                             [&](const model::ScriptTake& t) { return t.id == drop.takeId; });
+                window_.reorderTake(d.takeId, static_cast<int>(at - slate->takes.cbegin()));
+            } else if (slate && !drop.slateId.isEmpty() && drop.slateId != slate->id &&
+                       (drop.kind == SlateHit::Tab || drop.kind == SlateHit::Box)) {
+                window_.moveTake(d.takeId, 0, drop.slateId);
+            } else if (lines != 0 && (drop.slateId.isEmpty() || drop.slateId == d.slateId)) {
+                window_.moveTake(d.takeId, lines);
+            }
         } else if (d.kind == Drag::Mark) {
             window_.moveScriptMark(d.takeId, d.end, lineAt(p.y()).first);
         } else if (d.kind == Drag::TakeEnd) {
@@ -369,6 +410,24 @@ protected:
             window_.selectTakes(ids);
         }
         viewport()->update();
+    }
+    // Out of Edit Mode, Copy, Paste, Restart and Show Restarts (What's New 2026.12 p.13); in it, the editor's own menu.
+    void contextMenuEvent(QContextMenuEvent* e) override {
+        if (window_.editMode_) {
+            QTextEdit::contextMenuEvent(e);
+            return;
+        }
+        // A right-click on a take not selected selects it, as a click would.
+        const SlateHit h = hitAt(e->pos());
+        if ((h.kind == SlateHit::Tab || h.kind == SlateHit::Line) && !window_.selectedTakes_.contains(h.takeId)) pick(h.takeId, false, joinedOf(h.takeId));
+        // On a line outside slates: that line, for Paste.
+        if (h.kind == SlateHit::None) {
+            const int line = lineAt(e->pos().y()).first;
+            const auto sel = window_.selectedLines();
+            if (!sel || line < sel->first || line > sel->second) window_.selectLines(line, line);
+        }
+        std::unique_ptr<QMenu> menu(window_.contextMenu());
+        menu->exec(e->globalPos());
     }
     void mouseDoubleClickEvent(QMouseEvent* e) override {
         const SlateHit h = hitAt(e->position().toPoint());
@@ -464,13 +523,25 @@ private:
     }
 
     // Selects a take (the slate shows it from now on); `add` toggles it in the selection (Ctrl+click, p.580).
-    void pick(const QString& takeId, bool add) {
+    void pick(const QString& takeId, bool add, const QStringList& joined = {}) {
         window_.selectedMark_.reset();
         QStringList ids = add ? window_.selectedTakes_ : QStringList();
-        if (add && ids.contains(takeId)) ids.removeAll(takeId);
-        else ids << takeId;
+        const QStringList all = joined.isEmpty() ? QStringList{takeId} : joined;
+        if (add && ids.contains(takeId)) {
+            for (const QString& id : all) ids.removeAll(id);
+        } else {
+            for (const QString& id : all)
+                if (!ids.contains(id)) ids << id;
+        }
         model::setActiveTake(window_.script_, takeId);
         window_.selectTakes(ids);
+    }
+    // The takes shown under a take's tab (with Show Restarts, its whole run).
+    QStringList joinedOf(const QString& takeId) const {
+        for (const SlateGeometry& g : slateGeometry())
+            for (const SlateGeometry::Take& t : g.takes)
+                if (t.id == takeId) return t.joined;
+        return {takeId};
     }
     QImage frameOf(const model::ScriptTake& take, QSize size) {
         if (!window_.frameProvider_ || size.isEmpty()) return {};
@@ -530,10 +601,13 @@ private:
                 if (s.id == g.slateId) slate = &s;
             if (!slate) continue;
             for (const SlateGeometry::Take& t : g.takes) {
-                if (const model::ScriptTake* take = model::takeOf(window_.script_, t.id)) {
-                    const bool sel = window_.selectedTakes_.contains(t.id);
+                // A joined run draws each of its takes' lines in the one column (Show Restarts).
+                for (const QString& id : t.joined.isEmpty() ? QStringList{t.id} : t.joined) {
+                    const model::ScriptTake* take = model::takeOf(window_.script_, id);
+                    if (!take) continue;
+                    const bool sel = window_.selectedTakes_.contains(id);
                     // "The first selected take changes to green in the Script window" while screening (p.584).
-                    const bool playing = t.id == window_.recordingTake_;
+                    const bool playing = id == window_.recordingTake_;
                     paintTakeLine(p, *take, t, playing ? QColor(40, 190, 70) : (sel ? selected : takeColor), sel || playing ? 3 : 2);
                     paintMarks(p, *take, t);
                 }
@@ -574,6 +648,14 @@ private:
         } else if (drag_.kind == Drag::Lasso) {
             p.setPen(QPen(palette().color(QPalette::Highlight), 1, Qt::DashLine));
             p.drawRect(QRect(drag_.start, drag_.now).normalized());
+        } else if (drag_.kind == Drag::Take && (drag_.now - drag_.start).manhattanLength() >= 3) {
+            for (const SlateGeometry& g : geometry) {
+                for (const SlateGeometry::Take& t : g.takes) {
+                    if (t.id != drag_.takeId) continue;
+                    p.setPen(QPen(palette().color(QPalette::Highlight), 1, Qt::DashLine));
+                    p.drawRect(t.tab.translated(drag_.now - drag_.start));
+                }
+            }
         } else if (drag_.kind == Drag::TakeEnd) {
             p.setPen(QPen(selected, 1, Qt::DashLine));
             p.drawLine(0, drag_.now.y(), viewport()->width(), drag_.now.y());
@@ -581,7 +663,7 @@ private:
     }
 
     struct Drag {
-        enum Kind { None, Slate, TakeEnd, Lasso, Mark } kind = None;
+        enum Kind { None, Slate, TakeEnd, Lasso, Mark, Take } kind = None;
         QPoint start;
         QPoint now;
         QString slateId;
@@ -615,9 +697,10 @@ ScriptWindow::ScriptWindow(QWidget* parent) : QWidget(parent) {
     editButton_ = tool(tr("Edit"), QStringLiteral("editMode"), tr("Edit Mode"));
     editButton_->setCheckable(true);
     connect(editButton_, &QToolButton::toggled, this, &ScriptWindow::setEditMode);
-    findButton_ = tool(tr("Find"), QStringLiteral("showFindTools"), tr("Show Find Tools"));
+    // "click the Show Replace tools button to display them" (What's New 2026.12 p.13): in Edit Mode only.
+    findButton_ = tool(tr("Replace"), QStringLiteral("showReplaceTools"), tr("Show Replace tools"));
     findButton_->setCheckable(true);
-    connect(findButton_, &QToolButton::toggled, this, &ScriptWindow::setFindToolsShown);
+    connect(findButton_, &QToolButton::toggled, this, &ScriptWindow::setReplaceToolsShown);
     connect(tool(tr("AS"), QStringLiteral("addScene"), tr("Add Scene")), &QToolButton::clicked, this, &ScriptWindow::askScene);
     connect(tool(tr("AP"), QStringLiteral("addPage"), tr("Add Page")), &QToolButton::clicked, this, &ScriptWindow::askPage);
     // "click the Play button at the top of the Script window" (p.581), Set Offscreen (p.581) and Set Color (p.582).
@@ -666,18 +749,23 @@ ScriptWindow::ScriptWindow(QWidget* parent) : QWidget(parent) {
     forward->setArrowType(Qt::RightArrow);
     f->addWidget(back);
     f->addWidget(forward);
-    f->addWidget(new QLabel(tr("Replace"), findBar_));
-    replace_ = new QLineEdit(findBar_);
+    replaceBox_ = new QWidget(findBar_);
+    auto* r = new QHBoxLayout(replaceBox_);
+    r->setContentsMargins(0, 0, 0, 0);
+    r->addWidget(new QLabel(tr("Replace"), replaceBox_));
+    replace_ = new QLineEdit(replaceBox_);
     replace_->setObjectName(QStringLiteral("replaceText"));
-    f->addWidget(replace_, 1);
-    auto* all = new QToolButton(findBar_);
+    r->addWidget(replace_, 1);
+    auto* all = new QToolButton(replaceBox_);
     all->setText(tr("Replace All"));
-    f->addWidget(all);
+    r->addWidget(all);
+    f->addWidget(replaceBox_, 1);
     connect(back, &QToolButton::clicked, this, [this] { findNext(true); });
     connect(forward, &QToolButton::clicked, this, [this] { findNext(false); });
     connect(find_, &QLineEdit::returnPressed, this, [this] { findNext(false); });
     connect(all, &QToolButton::clicked, this, &ScriptWindow::replaceAll);
-    findBar_->hide();
+    // "The Find row is now always visible in the Script window, so you can search the script at any time" (What's New
+    // 2026.12 p.13).
     v->addWidget(findBar_);
 
     view_ = new ScriptTextView(*this);
@@ -690,6 +778,7 @@ ScriptWindow::ScriptWindow(QWidget* parent) : QWidget(parent) {
     status_ = new QLabel(this);
     status_->setObjectName(QStringLiteral("scriptStatus"));
     v->addWidget(status_);
+    refreshReplaceTools();
     setEnabled(false);
 }
 
@@ -808,14 +897,22 @@ void ScriptWindow::setEditMode(bool on) {
     view_->viewport()->setAcceptDrops(true);
     view_->setTextInteractionFlags(on ? Qt::TextEditorInteraction : (Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard));
     view_->setStyleSheet(on ? QStringLiteral("QTextEdit#scriptText { border: 2px solid #8a3cc8; }") : QString());
+    refreshReplaceTools();
 }
 
-bool ScriptWindow::findToolsShown() const { return findBar_->isVisibleTo(this); }
+bool ScriptWindow::replaceToolsShown() const { return replaceBox_->isVisibleTo(this); }
 
-void ScriptWindow::setFindToolsShown(bool on) {
+void ScriptWindow::setReplaceToolsShown(bool on) {
+    replaceShown_ = on;
+    refreshReplaceTools();
+}
+
+// "The Replace tools are available when you are in text edit mode" (What's New 2026.12 p.13).
+void ScriptWindow::refreshReplaceTools() {
     const QSignalBlocker block(findButton_);
-    findButton_->setChecked(on);
-    findBar_->setVisible(on);
+    findButton_->setEnabled(editMode_);
+    findButton_->setChecked(editMode_ && replaceShown_);
+    replaceBox_->setVisible(editMode_ && replaceShown_);
 }
 
 // In Edit Mode, the lines as typed: the changed span (between the common first and last lines) replaces the old one, so
@@ -1061,6 +1158,7 @@ bool ScriptWindow::findNext(bool backward) {
 
 // "You can also choose to replace all instances of the text" (p.576): one change the editor can undo.
 int ScriptWindow::replaceAll() {
+    if (!editMode_) return 0;
     model::Script changed = script_;
     const int n = model::replaceInScript(changed, find_->text(), replace_->text());
     if (n == 0) return 0;
@@ -1323,6 +1421,85 @@ bool ScriptWindow::editScript(const std::function<bool(model::Script&)>& edit) {
     if (!isOpen() || !edit || !edit(script_)) return false;
     scriptChanged();
     return true;
+}
+
+bool ScriptWindow::copyTakes() {
+    if (selectedTakes_.isEmpty()) return false;
+    clipboard_ = model::copyScriptTakes(script_, selectedTakes_);
+    return !clipboard_.isEmpty();
+}
+
+bool ScriptWindow::pasteTakes() {
+    const auto sel = selectedLines();
+    if (!sel || clipboard_.isEmpty() || !isOpen()) return false;
+    const QStringList ids = model::pasteScriptTakes(script_, clipboard_, sel->first);
+    if (ids.isEmpty()) return false;
+    selectedTakes_ = ids;
+    scriptChanged();
+    return true;
+}
+
+bool ScriptWindow::reorderTake(const QString& takeId, int index) {
+    if (!model::reorderTake(script_, takeId, index)) return false;
+    scriptChanged();
+    return true;
+}
+
+bool ScriptWindow::moveTake(const QString& takeId, int lines, const QString& toSlate) {
+    if (!model::moveTake(script_, takeId, lines, toSlate)) return false;
+    scriptChanged();
+    return true;
+}
+
+bool ScriptWindow::canRestart() const {
+    return isOpen() && !editMode_ && !isRecording() && selectedTakes_.size() == 1;
+}
+
+bool ScriptWindow::addRestart() {
+    if (!canRestart()) return false;
+    const QString takeId = selectedTakes_.first();
+    const model::ScriptTake* take = model::takeOf(script_, takeId);
+    if (!take) return false;
+    // "If the clip is loaded in the Source Monitor, the new take is marked at the Source Monitor position."
+    std::optional<std::int64_t> frame;
+    if (sourcePosition_) {
+        if (const auto at = sourcePosition_(); at && at->first == take->clipId) frame = at->second;
+    }
+    const auto sel = selectedLines();
+    const QString id = model::addRestart(script_, takeId, sel ? sel->first : -1, frame);
+    if (id.isEmpty()) return false;
+    model::setActiveTake(script_, id);
+    selectedTakes_ = {id};
+    scriptChanged();
+    return true;
+}
+
+void ScriptWindow::setShowRestarts(bool on) {
+    if (slateOptions_.showRestarts == on) return;
+    ScriptSlateOptions o = slateOptions_;
+    o.showRestarts = on;
+    setSlateOptions(o);
+    emit showRestartsChanged(on);
+}
+
+QMenu* ScriptWindow::contextMenu() {
+    auto* menu = new QMenu(this);
+    QAction* copy = menu->addAction(tr("Copy"), this, &ScriptWindow::copyTakes);
+    copy->setObjectName(QStringLiteral("copyTakes"));
+    copy->setEnabled(!selectedTakes_.isEmpty());
+    QAction* paste = menu->addAction(tr("Paste"), this, &ScriptWindow::pasteTakes);
+    paste->setObjectName(QStringLiteral("pasteTakes"));
+    paste->setEnabled(canPaste() && selectedLines().has_value());
+    menu->addSeparator();
+    QAction* restart = menu->addAction(tr("Restart"), this, &ScriptWindow::addRestart);
+    restart->setObjectName(QStringLiteral("restart"));
+    restart->setEnabled(canRestart());
+    QAction* show = menu->addAction(tr("Show Restarts"));
+    show->setObjectName(QStringLiteral("showRestarts"));
+    show->setCheckable(true);
+    show->setChecked(slateOptions_.showRestarts);
+    connect(show, &QAction::toggled, this, &ScriptWindow::setShowRestarts);
+    return menu;
 }
 
 // The take marked on the line (the first such slate's) loads cued to its mark.

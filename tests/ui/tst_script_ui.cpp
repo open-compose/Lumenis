@@ -7,6 +7,8 @@
 // (8.3c, p.582-588): Add Script Mark, the Record button's screening, cueing with the Pre-roll, moving and deleting marks,
 // Find Script, Find Bin, splicing a script range. ScriptSync AI and Create Script from Clip (8.3d, p.569-570, p.584-585).
 // Shared scripts' lock icon and closing a locked script, the Find window's Script Text (8.3e, p.429-430, p.589-590).
+// 2026.12's additions (15.4; 2026.12 guide p.574-580, What's New 2026.12 p.13): the Find row out of Edit Mode and the
+// Replace tools in it, dragging takes, Copy and Paste into another script, Restart and Show Restarts.
 #include "lumenis/core/project_format.h"
 #include "lumenis/model/project_bins.h"
 #include "lumenis/model/project_store.h"
@@ -33,6 +35,8 @@
 #include <QFileInfo>
 #include <QTableWidget>
 #include <QTabWidget>
+#include <QLineEdit>
+#include <QMenu>
 #include <QMimeData>
 #include <QTemporaryDir>
 #include <QTest>
@@ -109,7 +113,7 @@ private slots:
         QCOMPARE(w.script().lines.at(3), QStringLiteral("And pie."));
         QCOMPARE(w.script().pages.value(1), QStringLiteral("12"));
         // Find and Replace.
-        w.setFindToolsShown(true);
+        w.setReplaceToolsShown(true);
         w.setFindText(QStringLiteral("pie"), QStringLiteral("cake"));
         QVERIFY(w.findNext());
         QCOMPARE(w.replaceAll(), 1);
@@ -330,6 +334,138 @@ private slots:
         w.askDelete();
         QVERIFY(w.script().slates.isEmpty());
         QCOMPARE(bin->bin().items.size(), qsizetype(4));
+    }
+
+    void windowAdditions() {
+        QTemporaryDir dir;
+        const QString text = dir.filePath(QStringLiteral("Scene 33.txt"));
+        const QString other = dir.filePath(QStringLiteral("Scene 34.txt"));
+        for (const QString& path : {text, other}) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("INT. DINER - NIGHT\nMARY SUE\nCoffee?\nWAITRESS\nComing right up.\nMARY SUE\nThanks.\nEND\n");
+        }
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.resize(1400, 800);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Film"));
+        project.settings.name = QStringLiteral("Film");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        BinContainer& bins = window.binContainer();
+        const QString binId = bins.newBin();
+        BinDocument* bin = bins.openBin(binId);
+        QList<model::BinItem> clips;
+        for (int i = 1; i <= 2; ++i) {
+            model::BinItem clip;
+            clip.id = model::newItemId();
+            clip.kind = model::BinItemKind::MasterClip;
+            clip.name = QStringLiteral("33/%1").arg(i);
+            clip.durationFrames = 100;
+            clip.editRate = Rational(25);
+            clip.fields.insert(QStringLiteral("Take"), QString::number(i));
+            bin->addItem(clip);
+            clips << clip;
+        }
+        QVERIFY(window.newScript(text));
+        ScriptWindow& w = window.scriptWindow();
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        // "The Find row is now always visible ... The Replace tools are available when you are in text edit mode".
+        auto* findText = w.findChild<QLineEdit*>(QStringLiteral("findText"));
+        QVERIFY(findText && findText->isVisibleTo(&w));
+        QVERIFY(!w.editMode());
+        w.setFindText(QStringLiteral("coffee"), QStringLiteral("tea"));
+        QVERIFY(w.findNext());
+        QCOMPARE(w.statusText().contains(QStringLiteral("3")), true);
+        auto* replaceButton = w.findChild<QToolButton*>(QStringLiteral("showReplaceTools"));
+        QVERIFY(!replaceButton->isEnabled());
+        w.setReplaceToolsShown(true);
+        QVERIFY(!w.replaceToolsShown());
+        QCOMPARE(w.replaceAll(), 0);
+        w.setEditMode(true);
+        QVERIFY(replaceButton->isEnabled() && w.replaceToolsShown());
+        w.setEditMode(false);
+        QVERIFY(!w.replaceToolsShown());
+
+        // Two takes on lines 2-5.
+        w.selectLines(1, 4);
+        QVERIFY(w.linkClips({{binId, clips[0].id, clips[0].name, QStringLiteral("1")}, {binId, clips[1].id, clips[1].name, QStringLiteral("2")}}));
+        const QString first = w.script().slates[0].takes[0].id;
+        const QString second = w.script().slates[0].takes[1].id;
+        // Dragging the second take's tab onto the first's puts it first in the slate.
+        auto* textView = qobject_cast<QAbstractScrollArea*>(w.findChild<QWidget*>(QStringLiteral("scriptText")));
+        QWidget* viewport = textView->viewport();
+        const QPoint from = w.takeTabRect(second).center();
+        const QPoint to = w.takeTabRect(first).center();
+        QTest::mousePress(viewport, Qt::LeftButton, {}, from);
+        QMouseEvent move(QEvent::MouseMove, QPointF(to), viewport->mapToGlobal(QPointF(to)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(viewport, &move);
+        QTest::mouseRelease(viewport, Qt::LeftButton, {}, to);
+        QCOMPARE(w.script().slates[0].takes[0].id, second);
+        QVERIFY(w.isModified());
+        // Moving a take down two lines: a slate of its own.
+        QVERIFY(w.moveTake(first, 2));
+        QCOMPARE(w.script().slates.size(), qsizetype(2));
+        QCOMPARE(model::takeOf(w.script(), first)->first, 3);
+
+        // The right-click menu: Copy, then Paste into another script at its line 6.
+        w.selectTakes({first});
+        std::unique_ptr<QMenu> menu(w.contextMenu());
+        QAction* copy = menu->findChild<QAction*>(QStringLiteral("copyTakes"));
+        QVERIFY(copy && copy->isEnabled());
+        copy->trigger();
+        QVERIFY(w.canPaste());
+        window.saveScript();
+        QVERIFY(window.newScript(other));
+        QCOMPARE(w.name(), QStringLiteral("Scene 34"));
+        w.selectLines(5, 5);
+        std::unique_ptr<QMenu> pasteMenu(w.contextMenu());
+        QAction* paste = pasteMenu->findChild<QAction*>(QStringLiteral("pasteTakes"));
+        QVERIFY(paste && paste->isEnabled());
+        paste->trigger();
+        QCOMPARE(w.script().slates.size(), qsizetype(1));
+        const model::ScriptTake pasted = w.script().slates[0].takes[0];
+        QCOMPARE(pasted.clipId, clips[0].id);
+        QCOMPARE(pasted.first, 5);
+        QCOMPARE(pasted.last, 7);
+
+        // Restart: a take of the same clip right after it, marked at the Source monitor's position.
+        window.composer().load(MonitorId::Source, binId, clips[0]);
+        window.composer().state(MonitorId::Source).setPosition(42);
+        w.selectTakes({pasted.id});
+        w.selectLines(6, 6);
+        std::unique_ptr<QMenu> restartMenu(w.contextMenu());
+        QAction* restart = restartMenu->findChild<QAction*>(QStringLiteral("restart"));
+        QVERIFY(restart && restart->isEnabled());
+        restart->trigger();
+        const model::ScriptSlate slate = w.script().slates[0];
+        QCOMPARE(slate.takes.size(), qsizetype(2));
+        QCOMPARE(slate.takes[1].clipId, clips[0].id);
+        QCOMPARE(slate.takes[1].first, 6);
+        QCOMPARE(slate.takes[1].marks.value(6), 42);
+        QCOMPARE(w.selectedTakes(), QStringList{slate.takes[1].id});
+        // Not in Edit Mode.
+        w.setEditMode(true);
+        QVERIFY(!w.canRestart());
+        w.setEditMode(false);
+
+        // Show Restarts joins them under one tab, kept in the Script setting.
+        QVERIFY(!w.takeTabRect(slate.takes[1].id).isEmpty());
+        std::unique_ptr<QMenu> showMenu(w.contextMenu());
+        QAction* show = showMenu->findChild<QAction*>(QStringLiteral("showRestarts"));
+        QVERIFY(show && !show->isChecked());
+        show->trigger();
+        QVERIFY(w.slateOptions().showRestarts);
+        QVERIFY(window.settings().flag(QStringLiteral("Script"), QStringLiteral("showRestarts")));
+        QVERIFY(w.takeTabRect(slate.takes[1].id).isEmpty());
+        QVERIFY(!w.takeTabRect(slate.takes[0].id).isEmpty());
     }
 
     void scriptMarks() {

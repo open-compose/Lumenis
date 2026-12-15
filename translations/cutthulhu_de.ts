@@ -16670,7 +16670,7 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
     </message>
     <message>
         <source>Show Find Tools</source>
-        <translation type="unfinished">Suchwerkzeuge anzeigen</translation>
+        <translation type="obsolete">Suchwerkzeuge anzeigen</translation>
     </message>
     <message>
         <source>AS</source>
@@ -16791,6 +16791,26 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
     <message>
         <source>Line %1</source>
         <translation type="unfinished">Zeile %1</translation>
+    </message>
+    <message>
+        <source>Show Replace tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">Kopieren</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation type="unfinished">Einfügen</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Restarts</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -25258,6 +25278,10 @@ Mediendateien werden nicht gelöscht.</translation>
     </message>
     <message>
         <source>Spot to Timecode: Create New Tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Restarts</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

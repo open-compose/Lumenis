@@ -16670,7 +16670,7 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     </message>
     <message>
         <source>Show Find Tools</source>
-        <translation type="unfinished">Afficher les outils de recherche</translation>
+        <translation type="obsolete">Afficher les outils de recherche</translation>
     </message>
     <message>
         <source>AS</source>
@@ -16791,6 +16791,26 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     <message>
         <source>Line %1</source>
         <translation type="unfinished">Ligne %1</translation>
+    </message>
+    <message>
+        <source>Show Replace tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">Copier</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation type="unfinished">Coller</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Restarts</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -25258,6 +25278,10 @@ Les fichiers média ne sont pas supprimés.</translation>
     </message>
     <message>
         <source>Spot to Timecode: Create New Tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Restarts</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

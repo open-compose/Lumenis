@@ -7,6 +7,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <limits>
 
 namespace lumenis::model {
 
@@ -459,6 +460,167 @@ void moveSlate(Script& script, const QString& slateId, int lines, int x, bool wi
         }
         return;
     }
+}
+
+namespace {
+
+// A take's lines, marks and ranges moved by `d` lines.
+void shiftTake(ScriptTake& t, int d) {
+    t.first += d;
+    t.last += d;
+    for (QList<ScriptRange>* list : {&t.offscreen, &t.colors}) {
+        for (ScriptRange& r : *list) {
+            r.first += d;
+            r.last += d;
+        }
+    }
+    QMap<int, std::int64_t> marks;
+    for (auto it = t.marks.cbegin(); it != t.marks.cend(); ++it) marks.insert(it.key() + d, it.value());
+    t.marks = marks;
+}
+
+// A take cut to lines [0, end]: false when nothing of it is left.
+bool keepWithin(ScriptTake& t, int end) {
+    if (t.first > end || t.last < 0) return false;
+    t.first = std::max(t.first, 0);
+    t.last = std::min(t.last, end);
+    for (QList<ScriptRange>* list : {&t.offscreen, &t.colors}) {
+        list->removeIf([&](const ScriptRange& r) { return r.last < t.first || r.first > t.last; });
+        for (ScriptRange& r : *list) {
+            r.first = std::max(r.first, t.first);
+            r.last = std::min(r.last, t.last);
+        }
+    }
+    t.marks.removeIf([&](const QMap<int, std::int64_t>::iterator it) { return it.key() < t.first || it.key() > t.last; });
+    return true;
+}
+
+} // namespace
+
+ScriptClipboard copyScriptTakes(const Script& script, const QStringList& takeIds) {
+    ScriptClipboard out;
+    out.firstLine = std::numeric_limits<int>::max();
+    for (const ScriptSlate& s : script.slates) {
+        ScriptSlate copy = s;
+        copy.takes.clear();
+        for (const ScriptTake& t : s.takes) {
+            if (!takeIds.contains(t.id)) continue;
+            copy.takes << t;
+            out.firstLine = std::min(out.firstLine, t.first);
+        }
+        if (copy.takes.isEmpty()) continue;
+        // The slate shows the take it showed when that one is copied, else the first copied.
+        const QString active = s.takes.value(s.active).id;
+        const auto at = std::find_if(copy.takes.cbegin(), copy.takes.cend(), [&](const ScriptTake& t) { return t.id == active; });
+        copy.active = at == copy.takes.cend() ? 0 : static_cast<int>(at - copy.takes.cbegin());
+        out.slates << copy;
+    }
+    if (out.slates.isEmpty()) out.firstLine = 0;
+    return out;
+}
+
+QStringList pasteScriptTakes(Script& script, const ScriptClipboard& clipboard, int line) {
+    QStringList ids;
+    if (clipboard.isEmpty() || script.lines.isEmpty()) return ids;
+    const int end = lastLine(script);
+    const int d = std::clamp(line, 0, end) - clipboard.firstLine;
+    for (ScriptSlate slate : clipboard.slates) {
+        slate.id = newItemId();
+        slate.line = std::clamp(slate.line + d, 0, end);
+        QList<ScriptTake> kept;
+        for (ScriptTake t : slate.takes) {
+            t.id = newItemId();
+            shiftTake(t, d);
+            if (keepWithin(t, end)) kept << t;
+        }
+        if (kept.isEmpty()) continue;
+        slate.active = std::clamp(slate.active, 0, static_cast<int>(kept.size()) - 1);
+        slate.takes = kept;
+        for (const ScriptTake& t : kept) ids << t.id;
+        script.slates << slate;
+    }
+    return ids;
+}
+
+bool reorderTake(Script& script, const QString& takeId, int index) {
+    ScriptSlate* slate = nullptr;
+    if (!takeIn(script, takeId, &slate)) return false;
+    const QString active = slate->takes.value(slate->active).id;
+    const auto from = std::find_if(slate->takes.cbegin(), slate->takes.cend(), [&](const ScriptTake& t) { return t.id == takeId; });
+    const int i = static_cast<int>(from - slate->takes.cbegin());
+    const int to = std::clamp(index, 0, static_cast<int>(slate->takes.size()) - 1);
+    if (i == to) return false;
+    slate->takes.move(i, to);
+    const auto at = std::find_if(slate->takes.cbegin(), slate->takes.cend(), [&](const ScriptTake& t) { return t.id == active; });
+    slate->active = at == slate->takes.cend() ? 0 : static_cast<int>(at - slate->takes.cbegin());
+    return true;
+}
+
+bool moveTake(Script& script, const QString& takeId, int lines, const QString& toSlate) {
+    ScriptSlate* from = nullptr;
+    ScriptTake* found = takeIn(script, takeId, &from);
+    if (!found) return false;
+    ScriptTake take = *found;
+    const int d = std::clamp(lines, -take.first, lastLine(script) - take.last);
+    const bool alone = from->takes.size() == 1;
+    if (from->id == toSlate || (alone && toSlate.isEmpty())) {
+        // Within its slate, or a slate of its own: only the lines move (the slate with them when alone).
+        shiftTake(*found, d);
+        if (alone) from->line = std::clamp(from->line + d, 0, lastLine(script));
+        return d != 0;
+    }
+    const auto target = std::find_if(script.slates.begin(), script.slates.end(), [&](const ScriptSlate& s) { return s.id == toSlate; });
+    if (!toSlate.isEmpty() && target == script.slates.end()) return false;
+    const int x = from->x;
+    deleteTakes(script, {takeId});
+    shiftTake(take, d);
+    if (!toSlate.isEmpty()) {
+        // deleteTakes may have removed slates: look again.
+        for (ScriptSlate& s : script.slates) {
+            if (s.id == toSlate) s.takes << take;
+        }
+        return true;
+    }
+    ScriptSlate slate;
+    slate.id = newItemId();
+    slate.line = take.first;
+    slate.x = x;
+    slate.takes << take;
+    script.slates << slate;
+    return true;
+}
+
+QString addRestart(Script& script, const QString& takeId, int fromLine, std::optional<std::int64_t> frame) {
+    ScriptSlate* slate = nullptr;
+    const ScriptTake* found = takeIn(script, takeId, &slate);
+    if (!found) return {};
+    ScriptTake restart;
+    restart.id = newItemId();
+    restart.binId = found->binId;
+    restart.clipId = found->clipId;
+    restart.clipName = found->clipName;
+    restart.take = found->take;
+    restart.first = fromLine >= found->first && fromLine <= found->last ? fromLine : found->first;
+    restart.last = found->last;
+    restart.frame = frame.value_or(found->frame);
+    if (frame) restart.marks.insert(restart.first, *frame);
+    const auto at = std::find_if(slate->takes.cbegin(), slate->takes.cend(), [&](const ScriptTake& t) { return t.id == takeId; });
+    const int index = static_cast<int>(at - slate->takes.cbegin()) + 1;
+    if (slate->active >= index) ++slate->active;
+    slate->takes.insert(index, restart);
+    return restart.id;
+}
+
+QList<std::pair<int, int>> restartRuns(const ScriptSlate& slate) {
+    QList<std::pair<int, int>> runs;
+    for (int i = 0; i < slate.takes.size(); ++i) {
+        if (!runs.isEmpty() && !slate.takes[i].clipId.isEmpty() && slate.takes[i].clipId == slate.takes[runs.last().second].clipId) {
+            runs.last().second = i;
+        } else {
+            runs.append({i, i});
+        }
+    }
+    return runs;
 }
 
 void setTakeLines(Script& script, const QString& takeId, int first, int last) {

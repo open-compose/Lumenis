@@ -2379,7 +2379,11 @@ Note dialog with Remove (`ClipNoteDialog`), "Note ID - Note Type - Timeline Note
 colour, and the Timeline Clip Notes window's new columns, in-place editing, Set [column] column for selected clips, Note
 Color submenu and saved layout (docs/spec/clip-notes.md; tests `tst_clip_notes noteFields`, scenario
 `56-clip-note-fields.json`). With it, 15.1's Bin Left Lock no longer slows opening large bins (`bin_show_10k`, which
-failed on a slow macOS runner; docs/spec/performance.md). Next: 15.4, the Script window's additions.
+failed on a slow macOS runner; docs/spec/performance.md). 15.4 is done: the Script window's Find row always shown with
+Replace in Edit Mode, takes dragged to reorder or move, slates and takes copied and pasted at a line (in another script
+too) with their marks and colours, Restart and Show Restarts in the Script setting (`model::copyScriptTakes`/
+`pasteScriptTakes`/`moveTake`/`addRestart`/`restartRuns`, `ScriptWindow::contextMenu`; docs/spec/scriptsync.md; tests
+`tst_script copyMoveAndRestart`, `tst_script_ui windowAdditions`). Next: 15.5, Titler+ templates in the Effect Palette.
 
 ## 6. Immediate next steps
 

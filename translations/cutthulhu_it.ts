@@ -16670,7 +16670,7 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
     </message>
     <message>
         <source>Show Find Tools</source>
-        <translation type="unfinished">Mostra strumenti di ricerca</translation>
+        <translation type="obsolete">Mostra strumenti di ricerca</translation>
     </message>
     <message>
         <source>AS</source>
@@ -16791,6 +16791,26 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
     <message>
         <source>Line %1</source>
         <translation type="unfinished">Riga %1</translation>
+    </message>
+    <message>
+        <source>Show Replace tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">Copia</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation type="unfinished">Incolla</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Restarts</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -25258,6 +25278,10 @@ I file media non vengono eliminati.</translation>
     </message>
     <message>
         <source>Spot to Timecode: Create New Tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Restarts</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

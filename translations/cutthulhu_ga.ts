@@ -16725,7 +16725,7 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     </message>
     <message>
         <source>Show Find Tools</source>
-        <translation type="unfinished">Taispeáin Uirlisí Aimsithe</translation>
+        <translation type="obsolete">Taispeáin Uirlisí Aimsithe</translation>
     </message>
     <message>
         <source>AS</source>
@@ -16846,6 +16846,26 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Line %1</source>
         <translation type="unfinished">Líne %1</translation>
+    </message>
+    <message>
+        <source>Show Replace tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">Cóipeáil</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation type="unfinished">Greamaigh</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Restarts</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -25315,6 +25335,10 @@ Ní scriostar comhaid mheán.</translation>
     </message>
     <message>
         <source>Spot to Timecode: Create New Tracks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Restarts</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

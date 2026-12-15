@@ -1,5 +1,6 @@
 // Scripts (8.3a; Editing Guide ch.18, lumenis/model/script.h): importing a text file, scene and page numbers, the
-// script kept in its bin item, editing lines with the numbers following them, find and replace.
+// script kept in its bin item, editing lines with the numbers following them, find and replace. Copying, pasting and
+// moving takes and restarts (2026.12 guide p.579-580; What's New 2026.12 p.13).
 #include "lumenis/model/script.h"
 #include "lumenis/model/script_sync.h"
 
@@ -135,6 +136,78 @@ private slots:
         QCOMPARE(s.slates[0].active, 0);
         QCOMPARE(deleteTakes(s, {t2}), 1);
         QVERIFY(s.slates.isEmpty());
+    }
+
+    void copyMoveAndRestart() {
+        Script s = scriptFromText(QStringLiteral("0\n1\n2\n3\n4\n5\n6\n7\n8\n9"));
+        const QString slate = addSlate(s, 1, 3, {{QStringLiteral("bin"), QStringLiteral("a"), QStringLiteral("A"), QStringLiteral("1")},
+                                                {QStringLiteral("bin"), QStringLiteral("b"), QStringLiteral("B"), QStringLiteral("2")}});
+        const QString a = s.slates[0].takes[0].id;
+        const QString b = s.slates[0].takes[1].id;
+        QVERIFY(addScriptMark(s, a, 2, 40));
+        toggleColor(s, {a}, 2, 3, QStringLiteral("#d2c832"));
+        // Copy and Paste: "Script marks and color ranges are copied with the takes", at the line chosen, with new ids.
+        const ScriptClipboard copied = copyScriptTakes(s, {a});
+        QCOMPARE(copied.firstLine, 1);
+        QCOMPARE(copied.slates.size(), qsizetype(1));
+        QCOMPARE(copied.slates[0].takes.size(), qsizetype(1));
+        Script other = scriptFromText(QStringLiteral("x\ny\nz\nw"));
+        const QStringList pasted = pasteScriptTakes(other, copied, 1);
+        QCOMPARE(pasted.size(), qsizetype(1));
+        const ScriptTake* p = takeOf(other, pasted.first());
+        QVERIFY(p && p->id != a);
+        QCOMPARE(p->clipId, QStringLiteral("a"));
+        QCOMPARE(p->first, 1);
+        QCOMPARE(p->last, 3);
+        QCOMPARE(p->marks.value(2), 40);
+        QCOMPARE(colorAt(*p, 3), QStringLiteral("#d2c832"));
+        // Past the end it is cut: lines, marks and ranges.
+        const QStringList late = pasteScriptTakes(other, copied, 3);
+        const ScriptTake* q = takeOf(other, late.first());
+        QCOMPARE(q->first, 3);
+        QCOMPARE(q->last, 3);
+        QVERIFY(q->marks.isEmpty());
+        // Pasting in the same script makes another slate.
+        pasteScriptTakes(s, copyScriptTakes(s, {a, b}), 6);
+        QCOMPARE(s.slates.size(), qsizetype(2));
+        QCOMPARE(s.slates[1].takes.size(), qsizetype(2));
+        QCOMPARE(s.slates[1].line, 6);
+
+        // Reordering within the slate keeps the active take.
+        setActiveTake(s, b);
+        QVERIFY(reorderTake(s, b, 0));
+        QCOMPARE(s.slates[0].takes[0].id, b);
+        QCOMPARE(s.slates[0].active, 0);
+        QVERIFY(!reorderTake(s, b, 0));
+        // Moving a take down: out of its slate into a new one, its marks and ranges with it.
+        QVERIFY(moveTake(s, a, 2));
+        QCOMPARE(slateOf(s, a)->takes.size(), qsizetype(1));
+        QVERIFY(slateOf(s, a)->id != slate);
+        QCOMPARE(slateOf(s, a)->line, 3);
+        QCOMPARE(takeOf(s, a)->first, 3);
+        QCOMPARE(takeOf(s, a)->marks.value(4), 40);
+        // Into another slate; kept in the script.
+        QVERIFY(moveTake(s, a, 100, slate));
+        QCOMPARE(slateOf(s, a)->id, slate);
+        QCOMPARE(takeOf(s, a)->last, 9);
+        QCOMPARE(s.slates.size(), qsizetype(2)); // the emptied slate went
+
+        // Restart: a take of the same clip right after the selected one, marked at the Source monitor's frame.
+        const QString r = addRestart(s, b, 2, 120);
+        const ScriptSlate* rs = slateOf(s, r);
+        QCOMPARE(rs->takes[1].id, r);
+        QCOMPARE(takeOf(s, r)->clipId, QStringLiteral("b"));
+        QCOMPARE(takeOf(s, r)->first, 2);
+        QCOMPARE(takeOf(s, r)->last, 3);
+        QCOMPARE(takeOf(s, r)->frame, 120);
+        QCOMPARE(takeOf(s, r)->marks.value(2), 120);
+        // Without a frame or a line inside the take: its first line, its frame, no mark.
+        const QString r2 = addRestart(s, b, 9);
+        QCOMPARE(takeOf(s, r2)->first, 1);
+        QVERIFY(takeOf(s, r2)->marks.isEmpty());
+        QVERIFY(addRestart(s, QStringLiteral("none")).isEmpty());
+        // Show Restarts: back-to-back takes of one clip are one run.
+        QCOMPARE(restartRuns(*rs), (QList<std::pair<int, int>>{{0, 2}, {3, 3}}));
     }
 
     void findAndReplace() {

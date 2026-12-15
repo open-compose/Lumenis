@@ -59,6 +59,9 @@ void MainWindow::setUpScriptWindow() {
         if (!clips.isEmpty()) composer_->playClipLoop(clips, true);
     });
     // Script marks (8.3c). The playing clip's position while screening.
+    connect(scriptWindow_, &ScriptWindow::showRestartsChanged, this, [this](bool on) {
+        settings_->setValue(QStringLiteral("Script"), QStringLiteral("showRestarts"), on);
+    });
     scriptWindow_->setSourcePosition([this]() -> std::optional<std::pair<QString, std::int64_t>> {
         const model::LoadedClip* c = composer_->state(MonitorId::Source).current();
         if (!c) return std::nullopt;
@@ -246,6 +249,8 @@ void MainWindow::applyScriptSettings() {
     o.showAllTakes = settings_->flag(QStringLiteral("Script"), QStringLiteral("showAllTakes"));
     o.holdSlates = settings_->flag(QStringLiteral("Script"), QStringLiteral("holdSlates"));
     o.interpolatePosition = settings_->flag(QStringLiteral("Script"), QStringLiteral("interpolatePosition"));
+    // "The Show Restarts option is saved in your Script settings, not in the script" (2026.12 guide p.580).
+    o.showRestarts = settings_->flag(QStringLiteral("Script"), QStringLiteral("showRestarts"));
     o.takeColor = settings_->value(QStringLiteral("Script"), QStringLiteral("takeColoring")).toString();
     if (!QColor::isValidColorName(o.takeColor)) o.takeColor = QStringLiteral("#3c78d2");
     scriptWindow_->setSlateOptions(o);

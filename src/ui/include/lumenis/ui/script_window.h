@@ -8,13 +8,19 @@
 //   AS and AP buttons, Script > Add Scene/Add Page, p.574); Delete opens the Delete dialog for the selected lines'
 //   scene and page numbers; the Scene and Page menus go to them (p.575).
 // * "The Edit mode button allows you to edit a script ... The Script Window outlines in purple" (p.573): the text can
-//   be typed, cut, copied and pasted, with the editor's undo; Show Find Tools gives Find and Replace (p.575-576).
+//   be typed, cut, copied and pasted, with the editor's undo. "The Find row is now always visible in the Script window
+//   ... The Replace tools are available when you are in text edit mode; click the Show Replace tools button to display
+//   them" (What's New 2026.12 p.13).
 // * Slates and takes (8.3b; p.576-582): clips dragged from a bin onto selected lines make a slate (onto a slate, a take
 //   of it); slates are drawn right of the text with their take tabs and lines, the active take's frame and name, the
 //   off-screen (jagged) and colour indicators. Clicks, Ctrl+clicks, Shift+clicks and lassos select takes; dragging a slate
 //   moves it (Ctrl: with its lines); Ctrl+dragging a take's end changes its lines; Left/Right step the selected takes'
 //   frames; Delete offers Delete Takes; double-click loads a take (takeLoadRequested); the Play button plays the
 //   selected ones (takesPlayRequested).
+// * 2026.12 (15.4; 2026.12 guide p.579-580, What's New 2026.12 p.13): a take's tab dragged along its slate reorders it,
+//   onto another slate joins it, up or down moves its lines; the right-click menu (out of Edit Mode) copies and pastes
+//   slates and takes at a line, in this script or another opened later, adds a Restart and shows restarts joined (Show
+//   Restarts, kept in the Script setting through showRestartsChanged).
 // * Script marks (8.3c; p.582-588): small bars across a take's line at the lines synced to clip frames. Add Script Mark
 //   marks the selected line of the take last loaded; the Record button screens the selected takes (or those over the
 //   selected lines) and a click on a line marks it at the playing frame; a click selects a mark, Ctrl+drag moves it,
@@ -40,6 +46,7 @@
 class QComboBox;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QToolButton;
 
 namespace lumenis::ui {
@@ -62,6 +69,9 @@ struct ScriptSlateOptions {
     bool interpolatePosition = false;
     QString takeColor = QStringLiteral("#3c78d2"); // Take Coloring: the take lines' colour (ours: blue)
     double frameScale = 1.0; // Edit > Enlarge Frame / Reduce Frame (p.578)
+    // "When Show Restarts is selected, back-to-back takes from the same clip are joined together" (2026.12 guide p.580):
+    // one tab and one line for each run (model::restartRuns).
+    bool showRestarts = false;
 };
 
 // The script lock icon's states (p.589), as the script's bin's lock (BinDocument::LockState).
@@ -104,8 +114,9 @@ public:
 
     bool editMode() const { return editMode_; }
     void setEditMode(bool on);
-    bool findToolsShown() const;
-    void setFindToolsShown(bool on);
+    // The Show Replace tools button: the Replace box and Replace All, shown in Edit Mode only.
+    bool replaceToolsShown() const;
+    void setReplaceToolsShown(bool on);
 
     // The selected lines, [first, last]; nothing without a script.
     std::optional<std::pair<int, int>> selectedLines() const;
@@ -118,7 +129,8 @@ public:
     // The Scene and Page menus (p.575): selects the line the number begins at.
     bool goToScene(const QString& number);
     bool goToPage(const QString& number);
-    // Find (p.575-576): the next match of the Find box's text (or `text`), selected; Replace All.
+    // Find (p.575-576): the next match of the Find box's text (or `text`), selected, in or out of Edit Mode; Replace All
+    // (Edit Mode only: 0 otherwise).
     bool findNext(bool backward = false);
     int replaceAll();
     void setFindText(const QString& find, const QString& replace = {});
@@ -162,6 +174,25 @@ public:
     QRect slateRect(const QString& slateId) const;
     QRect takeTabRect(const QString& takeId) const;
     QPoint takeLinePoint(const QString& takeId, int line) const;
+
+    // Copy and Paste (2026.12 guide p.579): the selected takes copied (false without any); pasted at the first selected
+    // line, selected after (false without a copy or a line). The copy is kept when another script is opened.
+    bool copyTakes();
+    bool pasteTakes();
+    bool canPaste() const { return !clipboard_.isEmpty(); }
+    // Dragging a take's tab (What's New 2026.12 p.13): to place `index` in its slate, or by `lines` lines into
+    // `toSlate` (empty: a slate of its own).
+    bool reorderTake(const QString& takeId, int index);
+    bool moveTake(const QString& takeId, int lines, const QString& toSlate = {});
+    // Restart (2026.12 guide p.580): a take of the selected take's clip right after it, from the first selected line in
+    // it, marked at the Source monitor's position when that clip is loaded there (setSourcePosition). "Restart requires
+    // a selected take and is unavailable during playback or text editing": false in Edit Mode, while screening, or
+    // without exactly one selected take (ours: one). The new take is selected.
+    bool canRestart() const;
+    bool addRestart();
+    void setShowRestarts(bool on);
+    // The right-click menu out of Edit Mode; the caller owns it.
+    QMenu* contextMenu();
 
     // Script marks (8.3c). The take marks go to: the one last loaded from the window (double-click), and the playing
     // clip's position as MainWindow gives it while screening.
@@ -231,6 +262,9 @@ signals:
     void lockClicked(bool alt);
     // Splicing a Script Range (p.588): the take over script lines [first, last].
     void spliceRequested(const model::ScriptTake& take, int first, int last);
+    // Show Restarts was switched from the right-click menu: "The Show Restarts option is saved in your Script settings,
+    // not in the script" (2026.12 guide p.580).
+    void showRestartsChanged(bool on);
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -248,6 +282,10 @@ private:
     QToolButton* editButton_ = nullptr;
     QToolButton* findButton_ = nullptr;
     QWidget* findBar_ = nullptr;
+    QWidget* replaceBox_ = nullptr;
+    bool replaceShown_ = false;
+    model::ScriptClipboard clipboard_;
+    void refreshReplaceTools();
     QLineEdit* find_ = nullptr;
     QLineEdit* replace_ = nullptr;
     QComboBox* scenes_ = nullptr;
