@@ -97,6 +97,38 @@ private slots:
         QVERIFY(near(Waveform{}.smoothAt(10), 0, 0));
     }
 
+    void thumbnail() {
+        // A bin's waveform thumbnail (2026.12 guide p.252-253): a channel loud in its first half, quiet after, and one
+        // loud only at the end; the picture takes the loudest of the two in each column.
+        auto channel = [](std::vector<std::int8_t> peaks) {
+            auto w = std::make_shared<Waveform>();
+            w->sampleRate = Waveform::kBucket; // a bucket a second
+            w->samples = static_cast<std::int64_t>(peaks.size()) * Waveform::kBucket;
+            w->high = peaks;
+            for (std::int8_t p : peaks) w->low.push_back(static_cast<std::int8_t>(-p));
+            return std::shared_ptr<const Waveform>(w);
+        };
+        const auto a = channel({127, 127, 127, 127, 0, 0, 0, 0});
+        const auto b = channel({0, 0, 0, 0, 0, 0, 0, 64});
+        const QColor blue(0x4a, 0x8c, 0xc0);
+        const QImage image = waveformThumbnail({a, b}, 0, 8, QSize(80, 21), blue, Qt::black);
+        QCOMPARE(image.size(), QSize(80, 21));
+        auto drawn = [&](int x) {
+            int n = 0;
+            for (int y = 0; y < image.height(); ++y) n += image.pixelColor(x, y) == blue ? 1 : 0;
+            return n;
+        };
+        QCOMPARE(drawn(5), 21);          // full scale: top to bottom
+        QCOMPARE(drawn(55), 1);          // silence: the middle line
+        QVERIFY(drawn(75) > 8 && drawn(75) < 15); // the second channel at half scale
+        // A start and length within the files: only the loud half.
+        const QImage half = waveformThumbnail({a}, 0, 4, QSize(40, 21), blue, Qt::black);
+        for (int x = 0; x < 40; ++x) QCOMPARE(half.pixelColor(x, 0), blue);
+        // No channels, or no length: only the background.
+        QCOMPARE(waveformThumbnail({}, 0, 8, QSize(10, 10), blue, Qt::black).pixelColor(5, 5), QColor(Qt::black));
+        QCOMPARE(waveformThumbnail({a}, 0, 0, QSize(10, 10), blue, Qt::black).pixelColor(5, 5), QColor(Qt::black));
+    }
+
     // Saved and read back as it was; a source changed since is refused.
     void cacheFile() {
         QTemporaryDir dir;

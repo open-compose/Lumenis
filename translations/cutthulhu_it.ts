@@ -1569,6 +1569,14 @@
         <source>The transcript of &quot;%1&quot; is gone.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Bin Left Lock: drag to lock more or fewer columns</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bin Left Lock</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -3871,6 +3879,14 @@
     </message>
     <message>
         <source>Clipboard Monitor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Left Lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Audio Waveform Thumbnails</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8817,6 +8833,10 @@ Data creazione: %4</translation>
     <message>
         <source>Export to File</source>
         <translation type="unfinished">Esporta su file</translation>
+    </message>
+    <message>
+        <source>Locked bin columns</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -15234,6 +15254,38 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
     </message>
     <message>
         <source>Identify Speakers Again: the clips&apos; media cannot be found in the project&apos;s bins.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio Offline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide Left Lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Left Lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide Audio Waveform Thumbnails</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Audio Waveform Thumbnails</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: the Interface setting&apos;s &quot;%2&quot; is on, so it decides for every bin.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Override Left Lock for all Bins to be</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Override audio waveform for all Bins to be</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -24929,6 +24981,38 @@ I file media non vengono eliminati.</translation>
     </message>
     <message>
         <source>Speaker Separation (Automatic)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show audio waveform by default for new Bins</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Override audio waveform for all Bins to be</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio waveform:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Bin Left Lock by default for new Bins</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Override Left Lock for all Bins to be</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left Lock:</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

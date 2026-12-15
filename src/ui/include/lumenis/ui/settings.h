@@ -40,6 +40,9 @@ struct SettingOption {
     int decimals = 2;
     int page = 0; // the Editing Guide page that describes it; 0 when not given
     bool fxGuide = false; // `page` is the FX Guide's ("guide": "fx")
+    // The document `page` is in when it is not the 2025.12 Editing Guide: "fx", "2026.12" (the 2026.12 Editing
+    // Guide) or "whatsnew-2026.12" (What's New for 2026.12).
+    QString guide;
     bool later = false; // shown, not available yet: value() returns the default
     // Shown checked (its default) and dimmed: what it turns on is always so here (Use Windows compatible file names,
     // p.1192: our names keep to those rules on every system). value() returns the default.

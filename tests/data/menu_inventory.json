@@ -443,6 +443,16 @@
           "page": 288
         },
         {
+          "text": "Show Audio Waveform Thumbnails",
+          "page": 253,
+          "doc": "2026.12"
+        },
+        {
+          "text": "Show Left Lock",
+          "page": 273,
+          "doc": "2026.12"
+        },
+        {
           "text": "Show Sidebar Only",
           "page": 243
         },

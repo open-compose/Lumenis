@@ -5,6 +5,7 @@
 
 #include <QAbstractTableModel>
 #include <QColor>
+#include <QImage>
 #include <QListView>
 #include <QObject>
 #include <QScrollArea>
@@ -12,9 +13,11 @@
 #include <QWidget>
 
 #include <functional>
+#include <optional>
 
 class QButtonGroup;
 class QComboBox;
+class QHeaderView;
 class QLabel;
 class QLineEdit;
 class QMenu;
@@ -328,6 +331,8 @@ class BinScriptView : public QScrollArea {
     Q_OBJECT
 
 public:
+    // Draws the pictures again (waveform thumbnails became ready).
+    void refreshPictures() { updatePictures(); }
     BinScriptView(BinDocument& document, QAbstractItemModel* rows, QItemSelectionModel* selection,
                   QWidget* parent = nullptr);
 
@@ -340,6 +345,7 @@ signals:
     // Items dropped here from another bin. Drops from this bin reorder it
     // instead (BinDocument::moveItems).
     void itemsDropped(const QString& fromBin, const QStringList& ids, bool copy);
+
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -383,6 +389,11 @@ struct BinAppearance {
     FrameBorders frameBorders = FrameBorders::Type;
     bool frameIcons = true;
     bool localMediaIcons = false;
+    // The Interface setting's Bins tab (2026.12 guide p.273; What's New 2026.12 p.10-12): "Override Left Lock for all
+    // Bins to be" and "Override audio waveform for all Bins to be" Visible (true) or Hidden (false); nothing: each
+    // bin's own Show/Hide.
+    std::optional<bool> leftLock;
+    std::optional<bool> waveformThumbnails;
     bool operator==(const BinAppearance&) const = default;
     static BinAppearance& current();
     // The icon colour for a clip with Show local media icons; an invalid colour leaves it as it is.
@@ -397,6 +408,11 @@ struct BinAppearance {
     static std::function<QString(const model::BinItem&, const QString& heading)>& proxyCell();
     // A frame's border colour in the Frame view by object type (p.1154); invalid for no border.
     static QColor typeColor(model::BinItemKind kind);
+    // An audio-only clip's waveform thumbnail at `size` (2026.12 guide p.252-253; 15.1b), set by MainWindow: nothing
+    // for an item that is not an audio-only clip (it shows its frame); otherwise the waveform, a grey placeholder
+    // while it is worked out, or the grey "Audio Offline" picture. Frame and Script views ask it only while the bin
+    // shows waveform thumbnails; BinView::waveformsReady() redraws them.
+    static std::function<std::optional<QImage>(const model::BinItem&, QSize)>& waveformPicture();
 };
 
 // BinFilterModel and one selection model, so a selection survives switching
@@ -409,6 +425,23 @@ public:
     // File > Input, offered in the fast menu and on right-click (p.315).
     // Redraws after BinAppearance::current() changed.
     void refreshAppearance();
+    // Bin > Show/Hide Left Lock (2026.12 guide p.272-273; 15.1a). Shown only in Text view, and the Interface
+    // setting's override wins over the bin's own choice. `lockedTable()` is the table laid over the locked columns
+    // while it shows, otherwise null; `leftLockAfter()` is the last locked heading (Name by default).
+    bool leftLockShown() const;
+    bool binShowsLeftLock() const;
+    void setLeftLockShown(bool shown);
+    QString leftLockAfter() const;
+    void setLeftLockAfter(const QString& heading);
+    QTableView* lockedTable() const;
+    // The table over the locked columns and its handle (bin_left_lock.h, private to the bin's own code).
+    class LeftLock;
+    // Bin > Show/Hide Audio Waveform Thumbnails (2026.12 guide p.252-255; 15.1b), with the override as above.
+    bool waveformThumbnailsShown() const;
+    bool binShowsWaveformThumbnails() const;
+    void setWaveformThumbnailsShown(bool shown);
+    // Draws the pictures again once waveforms are ready.
+    void waveformsReady();
     void setInputMenu(QMenu* menu) { inputMenu_ = menu; }
     // `fastMenu` is the Bin menu, also offered from the bin (p.259); its
     // actions are shared, not copied, and it may be null. The document must
@@ -559,7 +592,8 @@ private:
     // Shows the Export Volume bar (type, asset folder, Properties, Commit) for a volume bin, hides it otherwise.
     void updateVolumeBar();
     void headerClicked(int logical);
-    void headerMenu(const QPoint& pos);
+    // `from`: the header clicked, this table's or the locked columns' (null for this table's).
+    void headerMenu(const QPoint& pos, QHeaderView* from = nullptr);
     void editHeading(const QString& heading);
     void columnsMoved();
     QMenu* colorMenu(QMenu* parent, const QString& title, bool background);
@@ -577,6 +611,7 @@ private:
     BinScriptView* script_ = nullptr;
     QLineEdit* filter_ = nullptr;
     QLabel* status_ = nullptr;
+    LeftLock* leftLock_ = nullptr; // owned by the table
     QToolButton* lockButton_ = nullptr;
     QWidget* volumeBar_ = nullptr;
     QLabel* volumeType_ = nullptr;

@@ -1040,6 +1040,12 @@ void BinContainer::setBinAppearance(const BinAppearance& appearance) {
     }
 }
 
+void BinContainer::waveformsReady() {
+    for (BinDocument* d : documents_) {
+        if (BinView* v = viewFor(d)) v->waveformsReady();
+    }
+}
+
 void BinContainer::setSidebarAppearance(const QColor& background, const QString& fontFamily, int fontSize) {
     sidebarBackground_ = background;
     sidebarFont_ = fontFamily;
@@ -1127,7 +1133,10 @@ BinDocument* BinContainer::openBin(const QString& requested, bool takeLock) {
         updateTab(doc);
         emit dirtyChanged();
     });
-    connect(doc, &BinDocument::displayChanged, this, [this, doc] { updateTab(doc); });
+    connect(doc, &BinDocument::displayChanged, this, [this, doc] {
+        updateTab(doc);
+        if (activeDocument() == doc) emit activeDisplayChanged();
+    });
     connect(doc, &BinDocument::itemsChanged, this, &BinContainer::binItemsChanged);
     connect(doc, &BinDocument::saved, this, [this, doc] { copyToAttic(doc); });
     connect(view, &BinView::deleteRequested, this, [this] { deleteSelection(); });
@@ -1400,11 +1409,14 @@ QString BinContainer::newBin(const QString& parentFolder) {
     const QString id = bins_->createBin(parentFolder);
     if (id.isEmpty()) return {};
     // "Default background color for new bins", "Default font for new bins" (p.1201).
-    if (!newBinBackground_.isEmpty() || !newBinFont_.isEmpty()) {
+    // And the Left Lock and waveform thumbnails' defaults for new Bins (2026.12 guide p.273; What's New 2026.12 p.10).
+    if (!newBinBackground_.isEmpty() || !newBinFont_.isEmpty() || !newBinLeftLock_ || !newBinWaveforms_) {
         const QString path = bins_->binPath(id);
         if (auto bin = model::BinFile::read(path)) {
             if (!newBinBackground_.isEmpty()) bin->display.background = newBinBackground_;
             if (!newBinFont_.isEmpty()) bin->display.fontFamily = newBinFont_;
+            bin->display.leftLock = newBinLeftLock_;
+            bin->display.waveformThumbnails = newBinWaveforms_;
             model::BinFile::write(path, *bin);
         }
     }

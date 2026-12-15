@@ -2360,7 +2360,16 @@ licence or a seat. One new dependency: ThorVG for Lottie (15.8).
 riskiest; 15.8 adds a dependency and the guide shows the Lottie Editor only as a picture, so where it is silent the
 editor is ours (Watch list).
 
-**Status (Phase 15, 2026-12-15):** planned. Next: 15.0 and 15.1.
+**Status (Phase 15, 2026-12-15):** 15.0, the 2026.12 edition, is done: the 2026.12 guides' pages against 2025.12's
+in docs/spec/ui-inventory.md "Editions" (the Editing Guide's run from the same to −3, +2 and +3 by chapter; the FX
+Guide's +2 after Lottie's two pages), and the Watch list checked against everything new in the 2026.12 guides: they
+no longer describe creating Dynamic Media Folders and their profiles (2025.12 p.372-375), a new Watch list entry (ours
+stays as 2025.12 described it), and say no more of shared projects on third-party storage than 2026.8 did. 15.1, the
+two bin options, is done: the Bin Left Lock (`BinView::LeftLock` in `src/ui/bin_left_lock.*`, a table over the locked
+columns) and audio waveform thumbnails in Frame and Script views (`media::waveformThumbnail`,
+`MainWindow::binWaveformPicture` in `main_window_bin_options.cpp`), each with Bin > Show/Hide and the Interface
+setting's default for new Bins and override (docs/spec/bin-settings.md; tests `tst_bin_settings leftLock`/
+`waveformThumbnails`, `tst_waveform thumbnail`). Next: 15.2, AutoSequence's options and Spot to Timecode.
 
 ## 6. Immediate next steps
 

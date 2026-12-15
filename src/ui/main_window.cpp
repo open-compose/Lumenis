@@ -361,6 +361,7 @@ MainWindow::MainWindow(CommandRegistry& commands, const ext::ProviderRegistry& p
     binContainer_->setBinMenu(menuBar()->findChild<QMenu*>(QStringLiteral("menu:bin")));
     binContainer_->setInputMenu(menuBar()->findChild<QMenu*>(QStringLiteral("menu:file_input")));
     installProjectHandlers(false);
+    setUpBinOptions();
     panels_->restoreLayout(defaultLayout());
     // Workspaces follow the User settings: written back whenever they change, read again when another
     // user's settings load, and a switch applies the new workspace's Link to Named settings.
@@ -388,6 +389,9 @@ MainWindow::MainWindow(CommandRegistry& commands, const ext::ProviderRegistry& p
 }
 
 MainWindow::~MainWindow() {
+    // The bins' waveform cache stops (its thread joined) before anything it would tell is taken down.
+    BinAppearance::waveformPicture() = nullptr;
+    binWaveforms_.reset();
     setExportDragHandler({});
     BinAppearance::mediaTint() = nullptr;
     BinAppearance::multiRezCell() = nullptr;
@@ -1245,6 +1249,7 @@ void MainWindow::setProject(const model::ProjectEntry& project) {
     // "You will see a WaveformCache folder in the Avid Projects directory" (p.677): ours is in the
     // project's folder.
     timeline_->setWaveformFolder(QDir(project.folder).filePath(QStringLiteral("WaveformCache")));
+    if (binWaveforms_) binWaveforms_->setFolder(QDir(project.folder).filePath(QStringLiteral("WaveformCache")));
     setWindowTitle(QStringLiteral("%1 - %2").arg(QString::fromUtf8(branding::kProductName), project.settings.name));
     commands_.setHandler(QStringLiteral("file.close_project"), [this] { emit closeProjectRequested(); });
     // Project settings first: they include the new-sequence timecode.
@@ -1519,6 +1524,9 @@ void MainWindow::installProjectHandlers(bool projectOpen) {
         view("clip.unlock_bin_selection", [](BinView& v) { v.setLocked(false); }),
     };
     for (const auto& [id, handler] : binCommands) handle(id, handler);
+    // Bin > Show/Hide Left Lock and Show/Hide Audio Waveform Thumbnails (2026.12 guide p.253, p.273; 15.1).
+    handle("bin.left_lock", [this] { toggleBinOption(true); });
+    handle("bin.waveform_thumbnails", [this] { toggleBinOption(false); });
     // Ctrl+L and Ctrl+K: Enlarge and Reduce Frame in a bin (p.250), Enlarge and Reduce Track with the
     // Timeline active (p.594).
     for (const auto& [id, step] : {std::pair{"edit.enlarge_frame", 1}, std::pair{"edit.reduce_frame", -1}}) {
@@ -9338,12 +9346,22 @@ void MainWindow::applySettings() {
                                                                                                  : BinAppearance::FrameBorders::Type;
         look.frameIcons = s.flag(bin, QStringLiteral("frameIcons"));
         look.localMediaIcons = s.flag(bin, QStringLiteral("localMediaIcons"));
+        // Override Left Lock / audio waveform for all Bins to be Visible or Hidden (2026.12 guide p.273; What's New
+        // 2026.12 p.10).
+        if (s.flag(ui, QStringLiteral("overrideLeftLock"))) {
+            look.leftLock = s.text(ui, QStringLiteral("overrideLeftLockTo")) != QLatin1String("hidden");
+        }
+        if (s.flag(ui, QStringLiteral("overrideWaveform"))) {
+            look.waveformThumbnails = s.text(ui, QStringLiteral("overrideWaveformTo")) != QLatin1String("hidden");
+        }
         binContainer_->setBinAppearance(look);
         binContainer_->setSidebarAppearance(
             s.flag(ui, QStringLiteral("customSidebarBackground")) ? QColor(s.text(ui, QStringLiteral("sidebarBackground"))) : QColor(),
             s.flag(ui, QStringLiteral("overrideSidebarFont")) ? s.text(ui, QStringLiteral("sidebarFont")) : QString(),
             s.flag(ui, QStringLiteral("overrideSidebarFontSize")) ? s.number(ui, QStringLiteral("sidebarFontSize")) : 0);
-        binContainer_->setNewBinDefaults(s.text(ui, QStringLiteral("newBinBackground")), s.text(ui, QStringLiteral("newBinFont")));
+        binContainer_->setNewBinDefaults(s.text(ui, QStringLiteral("newBinBackground")), s.text(ui, QStringLiteral("newBinFont")),
+                                         s.flag(ui, QStringLiteral("leftLockDefault")),
+                                         s.flag(ui, QStringLiteral("waveformDefault")));
         composer_->setViewerBackground(s.flag(ui, QStringLiteral("customViewerBackground"))
                                            ? QColor(s.text(ui, QStringLiteral("viewerBackground")))
                                            : QColor());

@@ -56,7 +56,9 @@ headers in `include/lumenis/<library>/`.
   `shortcuts_window.*`, Set Font and Help > Shortcuts, docs/spec/set-font.md; `printing.*` and
   `main_window_print.cpp`, Page Setup and the print commands, docs/spec/printing.md):
   `bin_view.*`
-  (Text, Frame and Script views, `BinDocument`), `bin_container.*` (the
+  (Text, Frame and Script views, `BinDocument`), `bin_left_lock.*` (the Bin Left Lock's table over the locked
+  columns, docs/spec/bin-settings.md; `main_window_bin_options.cpp` with its Bin menu item and the waveform
+  thumbnails), `bin_container.*` (the
   Bin Container and its sidebar), `bin_dock.*` (docking bins),
   `bin_dialogs.*` (Bin Column Selection with its Search field, Custom
   Sift, Set Bin Display).

@@ -167,6 +167,14 @@ struct BinDisplay {
     BinSift sift;
     bool sifted = false;    // Show Sifted / Show Unsifted
     bool statusBar = false; // Show Status Bar (p.254)
+    // Bin > Show/Hide Left Lock (2026.12 guide p.272-273; 15.1a): in Text view the columns up to and including
+    // `leftLockAfter` stay in place while the others scroll ("the Name and Track Formats columns remain locked in place
+    // at the left"). A heading the bin no longer shows falls back to Name.
+    bool leftLock = true;
+    QString leftLockAfter = QStringLiteral("Name");
+    // Bin > Show/Hide Audio Waveform Thumbnails (2026.12 guide p.252-255; 15.1b): audio-only clips show their
+    // waveform in Frame and Script views instead of a frame.
+    bool waveformThumbnails = true;
     // Windows > Set Font (p.81-82): "Bin fonts are stored in each bin". Empty family and 0 size: the
     // application's.
     QString fontFamily;

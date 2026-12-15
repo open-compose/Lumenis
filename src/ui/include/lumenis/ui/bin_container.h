@@ -375,9 +375,16 @@ public:
     // application's).
     void setSidebarAppearance(const QColor& background, const QString& fontFamily, int fontSize);
     // New bins start with this background colour and font (empty: none, the application's).
-    void setNewBinDefaults(const QString& background, const QString& fontFamily) {
+    // Every open bin draws its waveform thumbnails again (2026.12 guide p.253; 15.1b).
+    void waveformsReady();
+    // `leftLock` and `waveformThumbnails`: Show Bin Left Lock and Show audio waveform by default for new Bins
+    // (2026.12 guide p.273; What's New 2026.12 p.10).
+    void setNewBinDefaults(const QString& background, const QString& fontFamily, bool leftLock = true,
+                           bool waveformThumbnails = true) {
         newBinBackground_ = background;
         newBinFont_ = fontFamily;
+        newBinLeftLock_ = leftLock;
+        newBinWaveforms_ = waveformThumbnails;
     }
     // Bin settings (p.1153): where Favorite Bins show, whether bins opened
     // from the sidebar float, and what the quick filter searches.
@@ -445,6 +452,8 @@ public:
 signals:
     // The active bin changed, a bin closed, or the project changed.
     void activeBinChanged();
+    // The active bin's display changed (its view, its Left Lock ...), so the Bin menu's Show/Hide items follow it.
+    void activeDisplayChanged();
     // Something that needs saving, or was saved.
     void dirtyChanged();
     // An open bin's items changed (added, removed, renamed ...); the Effect Palette's template bins follow.
@@ -551,6 +560,8 @@ private:
     int sidebarFontSize_ = 0;
     QString newBinBackground_;
     QString newBinFont_;
+    bool newBinLeftLock_ = true;
+    bool newBinWaveforms_ = true;
     void applySidebarAppearance(BinSidebar* sidebar) const;
     model::AtticLimits atticLimits_;
     QString projectFolder_;

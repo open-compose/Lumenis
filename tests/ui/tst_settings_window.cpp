@@ -119,9 +119,13 @@ private slots:
                     const bool aafReport = k.kind == QLatin1String("Import") && o.page >= 237 && o.page <= 238;
                     // Media Creation's Single/Dual Drives Mode button is described with capturing (p.135).
                     const bool driveMode = k.kind == QLatin1String("Media Creation") && o.page == 135;
+                    // A later edition's page (15.1: the 2026.12 Editing Guide or What's New 2026.12), whose pages do not
+                    // follow 2025.12's.
+                    const bool laterEdition = o.guide == QLatin1String("2026.12") || o.guide == QLatin1String("whatsnew-2026.12");
                     // Ours, where the guides say nothing (the interface's language, 10.4): no page, marked "ours".
                     QVERIFY2((o.page >= k.page && o.page <= k.page + 10) || o.page == 392 || (o.page >= 89 && o.page <= 92) || o.fxGuide ||
-                                 exportChapter || transcriptChapter || colorChapter || aafReport || driveMode || (o.ours && o.page == 0),
+                                 exportChapter || transcriptChapter || colorChapter || aafReport || driveMode || laterEdition ||
+                                 (o.ours && o.page == 0),
                              qPrintable(where));
                     QVERIFY2(!keys.contains(where), qPrintable(where));
                     keys << where;

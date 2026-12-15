@@ -138,6 +138,8 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Select > Unreferenced Clips |  | p.267 | works | ☐ | | |
 | Select > Unrendered Titles |  | p.359 | works | ☐ | | |
 | Set Bin Display |  | p.288 | works | ☐ | | |
+| Hide Audio Waveform Thumbnails |  |  | works | ☐ | | |
+| Hide Left Lock |  |  | works | ☐ | | |
 | Show Sidebar Only |  | p.243 | works | ☐ | | |
 | Sift Bin Contents |  | p.288 | works | ☐ | | |
 | Sift Selected Items |  | p.289 | works | ☐ | | |
@@ -338,6 +340,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 234 menu commands, 212 of them working with a project open; the
+* 236 menu commands, 214 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

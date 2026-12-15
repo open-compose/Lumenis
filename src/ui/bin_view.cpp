@@ -1,5 +1,7 @@
 #include "lumenis/ui/bin_view.h"
 
+#include "bin_left_lock.h"
+
 #include "lumenis/ui/export_drag.h"
 #include "lumenis/ui/translation.h"
 
@@ -859,6 +861,11 @@ BinAppearance& BinAppearance::current() {
     return appearance;
 }
 
+std::function<std::optional<QImage>(const model::BinItem&, QSize)>& BinAppearance::waveformPicture() {
+    static std::function<std::optional<QImage>(const model::BinItem&, QSize)> picture;
+    return picture;
+}
+
 std::function<QColor(const model::BinItem&)>& BinAppearance::mediaTint() {
     static std::function<QColor(const model::BinItem&)> tint;
     return tint;
@@ -954,9 +961,23 @@ BinFrameView::BinFrameView(BinDocument& document, QWidget* parent) : QListView(p
     }
 }
 
+namespace {
+
+// An audio-only clip's waveform thumbnail when the bin shows them (2026.12 guide p.252-255), else nothing.
+std::optional<QImage> waveformThumbnailOf(const BinDocument& document, const model::BinItem& item, QSize size) {
+    const auto& picture = BinAppearance::waveformPicture();
+    if (!picture || !BinAppearance::current().waveformThumbnails.value_or(document.bin().display.waveformThumbnails)) {
+        return std::nullopt;
+    }
+    return picture(item, size);
+}
+
+} // namespace
+
 QImage BinFrameView::picture(const QString& id, QSize size, bool now) const {
     const model::BinItem* item = document_.bin().item(id);
     if (item) {
+        if (auto waveform = waveformThumbnailOf(document_, *item, size)) return *waveform;
         if (const QImage title = titleTemplatePicture(*item, size); !title.isNull()) return title;
         if (const auto custom = media::customColorOf(*item)) {
             QImage swatch(size, QImage::Format_RGB32);
@@ -1480,7 +1501,10 @@ QPixmap BinScriptView::scriptPicture(const model::BinItem& item, QSize size) con
     QPainter p(&pm);
     MediaFrames* frames = MediaFrames::instance();
     const QImage title = titleTemplatePicture(item, size);
-    paintFrame(p, QRect(QPoint(0, 0), size), item.kind, !title.isNull() ? title : frames ? frames->thumbnail(item, 0, size) : QImage());
+    // "Audio-only clips can display an audio waveform thumbnail in place of a representative video frame" (p.255).
+    const std::optional<QImage> waveform = waveformThumbnailOf(document_, item, size);
+    paintFrame(p, QRect(QPoint(0, 0), size), item.kind,
+               waveform ? *waveform : !title.isNull() ? title : frames ? frames->thumbnail(item, 0, size) : QImage());
     return pm;
 }
 
@@ -1749,7 +1773,7 @@ BinView::BinView(BinDocument& document, QMenu* fastMenu, QWidget* parent)
         const bool ascending = !(last.size() == 1 && last.first().heading == h && last.first().ascending);
         sortOn(h, ascending);
     });
-    connect(header, &QHeaderView::customContextMenuRequested, this, &BinView::headerMenu);
+    connect(header, &QHeaderView::customContextMenuRequested, this, [this](const QPoint& pos) { headerMenu(pos); });
     // A heading dragged to a new place: rewrite the bin's columns once the
     // header has finished moving it. Moves made by applyDisplay() itself are
     // ignored (applying_).
@@ -1793,6 +1817,31 @@ BinView::BinView(BinDocument& document, QMenu* fastMenu, QWidget* parent)
             QWidget* area = w == script_ ? w : static_cast<QAbstractScrollArea*>(w)->viewport();
             QMenu* menu = contextMenu(pos, w);
             menu->exec(area->mapToGlobal(pos));
+            menu->deleteLater();
+        });
+    }
+
+    // The Bin Left Lock (2026.12 guide p.272-273): the table over the locked columns behaves as the bin's table, so its
+    // clicks, keys and menus go where the table's go, its positions moved to where the same cells are in the table.
+    leftLock_ = new LeftLock(table_);
+    leftLock_->moved = [this](int logical) { setLeftLockAfter(model_->heading(logical)); };
+    {
+        QTableView* locked = leftLock_->locked();
+        QHeaderView* lockedHeader = locked->horizontalHeader();
+        locked->installEventFilter(this);
+        locked->viewport()->installEventFilter(this);
+        connect(lockedHeader, &QHeaderView::sectionClicked, this, &BinView::headerClicked);
+        connect(lockedHeader, &QHeaderView::sectionDoubleClicked, header, &QHeaderView::sectionDoubleClicked);
+        connect(lockedHeader, &QHeaderView::customContextMenuRequested, this,
+                [this, lockedHeader](const QPoint& pos) { headerMenu(pos, lockedHeader); });
+        connect(locked, &QAbstractItemView::doubleClicked, this, [this](const QModelIndex& index) {
+            emit itemActivated(index.data(BinItemModel::kIdRole).toString());
+        });
+        connect(locked, &QWidget::customContextMenuRequested, this, [this, locked](const QPoint& pos) {
+            // The same row in the table; its columns there start `offset` pixels to the left.
+            const QPoint inTable(pos.x() - table_->horizontalHeader()->offset(), pos.y());
+            QMenu* menu = contextMenu(inTable, table_);
+            menu->exec(locked->viewport()->mapToGlobal(pos));
             menu->deleteLater();
         });
     }
@@ -1854,7 +1903,12 @@ BinView::BinView(BinDocument& document, QMenu* fastMenu, QWidget* parent)
 void BinView::refreshAppearance() {
     applyDisplay();
     table_->viewport()->update();
+    waveformsReady();
+}
+
+void BinView::waveformsReady() {
     frames_->viewport()->update();
+    script_->refreshPictures();
 }
 
 void BinView::applyDisplay() {
@@ -1917,6 +1971,8 @@ void BinView::applyDisplay() {
     if (QAbstractButton* b = modes_->button(static_cast<int>(d.mode))) b->setChecked(true);
     frames_->applyDisplay();
     status_->setVisible(d.statusBar);
+    // The Left Lock last, once the columns have their widths (2026.12 guide p.272-273).
+    leftLock_->apply(leftLockShown() ? model_->columnOf(leftLockAfter()) : -1);
     updateViewMenu();
     updateStatus();
     applying_ = false;
@@ -2150,8 +2206,8 @@ void BinView::headerClicked(int logical) {
 
 // The heading's right-click menu. Right-clicking an unselected heading
 // selects it first.
-void BinView::headerMenu(const QPoint& pos) {
-    QHeaderView* header = table_->horizontalHeader();
+void BinView::headerMenu(const QPoint& pos, QHeaderView* from) {
+    QHeaderView* header = from ? from : table_->horizontalHeader();
     const QString h = model_->heading(header->logicalIndexAt(pos));
     if (!h.isEmpty() && !selectedHeadings_.contains(h)) selectHeadings({h});
     QMenu menu(this);
@@ -2756,10 +2812,11 @@ QMenu* BinView::contextMenu(const QPoint& viewportPos, QWidget* view) {
 // Watches the table, its viewport and the Frame view.
 bool BinView::eventFilter(QObject* watched, QEvent* event) {
     // While a cell is being typed in, its editor has the keys, not the table.
-    if ((watched == table_ || watched == frames_) && event->type() == QEvent::KeyPress) {
+    QTableView* locked = leftLock_ ? leftLock_->locked() : nullptr;
+    if ((watched == table_ || watched == frames_ || (locked && watched == locked)) && event->type() == QEvent::KeyPress) {
         const int key = static_cast<QKeyEvent*>(event)->key();
         if (key == Qt::Key_Delete || key == Qt::Key_Backspace) {
-            if (watched == table_ && !selectedHeadings_.isEmpty()) {
+            if (watched != frames_ && !selectedHeadings_.isEmpty()) {
                 deleteColumns(selectedHeadings_); // p.268
             } else {
                 emit deleteRequested();
@@ -2768,7 +2825,8 @@ bool BinView::eventFilter(QObject* watched, QEvent* event) {
         }
     }
     // Clicking the rows deselects the headings.
-    if (watched == table_->viewport() && event->type() == QEvent::MouseButtonPress && !selectedHeadings_.isEmpty()) {
+    if ((watched == table_->viewport() || (locked && watched == locked->viewport())) &&
+        event->type() == QEvent::MouseButtonPress && !selectedHeadings_.isEmpty()) {
         selectHeadings({});
     }
     return QWidget::eventFilter(watched, event);

@@ -79,6 +79,8 @@
     {"id": "bin.select.unreferenced_clips", "text": "Unreferenced Clips"},
     {"id": "bin.set_bin_display", "text": "Set Bin Display"},
     {"id": "bin.show_sidebar_only", "text": "Show Sidebar Only"},
+    {"id": "bin.left_lock", "text": "Show Left Lock"},
+    {"id": "bin.waveform_thumbnails", "text": "Show Audio Waveform Thumbnails"},
     {"id": "bin.sift_bin_contents", "text": "Sift Bin Contents"},
     {"id": "bin.sift_selected_items", "text": "Sift Selected Items"},
     {"id": "bin.show_sifted", "text": "Show Sifted"},

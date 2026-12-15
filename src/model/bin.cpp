@@ -736,6 +736,10 @@ std::optional<Bin> BinFile::read(const QString& path, QString* error) {
     bin.display.statusBar = d.value(QStringLiteral("statusBar")).toBool();
     bin.display.fontFamily = d.value(QStringLiteral("fontFamily")).toString();
     bin.display.fontSize = d.value(QStringLiteral("fontSize")).toInt();
+    // Bins saved before 15.1 show both, as new bins do by default.
+    bin.display.leftLock = d.value(QStringLiteral("leftLock")).toBool(true);
+    bin.display.leftLockAfter = d.value(QStringLiteral("leftLockAfter")).toString(QStringLiteral("Name"));
+    bin.display.waveformThumbnails = d.value(QStringLiteral("waveformThumbnails")).toBool(true);
     return bin;
 }
 
@@ -765,7 +769,7 @@ bool BinFile::write(const QString& path, const Bin& bin, QString* error) {
         {QStringLiteral("also"), siftRowsToJson(bin.display.sift.also)},
         {QStringLiteral("ids"), toArray(bin.display.sift.ids)},
     };
-    const QJsonObject display{
+    QJsonObject display{
         {QStringLiteral("mode"), QLatin1String(modeName(bin.display.mode))},
         {QStringLiteral("viewName"), bin.display.viewName},
         {QStringLiteral("viewModified"), bin.display.viewModified},
@@ -787,6 +791,10 @@ bool BinFile::write(const QString& path, const Bin& bin, QString* error) {
         {QStringLiteral("fontFamily"), bin.display.fontFamily},
         {QStringLiteral("fontSize"), bin.display.fontSize},
     };
+    // Written only when not the default, so bins that keep it read and write as they did before 15.1.
+    if (!bin.display.leftLock) display.insert(QStringLiteral("leftLock"), false);
+    if (bin.display.leftLockAfter != QLatin1String("Name")) display.insert(QStringLiteral("leftLockAfter"), bin.display.leftLockAfter);
+    if (!bin.display.waveformThumbnails) display.insert(QStringLiteral("waveformThumbnails"), false);
     QJsonObject o{
         {QStringLiteral("format"), QLatin1String(kFileFormat)},
         {QStringLiteral("version"), kFileVersion},

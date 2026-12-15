@@ -40,13 +40,42 @@ pages are the 2025.12 pages plus:
 (`pdftotext` of both editions, compared line by line with page numbers
 masked, in the scratchpad; the guides themselves are not committed.)
 
+Material new in 2026.12 is cited "2026.12 guide p.N" (Editing Guide) or "2026.12 FX Guide p.N" (Phase 15). The
+2026.12 guides (dated 2026-12-10) replaced 2026.8's at the same addresses. Their pages against 2025.12's, found the same
+way (each 2025.12 page matched to the 2026.12 page that holds its lines, 2026-12-15):
+
+| 2025.12 Editing Guide pages | 2026.12 pages |
+|---|---|
+| 1–135 | the same |
+| 136–371 (Custom Media Paths added, p.135-137) | +2 |
+| 372–375 (creating Dynamic Media Folders and their profiles) | removed: see the Watch list |
+| 376–445 | −3 |
+| 446–450 | −2 |
+| 451–499 | −1 |
+| 500–546 (Spot to Timecode's options, p.497-499) | the same (499–505 straddle −1 and +1) |
+| 547–673 (565 and 578–580 −2) | −1 |
+| 674–1072 (Adaptive audio tracks added, p.672-676; 675–695 straddle +2 and +3) | +2 |
+| 1073–1083 (the MediaCentral panel's sections, reordered) | +6 to −5, by section |
+| 1084–1132 | +1 |
+| 1133–1318 (the settings tables reflow) | +2 or +3 |
+
+| 2025.12 FX Guide pages | 2026.12 pages |
+|---|---|
+| 1–218 | the same |
+| 219–228 (Using Lottie Animations added, p.219-220) | +1 or +2 |
+| 229–763 | +2 |
+
 **Watch list.** These choices are ours because the guides are silent.
 Recheck them against each new edition of Avid's documents (Editing Guide,
 FX Guide, What's New, ReadMe) and against a seat when there is one:
 * Change Source Track > More: the segment then refers to the master clip,
   at the same frames (§11; 2026.8 guide p.507).
+* Dynamic Media Folders (docs/spec/background-services.md, 8.4): the 2026.12 Editing Guide no longer has the section on
+  creating folders, profiles, Link Settings and actions (2025.12 p.372-375); only Background Services (2026.12 p.373)
+  and the Media Tool's mentions remain, and the 2026.12 What's New says nothing of it. Ours stays as 2025.12 described
+  it until Avid says the feature has changed or gone (checked 2026-12-15).
 * Shared projects on third-party storage: our own lock files (§20a;
-  docs/spec/bin-locking.md).
+  docs/spec/bin-locking.md). The 2026.12 guide (p.303) says no more than 2026.8's (checked 2026-12-15).
 * Keyboard access (docs/spec/accessibility.md, 10.3c): Cycle windows and tabs (p.78) also move the keyboard focus into
   the panel; Help > Find Command... (Ctrl+Shift+P) runs any command by name; a focus ring on the widgets we paint when
   the focus comes from the keyboard.
@@ -1532,7 +1561,7 @@ These are recorded now so they are not entered from memory later.
   * *Add Custom Column* (heading right-click; Text or Script view) adds
     "Untitled", typed over in the heading; *Rename Column* is for custom
     columns only (p.269).
-  * *Bin Left Lock* (p.270).
+  * *Bin Left Lock* (p.270; built in 15.1a from 2026.12 guide p.272-273, docs/spec/bin-settings.md).
   * Tab and Shift+Tab move along the row, Enter and Shift+Enter down and
     up the column, wrapping at the ends (p.270).
   * The full list of headings is on p.274–278.
@@ -1686,7 +1715,7 @@ These are recorded now so they are not entered from memory later.
 * **Not yet built (later phases).**
   * The arrangement of docked and floating bins is not saved with the
     project or with workspaces yet.
-  * The drag count, Bin Left Lock, Bin Map, the Delete dialog
+  * The drag count, Bin Map, the Delete dialog
     with media, keycode and ink number range sifts, Duplicate on columns,
     Set <column> for selected clips.
   * The Bin settings dialog (Favorite Bins placement, auto-save interval)

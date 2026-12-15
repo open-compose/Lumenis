@@ -17,6 +17,7 @@ add_library(lumenis_ui STATIC
     batch_import_dialog.cpp
     sequence_report_dialog.cpp
     bin_view.cpp
+    bin_left_lock.cpp
     clip_audio_dialogs.cpp
     group_clips_dialog.cpp
     sync_clips_dialog.cpp
@@ -89,6 +90,7 @@ add_library(lumenis_ui STATIC
     main_window_report.cpp
     main_window_transcode_offer.cpp
     main_window_popup.cpp
+    main_window_bin_options.cpp
     main_window_proxy.cpp
     popup_monitor.cpp
     proxy_dialogs.cpp

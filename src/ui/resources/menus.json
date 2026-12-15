@@ -148,6 +148,8 @@
           ]
         },
         "bin.set_bin_display",
+        "bin.waveform_thumbnails",
+        "bin.left_lock",
         "bin.show_sidebar_only",
         "bin.sift_bin_contents",
         "bin.sift_selected_items",

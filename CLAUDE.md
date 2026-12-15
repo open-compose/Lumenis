@@ -1253,8 +1253,12 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `tst_transcripts_ui identifiesSpeakers`), is done. 14.4, accuracy (`scripts/diarization-corpus.py` on LibriSpeech conversations, the diarization error rate in the
   workflow "Speaker diarization engine" and ctest `diarization_corpus`; docs/spec/diarization.md "Accuracy"), is done but
   the owner's own interviews. Phase 15, Media Composer 2026.12's additions (ROADMAP: 15.0 the 2026.12 guides' edition, 15.1
-  bin Left Lock and waveform thumbnails ... 15.7 Adaptive audio tracks, 15.8 Lottie through ThorVG), is planned; the
-  2026.12 guides are cited "2026.12 guide p.N" and "2026.12 FX Guide p.N". Every GPU operation returns nothing
+  bin Left Lock and waveform thumbnails ... 15.7 Adaptive audio tracks, 15.8 Lottie through ThorVG), has started; the
+  2026.12 guides are cited "2026.12 guide p.N" and "2026.12 FX Guide p.N", their page offsets in ui-inventory.md
+  "Editions" (15.0, done). 15.1, the Bin Left Lock (`BinView::LeftLock` in `src/ui/bin_left_lock.*`) and audio
+  waveform thumbnails (`media::waveformThumbnail`, `main_window_bin_options.cpp`), is done (docs/spec/bin-settings.md;
+  test `tst_bin_settings`); settings options from a later edition carry `"guide": "2026.12"` or
+  `"whatsnew-2026.12"`. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

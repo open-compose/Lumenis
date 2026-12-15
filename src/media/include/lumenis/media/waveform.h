@@ -1,6 +1,9 @@
 #pragma once
 
+#include <QColor>
 #include <QHash>
+#include <QImage>
+#include <QList>
 #include <QSet>
 #include <QString>
 
@@ -97,5 +100,12 @@ private:
     bool stop_ = false;
     std::thread thread_;
 };
+
+// An audio-only clip's waveform as its picture in a bin's Frame and Script views (2026.12 guide p.252-255; 15.1b): one
+// column of `size` for each stretch of the clip's sound, drawn from the middle up and down to the loudest of
+// `channels` there, in `wave` on `background`. `start` and `seconds` are the clip's span in each file (the channels'
+// own sample rates apply). Channels that are null are left out; none drawn leaves the background.
+QImage waveformThumbnail(const QList<std::shared_ptr<const Waveform>>& channels, double start, double seconds,
+                         QSize size, QColor wave = QColor(0x4a, 0x8c, 0xc0), QColor background = Qt::black);
 
 } // namespace lumenis::media

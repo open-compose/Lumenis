@@ -862,11 +862,19 @@
             {"key": "customBinBackgrounds", "type": "bool", "label": "Allow custom bin backgrounds", "default": true, "page": 1201},
             {"key": "binBackgroundTabsOnly", "type": "bool", "label": "Apply bin background colors to tabs only", "default": false, "page": 1201},
             {"key": "newBinBackground", "type": "color", "label": "Default background color for new bins:", "default": "", "page": 1201},
+            {"key": "waveformDefault", "type": "bool", "label": "Show audio waveform by default for new Bins", "default": true, "page": 10, "guide": "whatsnew-2026.12"},
+            {"key": "overrideWaveform", "type": "bool", "label": "Override audio waveform for all Bins to be", "default": false, "page": 10, "guide": "whatsnew-2026.12"},
+            {"key": "overrideWaveformTo", "type": "choice", "style": "menu", "label": "Audio waveform:", "default": "visible", "page": 10, "guide": "whatsnew-2026.12",
+             "choices": [{"value": "visible", "label": "Visible"}, {"value": "hidden", "label": "Hidden"}]},
             {"key": "newBinFont", "type": "font", "label": "Default font for new bins:", "default": "", "page": 1201},
             {"key": "overrideBinFonts", "type": "bool", "label": "Override all bin fonts", "default": false, "page": 1201},
             {"key": "overrideBinFont", "type": "font", "label": "Bin font:", "default": "", "page": 1201},
             {"key": "overrideBinFontSizes", "type": "bool", "label": "Override all bin font sizes", "default": false, "page": 1201},
-            {"key": "overrideBinFontSize", "type": "int", "label": "Bin font size:", "min": 6, "max": 48, "default": 11, "page": 1201}
+            {"key": "overrideBinFontSize", "type": "int", "label": "Bin font size:", "min": 6, "max": 48, "default": 11, "page": 1201},
+            {"key": "leftLockDefault", "type": "bool", "label": "Show Bin Left Lock by default for new Bins", "default": true, "page": 273, "guide": "2026.12"},
+            {"key": "overrideLeftLock", "type": "bool", "label": "Override Left Lock for all Bins to be", "default": false, "page": 273, "guide": "2026.12"},
+            {"key": "overrideLeftLockTo", "type": "choice", "style": "menu", "label": "Left Lock:", "default": "visible", "page": 273, "guide": "2026.12",
+             "choices": [{"value": "visible", "label": "Visible"}, {"value": "hidden", "label": "Hidden"}]}
           ]
         },
         {

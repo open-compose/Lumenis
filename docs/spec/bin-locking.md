@@ -17,7 +17,7 @@ the files below are Cutthulhu's own.
 
 Media Composer 2026.8 supports shared projects on third-party NAS and SAN
 storage with a Media Composer Enterprise license, "without requiring Avid
-NEXIS storage" (2026.8 Editing Guide p.301; What's New 2026.8 p.2). They
+NEXIS storage" (2026.8 Editing Guide p.301, the same words at 2026.12 guide p.303; What's New 2026.8 p.2). They
 "use the same project-sharing and bin-locking workflows as other shared
 project environments". The bins show the same green, red, yellow and blue
 lock icons, and a red bin opens read-only.

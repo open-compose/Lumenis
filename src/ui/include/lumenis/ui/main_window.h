@@ -58,6 +58,7 @@ class QToolButton;
 
 namespace lumenis::media {
 class AudioPlayer;
+class WaveformCache;
 struct Composition;
 struct MovieSource;
 struct MovieExportOptions;
@@ -1408,6 +1409,11 @@ private:
     // Writes the lists adoptLegacyBinLists() was given into the Bin setting; true when it wrote one.
     bool writeLegacyBinLists();
     void applySettings();
+    // The bins' Left Lock and waveform thumbnails (main_window_bin_options.cpp; 2026.12 guide p.252-255, p.272-273).
+    void setUpBinOptions();
+    void toggleBinOption(bool leftLock);
+    void updateBinOptionItems();
+    std::optional<QImage> binWaveformPicture(const model::BinItem& item, QSize size);
     void createTools();
     // Workspaces are User settings, one Workspace View each (p.86,
     // p.89-90): written when they change, read when a user's settings load.
@@ -1471,6 +1477,8 @@ private:
     QPointer<SourceBrowser> sourceBrowser_;
     bool sourceBrowserOpen_ = false;
     std::unique_ptr<media::AudioPlayer> audio_;
+    // The bins' audio waveform thumbnails (main_window_bin_options.cpp; 15.1b), worked out apart from the Timeline's.
+    std::unique_ptr<media::WaveformCache> binWaveforms_;
     QPointer<FullScreenView> fullScreen_;
     // Digital audio scrub (p.676): the last position seen, and the burst.
     QString scrubItem_;

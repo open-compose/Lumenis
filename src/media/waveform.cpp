@@ -263,4 +263,34 @@ void WaveformCache::run() {
     }
 }
 
+QImage waveformThumbnail(const QList<std::shared_ptr<const Waveform>>& channels, double start, double seconds,
+                         QSize size, QColor wave, QColor background) {
+    QImage out(size, QImage::Format_RGB32);
+    out.fill(background);
+    if (size.isEmpty() || seconds <= 0) return out;
+    const int mid = size.height() / 2;
+    const double half = (size.height() - 2) / 2.0; // a pixel of margin top and bottom
+    const QRgb colour = wave.rgb();
+    const bool any = std::any_of(channels.begin(), channels.end(), [](const auto& w) { return w && w->sampleRate > 0; });
+    if (!any) return out;
+    for (int x = 0; x < size.width(); ++x) {
+        const double from = start + seconds * x / size.width();
+        const double to = start + seconds * (x + 1) / size.width();
+        float low = 0;
+        float high = 0;
+        for (const auto& w : channels) {
+            if (!w || w->sampleRate <= 0) continue;
+            const auto [l, h] = w->range(static_cast<std::int64_t>(std::floor(from * w->sampleRate)),
+                                         static_cast<std::int64_t>(std::ceil(to * w->sampleRate)));
+            low = std::min(low, l);
+            high = std::max(high, h);
+        }
+        // At least the middle line, as silence is drawn in the Timeline.
+        const int top = std::clamp(mid - static_cast<int>(std::lround(static_cast<double>(high) * half)), 0, mid);
+        const int bottom = std::clamp(mid - static_cast<int>(std::lround(static_cast<double>(low) * half)), mid, size.height() - 1);
+        for (int y = top; y <= bottom; ++y) reinterpret_cast<QRgb*>(out.scanLine(y))[x] = colour;
+    }
+    return out;
+}
+
 } // namespace lumenis::media
