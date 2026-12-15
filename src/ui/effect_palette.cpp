@@ -21,9 +21,13 @@
 #include <QKeyEvent>
 #include <QMimeData>
 #include <QPainter>
+#include <QPixmap>
 #include <QSplitter>
 #include <QTabBar>
+#include <QToolButton>
 #include <QVBoxLayout>
+
+#include <memory>
 
 // The Effect Palette (effect_palette.h): the built-in effect catalog read from resources/effects.json,
 // the drag data that carries an effect to the Timeline (timeline.cpp takes the drop), the effect icon,
@@ -304,6 +308,24 @@ EffectPalette::EffectPalette(QWidget* parent) : QWidget(parent) {
     auto* findRow = new QHBoxLayout;
     findRow->addWidget(find_);
     findRow->addStretch(1);
+    // The Title Templates tab's List View and Frame View (2026.12 FX Guide p.321).
+    listButton_ = new QToolButton(this);
+    listButton_->setObjectName(QStringLiteral("titleTemplatesListView"));
+    listButton_->setText(tr("List"));
+    listButton_->setToolTip(tr("List View"));
+    listButton_->setCheckable(true);
+    listButton_->setChecked(true);
+    frameButton_ = new QToolButton(this);
+    frameButton_->setObjectName(QStringLiteral("titleTemplatesFrameView"));
+    frameButton_->setText(tr("Frame"));
+    frameButton_->setToolTip(tr("Frame View"));
+    frameButton_->setCheckable(true);
+    connect(listButton_, &QToolButton::clicked, this, [this] { setTitleTemplateFrameView(false); });
+    connect(frameButton_, &QToolButton::clicked, this, [this] { setTitleTemplateFrameView(true); });
+    findRow->addWidget(listButton_);
+    findRow->addWidget(frameButton_);
+    listButton_->hide();
+    frameButton_->hide();
     layout->addLayout(findRow);
     layout->addWidget(split, 1);
 
@@ -357,6 +379,17 @@ QList<EffectInfo> EffectPalette::tabEffects() const {
 }
 
 void EffectPalette::fillCategories() {
+    const bool titles = showsTitleTemplates();
+    listButton_->setVisible(titles);
+    frameButton_->setVisible(titles);
+    if (titles) {
+        bins_->setVisible(false);
+        fillTitleCategories();
+        return;
+    }
+    bins_->setVisible(!templateBins_.isEmpty());
+    effects_->setViewMode(QListView::ListMode);
+    effects_->setIconSize(QSize(26, 18));
     const QString was = category();
     categories_->blockSignals(true);
     categories_->clear();
@@ -385,6 +418,10 @@ void EffectPalette::fillCategories() {
 // Effects that apply only to transitions get the transition icon. In "All" the tooltip names the
 // category too.
 void EffectPalette::fillEffects() {
+    if (showsTitleTemplates()) {
+        fillTitleTemplates();
+        return;
+    }
     effects_->clear();
     // A bin's templates (p.38), by the effect icon and the template's name.
     if (const QString binId = templateBin(); !binId.isEmpty()) {
@@ -467,7 +504,7 @@ void EffectPalette::setTemplateBins(const QList<TemplateBin>& bins) {
     }
     bins_->setCurrentRow(selected);
     bins_->blockSignals(false);
-    bins_->setVisible(!templateBins_.isEmpty());
+    bins_->setVisible(!templateBins_.isEmpty() && !showsTitleTemplates());
     fillEffects();
 }
 
@@ -503,9 +540,111 @@ std::optional<EffectInfo> EffectPalette::effectAt(int row) const {
     return *e;
 }
 
+bool EffectPalette::showsTitleTemplates() const {
+    const QList<EffectCatalog::Tab>& tabs = EffectCatalog::builtin().tabs();
+    const int i = tabs_->currentIndex();
+    return i >= 0 && i < tabs.size() && tabs.at(i).kind == QLatin1String("titleTemplates");
+}
+
+void EffectPalette::setTitleTemplates(const QList<TemplateBin>& bins) {
+    // User Templates always shows; other bins only with templates in them.
+    QList<TemplateBin> kept;
+    for (const TemplateBin& b : bins) {
+        if (b.binId == QLatin1String(kUserTitleTemplates) || !b.templates.isEmpty()) kept << b;
+    }
+    if (kept == titleTemplates_) return;
+    titleTemplates_ = kept;
+    if (showsTitleTemplates()) fillTitleCategories();
+}
+
+// "All", then each template bin by name ("User Templates" first), selected by bin id.
+void EffectPalette::fillTitleCategories() {
+    const QString was = categories_->currentItem() ? storedName(categories_->currentItem()) : QString();
+    categories_->blockSignals(true);
+    categories_->clear();
+    auto* all = new QListWidgetItem(tr("All"), categories_);
+    all->setData(kNameRole, kAll);
+    QListWidgetItem* again = all;
+    for (const TemplateBin& b : titleTemplates_) {
+        auto* item = new QListWidgetItem(b.binId == QLatin1String(kUserTitleTemplates) ? tr("User Templates") : b.name, categories_);
+        item->setData(kNameRole, b.binId);
+        if (b.binId == was) again = item;
+    }
+    categories_->setCurrentItem(again);
+    categories_->blockSignals(false);
+    fillTitleTemplates();
+}
+
+void EffectPalette::fillTitleTemplates() {
+    effects_->clear();
+    const QString cat = categories_->currentItem() ? storedName(categories_->currentItem()) : QString(kAll);
+    const QString text = find_->text().trimmed();
+    const QSize frame(96, 54);
+    effects_->setViewMode(frameView_ ? QListView::IconMode : QListView::ListMode);
+    effects_->setIconSize(frameView_ ? frame : QSize(26, 18));
+    effects_->setMovement(QListView::Static);
+    effects_->setResizeMode(QListView::Adjust);
+    for (const TemplateBin& b : titleTemplates_) {
+        if (cat != kAll && cat != b.binId) continue;
+        for (const TemplateBin::Entry& e : b.templates) {
+            if (!text.isEmpty() && !e.name.contains(text, Qt::CaseInsensitive)) continue;
+            QIcon icon = effectIcon(false, false);
+            if (frameView_ && titlePicture_) {
+                const QImage still = titlePicture_(b.binId, e.itemId, frame);
+                if (!still.isNull()) icon = QIcon(QPixmap::fromImage(still));
+            }
+            auto* item = new QListWidgetItem(icon, e.name, effects_);
+            item->setData(kTemplateBinRole, b.binId);
+            item->setData(kTemplateItemRole, e.itemId);
+            const QString where = b.binId == QLatin1String(kUserTitleTemplates) ? tr("User Templates") : b.name;
+            item->setToolTip(where + QStringLiteral(": ") + e.name);
+        }
+    }
+}
+
+void EffectPalette::setTitleTemplateFrameView(bool frame) {
+    frameView_ = frame;
+    listButton_->setChecked(!frame);
+    frameButton_->setChecked(frame);
+    if (showsTitleTemplates()) fillTitleTemplates();
+}
+
+// "Right-click in the Title Templates tab and select one of the following: New Titler+ Template, Edit Titler+ Template,
+// Rename, Duplicate, Delete" (2026.12 FX Guide p.322), under our name for Titler+ (docs/spec/trademarks.md).
+QMenu* EffectPalette::titleTemplateMenu(int row) {
+    auto* menu = new QMenu(this);
+    const auto t = templateAt(row);
+    const QString cat = categories_->currentItem() ? storedName(categories_->currentItem()) : QString(kAll);
+    const QString newBin = cat == kAll ? QString(kUserTitleTemplates) : cat;
+    auto add = [&](const QString& text, const char* action, bool onTemplate) {
+        QAction* a = menu->addAction(text);
+        a->setObjectName(QStringLiteral("titleTemplate:") + QLatin1String(action));
+        a->setEnabled(!onTemplate || t.has_value());
+        const QString bin = onTemplate && t ? t->first : newBin;
+        const QString item = onTemplate && t ? t->second : QString();
+        connect(a, &QAction::triggered, this, [this, action, bin, item] { emit titleTemplateRequested(QLatin1String(action), bin, item); });
+    };
+    add(tr("New Title Designer Template"), "new", false);
+    add(tr("Edit Title Designer Template"), "edit", true);
+    add(tr("Rename"), "rename", true);
+    add(tr("Duplicate"), "duplicate", true);
+    add(tr("Delete"), "delete", true);
+    return menu;
+}
+
 void EffectPalette::contextMenuEvent(QContextMenuEvent* event) {
-    // Set Font (p.38).
+    // Set Font (p.38); on the Title Templates tab, its template commands first.
     QMenu menu(this);
+    if (showsTitleTemplates()) {
+        const QPoint at = effects_->viewport()->mapFromGlobal(event->globalPos());
+        const int row = effects_->viewport()->rect().contains(at) ? effects_->row(effects_->itemAt(at)) : -1;
+        std::unique_ptr<QMenu> items(titleTemplateMenu(row));
+        for (QAction* a : items->actions()) {
+            a->setParent(&menu);
+            menu.addAction(a);
+        }
+        menu.addSeparator();
+    }
     menu.addAction(tr("Set Font..."), this, [this] {
         bool ok = false;
         const QFont f = QFontDialog::getFont(&ok, categories_->font(), this, tr("Set Font"));

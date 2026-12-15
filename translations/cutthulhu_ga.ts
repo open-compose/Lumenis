@@ -6897,6 +6897,10 @@
         <source>Use Sparkle</source>
         <translation type="unfinished">Úsáid Drithlí</translation>
     </message>
+    <message>
+        <source>Title Templates</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui</name>
@@ -11501,6 +11505,50 @@ Dáta Cruthaithe: %4</translation>
         <source>Set Font</source>
         <translation type="unfinished">Socraigh an Cló</translation>
     </message>
+    <message>
+        <source>List</source>
+        <translation type="unfinished">Liosta</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation type="unfinished">Fráma</translation>
+    </message>
+    <message>
+        <source>Frame View</source>
+        <translation type="unfinished">Amharc Frámaí</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished">Uile</translation>
+    </message>
+    <message>
+        <source>User Templates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New Title Designer Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit Title Designer Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">Athainmnigh</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="unfinished">Dúblaigh</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">Scrios</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ExpertRenderDialog</name>
@@ -15465,6 +15513,38 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Load a clip into the Source monitor first.</source>
         <translation type="unfinished">Luchtaigh gearrthóg isteach sa mhonatóir Foinse ar dtús.</translation>
+    </message>
+    <message>
+        <source>User Templates: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>User Templates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Title Templates: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The bin is not open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a template first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Title Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">Athainmnigh</translation>
+    </message>
+    <message>
+        <source>Delete the template &quot;%1&quot;?</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

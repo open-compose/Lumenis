@@ -183,6 +183,7 @@ headers in `include/lumenis/<library>/`.
   Titler+ titles in `src/model/titler.*` with their picture in `src/media/titler.cpp`,
   `Timeline::applyTitler`, the Record monitor's tools in `titler_tool.*` (through
   `Composer::OverlayInput`) and the Dashboard and Effect Editor controls in `titler_panel.*`
+  (the Effect Palette's Title Templates tab and User Templates: `main_window_title_templates.cpp`)
   (docs/spec/titler.md), the classic Title Tool's titles in `src/model/classic_title.*` drawn by
   `src/media/classic_title.cpp` through Titler+'s text layout and edited in `title_tool.*`
   (docs/spec/title-tool.md) and saved as Title Effect clips (`src/model/title_clip.*`, fill and matte precomputes

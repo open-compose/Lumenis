@@ -1040,6 +1040,10 @@ public:
     // The Effect Palette's template bins (FX Guide p.37-38): every open bin's video effect templates
     // (model::effectTemplateOf), in the order the bins were opened.
     void refreshTemplateBins();
+    void setUpTitleTemplates();
+    void loadUserTitleTemplates();
+    QList<TemplateBin> titleTemplateBins() const;
+    BinDocument* userTitleTemplates_ = nullptr;
     // Change Sample Rate (p.731): new media for the selected audio clips, and the clips the selected
     // sequences' audio segments use, at the chosen rate (media::resampleClipAudio).
     int changeSampleRate();
@@ -1288,6 +1292,16 @@ public:
     // an edited template with changes leaves the Record monitor; true saves. A message box until set (tests set it).
     void setTemplateSavePrompt(std::function<bool(const QString&)> ask) { askTemplateSave_ = std::move(ask); }
     static constexpr const char* kTitleTemplateBin = "titleTemplate";
+    // The Effect Palette's Title Templates tab (2026.12 FX Guide p.321-322; main_window_title_templates.cpp). The tab's
+    // right-click commands on a template of `binId` (EffectPalette::kUserTitleTemplates for User Templates): "new",
+    // "edit", "rename", "duplicate", "delete". `answer` stands in for the question asked (rename: the new name; new: the
+    // name; delete: "yes"). False with a message when it cannot.
+    bool titleTemplateAction(const QString& action, const QString& binId, const QString& itemId, std::optional<QString> answer = std::nullopt);
+    // User Templates, kept beside the user's settings; null before the window is set up.
+    BinDocument* userTitleTemplates() const { return userTitleTemplates_; }
+    QString userTitleTemplatesPath() const;
+    // A template's bin: User Templates or an open bin; null for neither.
+    BinDocument* templateDocument(const QString& binId) const;
 
     // The layout of a new user (p.74): Bin Container top left, Composer to
     // its right, Timeline along the bottom.

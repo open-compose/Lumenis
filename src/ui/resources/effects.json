@@ -4,7 +4,8 @@
     {"name": "Filters", "page": 37, "kind": "video"},
     {"name": "Transitions", "page": 37, "kind": "transitions"},
     {"name": "Audio Track", "page": 37, "kind": "audioTrack"},
-    {"name": "Audio Clip", "page": 37, "kind": "audioClip"}
+    {"name": "Audio Clip", "page": 37, "kind": "audioClip"},
+    {"name": "Title Templates", "page": 321, "guide": "2026.12 FX", "kind": "titleTemplates"}
   ],
   "categories": [
     {"name": "Blend", "page": 457, "effects": [

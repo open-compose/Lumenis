@@ -5,13 +5,17 @@
 #include <QIcon>
 #include <QJsonObject>
 #include <QListWidget>
+#include <QImage>
 #include <QWidget>
 
+#include <functional>
 #include <optional>
 
 class QLineEdit;
+class QMenu;
 class QMimeData;
 class QTabBar;
+class QToolButton;
 
 namespace lumenis::ui {
 
@@ -162,11 +166,32 @@ public:
     // The template item in row `row` of the effect list: {bin id, item id}; nothing for an effect.
     std::optional<std::pair<QString, QString>> templateAt(int row) const;
 
+    // The Title Templates tab (2026.12 FX Guide p.321-322; What's New 2026.12 p.17-18): "All — Displays all available
+    // Titler+ templates. User Templates — Displays templates created by the current user ... Additional categories —
+    // Displays Titler+ templates stored in template bins." `bins` are User Templates (kUserTitleTemplates) and the open
+    // bins holding Title Designer templates; their templates are listed under All, the bin's own category, and dragged
+    // as bin items (binItemsMime) onto a segment or an empty track.
+    static constexpr const char* kUserTitleTemplates = "userTitleTemplates";
+    void setTitleTemplates(const QList<TemplateBin>& bins);
+    const QList<TemplateBin>& titleTemplates() const { return titleTemplates_; }
+    bool showsTitleTemplates() const;
+    // "You can display templates in either List View or Frame View": Frame View shows each template's first frame,
+    // which `picture` makes (MainWindow: media::titleFirstFrame).
+    using TitleTemplatePicture = std::function<QImage(const QString& binId, const QString& itemId, QSize size)>;
+    void setTitleTemplatePicture(TitleTemplatePicture picture) { titlePicture_ = std::move(picture); }
+    void setTitleTemplateFrameView(bool frame);
+    bool titleTemplateFrameView() const { return frameView_; }
+    // The tab's right-click menu for the template in row `row` (or none, -1); the caller owns it.
+    QMenu* titleTemplateMenu(int row);
+
 signals:
     // An effect was double-clicked.
     void effectActivated(const EffectInfo& effect);
     // A bin's effect template was double-clicked.
     void templateActivated(const QString& binId, const QString& itemId);
+    // The Title Templates tab's right-click menu (2026.12 FX Guide p.322): `action` is "new" (in `binId`, the category
+    // shown: User Templates for All), "edit", "rename", "duplicate" or "delete" (of the template `itemId` in `binId`).
+    void titleTemplateRequested(const QString& action, const QString& binId, const QString& itemId);
 
 protected:
     // The palette's menu: Set Font (p.38), for both lists.
@@ -189,6 +214,14 @@ private:
     EffectList* effects_ = nullptr;
     QListWidget* bins_ = nullptr;
     QList<TemplateBin> templateBins_;
+    QList<TemplateBin> titleTemplates_;
+    TitleTemplatePicture titlePicture_;
+    bool frameView_ = false;
+    QToolButton* listButton_ = nullptr;
+    QToolButton* frameButton_ = nullptr;
+    // The Title Templates tab's category list and templates.
+    void fillTitleCategories();
+    void fillTitleTemplates();
 };
 
 } // namespace lumenis::ui

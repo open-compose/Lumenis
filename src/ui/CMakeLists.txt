@@ -93,6 +93,7 @@ add_library(lumenis_ui STATIC
     main_window_popup.cpp
     main_window_bin_options.cpp
     main_window_autosequence.cpp
+    main_window_title_templates.cpp
     main_window_proxy.cpp
     popup_monitor.cpp
     proxy_dialogs.cpp

@@ -130,7 +130,7 @@ private slots:
     void catalog() {
         // FX guide p.37: the tabs, and the categories of the picture.
         const EffectCatalog& c = EffectCatalog::builtin();
-        QCOMPARE(c.tabs().size(), 4);
+        QCOMPARE(c.tabs().size(), 5); // and Title Templates (2026.12 FX Guide p.321)
         QCOMPARE(c.tabs().at(0).name, QStringLiteral("Filters"));
         QCOMPARE(c.tabs().at(3).name, QStringLiteral("Audio Clip"));
         QCOMPARE(c.categories().first(), QStringLiteral("Blend"));

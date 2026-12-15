@@ -6896,6 +6896,10 @@
         <source>Use Sparkle</source>
         <translation type="unfinished">Usa scintillio</translation>
     </message>
+    <message>
+        <source>Title Templates</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui</name>
@@ -11495,6 +11499,50 @@ Data creazione: %4</translation>
         <source>Set Font</source>
         <translation type="unfinished">Imposta carattere</translation>
     </message>
+    <message>
+        <source>List</source>
+        <translation type="unfinished">Elenco</translation>
+    </message>
+    <message>
+        <source>List View</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation type="unfinished">Fotogramma</translation>
+    </message>
+    <message>
+        <source>Frame View</source>
+        <translation type="unfinished">Vista fotogrammi</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>User Templates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New Title Designer Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit Title Designer Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">Rinomina</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation type="unfinished">Duplica</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation type="unfinished">Elimina</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ExpertRenderDialog</name>
@@ -15413,6 +15461,38 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
     <message>
         <source>Load a clip into the Source monitor first.</source>
         <translation type="unfinished">Caricare prima una clip nel monitor Sorgente.</translation>
+    </message>
+    <message>
+        <source>User Templates: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>User Templates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Title Templates: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The bin is not open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a template first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Title Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">Rinomina</translation>
+    </message>
+    <message>
+        <source>Delete the template &quot;%1&quot;?</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

@@ -2383,7 +2383,11 @@ failed on a slow macOS runner; docs/spec/performance.md). 15.4 is done: the Scri
 Replace in Edit Mode, takes dragged to reorder or move, slates and takes copied and pasted at a line (in another script
 too) with their marks and colours, Restart and Show Restarts in the Script setting (`model::copyScriptTakes`/
 `pasteScriptTakes`/`moveTake`/`addRestart`/`restartRuns`, `ScriptWindow::contextMenu`; docs/spec/scriptsync.md; tests
-`tst_script copyMoveAndRestart`, `tst_script_ui windowAdditions`). Next: 15.5, Titler+ templates in the Effect Palette.
+`tst_script copyMoveAndRestart`, `tst_script_ui windowAdditions`). 15.5 is done: the Effect Palette's Title Templates tab
+with All, User Templates (a bin file beside the user's settings) and the open bins' templates, List and Frame views, New,
+Edit, Rename, Duplicate and Delete, and drops on segments and empty tracks (`EffectPalette::setTitleTemplates`,
+`main_window_title_templates.cpp`; docs/spec/titler.md "15.5"; test `tst_titler_templates paletteTab`). Next: 15.6, Custom
+Media Paths.
 
 ## 6. Immediate next steps
 

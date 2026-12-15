@@ -386,6 +386,7 @@ MainWindow::MainWindow(CommandRegistry& commands, const ext::ProviderRegistry& p
     setUpBackgroundServices();
     setUpDynamicMediaFolders();
     setUpImf();
+    setUpTitleTemplates();
 }
 
 MainWindow::~MainWindow() {
@@ -727,7 +728,8 @@ void MainWindow::createPanels() {
             if (templateEdit_ && templateEdit_->sequence.id == itemId) return templateEdit_->sequence;
             return std::nullopt;
         }
-        const BinDocument* doc = binContainer_->document(binId);
+        // User Templates (15.5) are no bin of the project's.
+        const BinDocument* doc = templateDocument(binId);
         const model::BinItem* item = doc ? doc->bin().item(itemId) : nullptr;
         if (!item) return std::nullopt;
         return *item;
@@ -4252,6 +4254,8 @@ void MainWindow::refreshTemplateBins() {
         }
     }
     effectPalette_->setTemplateBins(bins);
+    // The Title Templates tab (15.5): User Templates and the open bins' Title Designer templates.
+    effectPalette_->setTitleTemplates(titleTemplateBins());
 }
 
 int MainWindow::refreshMotionAdapters() {
@@ -10329,7 +10333,7 @@ void MainWindow::openTitleEditing() {
 }
 
 bool MainWindow::editTitleTemplate(const QString& binId, const QString& itemId) {
-    BinDocument* doc = binContainer_->document(binId);
+    BinDocument* doc = templateDocument(binId);
     const model::BinItem* item = doc ? doc->bin().item(itemId) : nullptr;
     if (!item || !model::isTitleTemplate(*item)) return false;
     const model::EffectTemplate t = *model::effectTemplateOf(*item);
@@ -10344,7 +10348,7 @@ bool MainWindow::editTitleTemplate(const QString& binId, const QString& itemId) 
 }
 
 bool MainWindow::storeTitleTemplate(TitleTemplateEdit& edit, bool saveAs) {
-    BinDocument* doc = binContainer_->document(edit.binId);
+    BinDocument* doc = templateDocument(edit.binId);
     if (!doc) doc = binContainer_->openBin(edit.binId);
     const model::BinItem* old = doc ? doc->bin().item(edit.templateId) : nullptr;
     if (!old || doc->isReadOnly()) return false;

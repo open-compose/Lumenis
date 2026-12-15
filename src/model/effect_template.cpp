@@ -3,12 +3,14 @@
 #include "lumenis/model/effect_template.h"
 
 #include "lumenis/model/shown_names.h"
+#include "lumenis/model/titler.h"
 
 #include "lumenis/model/effect_keyframes.h"
 
 #include <QJsonArray>
 
 #include <algorithm>
+#include <cmath>
 
 namespace lumenis::model {
 
@@ -197,6 +199,16 @@ bool applyTemplate(Sequence& sequence, const QString& track, std::int64_t frame,
             transition = sizeToFit(transition, *room);
         }
         return applyTransition(sequence, track, frame, transition, sourceLength);
+    }
+    // A Title Designer template dropped "to an empty track in the Timeline" (What's New 2026.12 p.18): past the track's
+    // last segment, the title on filler of the template's length from the frame (as long as an edited template: ten
+    // seconds when it does not say; ours).
+    if (isTitlerEffect(effect) && frame >= tr->length()) {
+        const std::int64_t length = t.length > 0 ? t.length : static_cast<std::int64_t>(std::lround(10.0 * editRate.toDouble()));
+        Segment s = Segment::filler(std::max<std::int64_t>(length, 1));
+        s.effect = effect;
+        sequence.overwrite(track, std::max<std::int64_t>(frame, 0), {s});
+        return true;
     }
     return applySegmentEffect(sequence, track, frame, effect, nest);
 }

@@ -69,7 +69,8 @@ Effect adaptedEffect(const EffectTemplate& t, const Rational& editRate);
 // its effect, as an Alt+drag of a palette effect does); one with its source media is edited in over the
 // track from `frame` (an overwrite); a transition template goes on the cut `frame` with its duration and
 // alignment, sized to fit if `sizeToFit` (else refused when there is not enough material). False when it
-// could not be applied (nothing there, a locked or non-video track, no room).
+// could not be applied (nothing there, a locked or non-video track, no room). A Title Designer template past the track's
+// end (an empty track) puts its title on filler of the template's length there (What's New 2026.12 p.18).
 bool applyTemplate(Sequence& sequence, const QString& track, std::int64_t frame, const EffectTemplate& t,
                    const Rational& editRate, bool nest = false, bool sizeToFit = false,
                    const SourceLength& sourceLength = {});

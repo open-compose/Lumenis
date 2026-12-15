@@ -231,6 +231,36 @@ Ours:
   (`TitlerTool::applyPreset`).
 * Titles in EDLs: docs/spec/edl.md, "Titles".
 
+## 15.5: the Effect Palette's Title Templates tab (2026.12 FX Guide p.321-322; What's New 2026.12 p.17-18)
+
+Code: the tab in `EffectPalette` (`setTitleTemplates`, `titleTemplateMenu`, `setTitleTemplateFrameView`,
+`titleTemplateRequested`), `main_window_title_templates.cpp` (`MainWindow::titleTemplateAction`, `templateDocument`,
+`userTitleTemplates`), the empty-track case of `model::applyTemplate`. Tests: `tst_titler_templates paletteTab`,
+`tst_effects`. Our name for Titler+ is Title Designer (docs/spec/trademarks.md), so the menu says "New Title Designer
+Template".
+
+* "Titler+ templates can be accessed from the Title Templates tab in the Effect Palette ... All — Displays all available
+  Titler+ templates. User Templates — Displays templates created by the current user. User Templates are stored outside
+  the project and are available across projects. Additional categories — Displays Titler+ templates stored in template
+  bins. You can display templates in either List View or Frame View" (p.321).
+  * The tab is the palette's fifth, after Audio Clip. Its categories are All, User Templates and each open bin with
+    Title Designer templates; Quick Find filters the templates; List and Frame buttons switch the view, Frame View
+    showing each template's first frame (`media::titleFirstFrame`, as the bins do).
+  * User Templates are a bin file, "Title Designer Templates.cthbin", beside the user's settings (ours, as the classic
+    Title_Templates folder is, p.360), saved at each change and read again when another user is chosen. Without a user
+    folder they are kept in memory.
+* "Right-click in the Title Templates tab and select one of the following: New Titler+ Template, Edit Titler+ Template,
+  Rename, Duplicate, Delete" (p.322).
+  * New makes an empty title in the category shown (User Templates under All), named "Title Template" (then "Title
+    Template 2" ...), and opens it in the Record monitor to be designed (ours); the Dashboard's Save puts it back.
+  * Edit is 6.8c4a's Edit Template; Rename asks for the name; Duplicate makes "<name> Copy" (ours, as Save As names
+    its copy); Delete asks first (ours: nothing undoes it in User Templates).
+* "Drag a template from the Title Templates tab to a segment or to an empty track in the Timeline" (What's New p.18):
+  the templates drag as bin items, as the palette's template bins do. On a segment or filler, as any effect template;
+  past a track's last segment (an empty track), the title on filler of the template's length from the drop frame
+  (ten seconds when it does not say, as an edited template).
+* Double-clicking one applies it to the Timeline's selection, as the palette's other templates.
+
 ## Not yet
 * The Roll / Crawl scroll bar in Edit Mode (p.325).
 * Title keyframes as Effect Editor tracks and graphs (they live in the position bar and the panel only).

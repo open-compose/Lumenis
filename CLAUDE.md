@@ -1266,7 +1266,10 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `tst_clip_notes`, scenario `56-clip-note-fields.json`), is done. 15.4, the Script window's additions
   (docs/spec/scriptsync.md "2026.12's additions": `model::copyScriptTakes`/`pasteScriptTakes`/`moveTake`/`addRestart`/
   `restartRuns`, `ScriptWindow::contextMenu`, the Script setting's Show Restarts; tests `tst_script copyMoveAndRestart`,
-  `tst_script_ui windowAdditions`), is done. Every GPU operation returns nothing
+  `tst_script_ui windowAdditions`), is done. 15.5, the Effect Palette's Title Templates tab (docs/spec/titler.md
+  "15.5": `EffectPalette::setTitleTemplates`/`titleTemplateMenu`, `main_window_title_templates.cpp` with User Templates
+  beside the user's settings and `MainWindow::titleTemplateAction`/`templateDocument`; test `tst_titler_templates
+  paletteTab`), is done. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
