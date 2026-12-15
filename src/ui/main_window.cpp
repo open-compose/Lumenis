@@ -1606,6 +1606,8 @@ SettingsWindow* MainWindow::showSettings() {
             if (tool == QLatin1String("manageTranscripts")) manageTranscripts();
             // The Color Management setting's Select LUT file (p.539, p.541).
             if (tool == QLatin1String("installLut")) installLutFile();
+            // The Media Creation setting's Set Custom Media Paths (What's New 2026.12 p.8).
+            if (tool == QLatin1String("setCustomMediaPaths")) setCustomMediaPaths();
             // A Bin Layout setting: opened (p.92).
             if (tool == QLatin1String("binLayout")) {
                 const model::SettingsFile& f = settings_->file(model::SettingsScope::Project);
@@ -4523,8 +4525,8 @@ media::MediaCreation MainWindow::mediaCreation(const QString& tab) const {
 // createPanels().
 void MainWindow::loadMediaDatabase() {
     // Every drive's Avid MediaFiles folder (p.358-359).
-    QStringList roots;
-    for (const media::MediaDrive& d : media::mediaDrives()) roots << d.root;
+    // With the custom media paths one can only read (custom_media_paths.h).
+    const QStringList roots = media::searchedMediaDrives();
     QApplication::setOverrideCursor(Qt::WaitCursor);
     mediaDb_.clear();
     mediaDb_.scan(roots);
@@ -9359,6 +9361,8 @@ void MainWindow::applySettings() {
     // The Media Creation setting's Drive Filtering & Indexing tab (p.1207).
     media::setDriveFilters(s.flag(QStringLiteral("Media Creation"), QStringLiteral("filterSystemDrive")),
                            s.flag(QStringLiteral("Media Creation"), QStringLiteral("filterLaunchDrive")));
+    // Custom Media Paths (15.6), the project's.
+    applyCustomMediaPaths();
 
     // Composer settings (p.1158-1160).
     const QString composer = QStringLiteral("Composer");
@@ -9742,6 +9746,7 @@ void MainWindow::installPanelHandlers() {
         if (SourceBrowser* browser = sourceBrowser_.data()) browser->setImportMode(false);
     });
     handle("file.media.unmount", [this] { unmountDrives(); });
+    handle("file.media.set_custom_media_paths", [this] { setCustomMediaPaths(); });
     handle("file.input.import_media", [this] {
         showSourceBrowser();
         if (SourceBrowser* browser = sourceBrowser_.data()) browser->setImportMode(true);

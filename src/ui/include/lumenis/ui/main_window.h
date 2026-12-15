@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lumenis/media/custom_media_paths.h"
 #include "lumenis/media/link.h"
 #include "lumenis/model/sync_clips.h"
 #include "lumenis/media/consolidate.h"
@@ -115,6 +116,7 @@ class VideoMixdownDialog;
 class ClearRendersDialog;
 class ExpertRenderDialog;
 class BinDocument;
+class CustomMediaPathsDialog;
 class FreezeFrameDialog;
 class MotionEffectDialog;
 class MotionEffectEditor;
@@ -1041,6 +1043,8 @@ public:
     // (model::effectTemplateOf), in the order the bins were opened.
     void refreshTemplateBins();
     void setUpTitleTemplates();
+    void applyCustomMediaPaths();
+    void storeCustomMediaPaths(const QList<media::CustomMediaPath>& paths);
     void loadUserTitleTemplates();
     QList<TemplateBin> titleTemplateBins() const;
     BinDocument* userTitleTemplates_ = nullptr;
@@ -1296,6 +1300,10 @@ public:
     // right-click commands on a template of `binId` (EffectPalette::kUserTitleTemplates for User Templates): "new",
     // "edit", "rename", "duplicate", "delete". `answer` stands in for the question asked (rename: the new name; new: the
     // name; delete: "yes"). False with a message when it cannot.
+    // File > Media > Set Custom Media Paths and the Media Creation setting's button (2026.12 guide p.135-137;
+    // main_window_media_paths.cpp): the window over the project's list, every change kept at once. Null, with a message,
+    // without a project.
+    CustomMediaPathsDialog* setCustomMediaPaths();
     bool titleTemplateAction(const QString& action, const QString& binId, const QString& itemId, std::optional<QString> answer = std::nullopt);
     // User Templates, kept beside the user's settings; null before the window is set up.
     BinDocument* userTitleTemplates() const { return userTitleTemplates_; }

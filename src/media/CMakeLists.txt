@@ -69,6 +69,7 @@ add_library(lumenis_media STATIC
     waveform_sync.cpp
     playback.cpp
     managed.cpp
+    custom_media_paths.cpp
     batch_import.cpp
     graphic_import.cpp
     sequence_report.cpp
@@ -117,6 +118,7 @@ add_library(lumenis_media STATIC
     include/lumenis/media/waveform_sync.h
     include/lumenis/media/playback.h
     include/lumenis/media/managed.h
+    include/lumenis/media/custom_media_paths.h
     include/lumenis/media/consolidate.h
     include/lumenis/media/relink.h
     include/lumenis/media/mixdown.h

@@ -91,7 +91,8 @@ headers in `include/lumenis/<library>/`.
   metrics: `theme.cpp`.
 * **Media.** `src/media/media.*` (FFmpeg probe, readers, writer, MXF
   fix-ups), `link.*` (files linked as clips), `managed.*` (managed media in
-  `Avid MediaFiles/MXF`, the media database), `dynamic_relink.*` (MultiRez media and Dynamic Relink's quality
+  `Avid MediaFiles/MXF`, the media database), `custom_media_paths.*` (Custom Media Paths as media drives,
+  docs/spec/custom-media-paths.md), `dynamic_relink.*` (MultiRez media and Dynamic Relink's quality
   matching, docs/spec/dynamic-relink.md; applied by `src/ui/main_window_relink.cpp`, the Timeline's MultiRez button in
   `src/ui/timeline_multirez.cpp`), `stereo.*` (frame-compatible stereoscopic pictures and the S3D Views; Stereo Master Clips in
   `src/model/stereo_clip.*`, the views and S3D Settings in `src/model/stereo_view.*`, docs/spec/stereoscopic.md, applied by

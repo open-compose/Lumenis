@@ -1,4 +1,5 @@
 #include "lumenis/media/link.h"
+#include "lumenis/media/custom_media_paths.h"
 
 #include "lumenis/core/timecode.h"
 #include "lumenis/media/fields.h"
@@ -983,6 +984,8 @@ bool FrameCache::isOnline(const model::BinItem& item) {
     const auto link = linkOf(item);
     if (!link || link->unlinked) return false;
     const QStringList files = link->files();
+    // Managed media in a removed custom media path "goes offline in the project" (What's New 2026.12 p.8).
+    if (link->isManaged() && std::any_of(files.begin(), files.end(), [](const QString& f) { return isWithdrawnMedia(f); })) return false;
     return std::all_of(files.begin(), files.end(), [](const QString& f) { return QFileInfo::exists(f); });
 }
 

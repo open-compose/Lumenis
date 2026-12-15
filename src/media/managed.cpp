@@ -1,4 +1,5 @@
 #include "lumenis/media/managed.h"
+#include "lumenis/media/custom_media_paths.h"
 
 #include "lumenis/media/frame_flex.h"
 
@@ -1592,6 +1593,14 @@ QList<MediaDrive> filteredDrives(const QList<MediaDrive>& drives, const QString&
 
 QList<MediaDrive> mediaDrives() {
     QList<MediaDrive> drives = mediaDrives(extraDrives());
+    // Custom Media Paths (custom_media_paths.h): "Writable locations appear as available destinations in Media Creation
+    // target menus" (2026.12 guide p.137), each named after its folder.
+    for (const CustomMediaPath& p : customMediaPaths()) {
+        if (customPathStatus(p) != CustomPathStatus::Online) continue;
+        const QString clean = QDir::cleanPath(p.folder);
+        if (std::any_of(drives.cbegin(), drives.cend(), [&](const MediaDrive& d) { return d.root == clean; })) continue;
+        drives.append({p.name, clean, QStorageInfo(clean).bytesAvailable()});
+    }
     drives.removeIf([](const MediaDrive& d) { return unmounted().contains(d.root); });
     const QString system = filterSystem ? QStorageInfo::root().rootPath() : QString();
     const QString launch = filterLaunch ? QStorageInfo(QCoreApplication::applicationDirPath()).rootPath() : QString();

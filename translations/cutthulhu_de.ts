@@ -3893,6 +3893,10 @@
         <source>Spot to Timecode</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Set Custom Media Paths</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -10374,6 +10378,102 @@ Erstellungsdatum: %4</translation>
     </message>
 </context>
 <context>
+    <name>lumenis::ui::CustomMediaPathsDialog</name>
+    <message>
+        <source>Custom Media Paths</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Custom media paths</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation type="unfinished">Ordner</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation type="unfinished">Status</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished">Entfernen</translation>
+    </message>
+    <message>
+        <source>Rescan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rescan All Drives</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished">Schließen</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Online (read only)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation type="unfinished">Offline</translation>
+    </message>
+    <message>
+        <source>Offline (other platform)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select Folder</source>
+        <translation type="unfinished">Ordner auswählen</translation>
+    </message>
+    <message>
+        <source>It is not a folder on a local drive or mounted volume.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is the root of a drive.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is already a custom media path.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is inside the custom media path %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It contains the custom media path %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Custom Media Paths: %1 cannot be added. %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The application searches these folders for managed media files, in addition to the top level of each drive. Each folder appears as its own drive in media creation target menus when you can write to it.
+The list is saved with the project via the Media Creation Settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is inside a media files folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::CustomSiftDialog</name>
     <message>
         <source>Custom Sift</source>
@@ -15492,6 +15592,10 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
     </message>
     <message>
         <source>Delete the template &quot;%1&quot;?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Custom Media Paths: Open a project first.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -25362,6 +25466,10 @@ Mediendateien werden nicht gelöscht.</translation>
     </message>
     <message>
         <source>Show Restarts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Custom Media Paths...</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

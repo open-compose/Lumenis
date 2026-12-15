@@ -821,6 +821,7 @@
         {
           "name": "Drive Filtering & Indexing",
           "options": [
+            {"key": "setCustomMediaPaths", "type": "button", "label": "Set Custom Media Paths...", "page": 8, "guide": "whatsnew-2026.12"},
             {"key": "filterNetworkDrives", "type": "bool", "label": "Filter Network Drives Based on Resolution", "default": false, "page": 1207, "later": true},
             {"key": "filterSystemDrive", "type": "bool", "label": "Filter Out System Drive", "default": false, "page": 1207},
             {"key": "filterLaunchDrive", "type": "bool", "label": "Filter Out Launch Drive", "default": false, "page": 1207},

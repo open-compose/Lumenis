@@ -1269,7 +1269,9 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `tst_script_ui windowAdditions`), is done. 15.5, the Effect Palette's Title Templates tab (docs/spec/titler.md
   "15.5": `EffectPalette::setTitleTemplates`/`titleTemplateMenu`, `main_window_title_templates.cpp` with User Templates
   beside the user's settings and `MainWindow::titleTemplateAction`/`templateDocument`; test `tst_titler_templates
-  paletteTab`), is done. Every GPU operation returns nothing
+  paletteTab`), is done. 15.6, Custom Media Paths (docs/spec/custom-media-paths.md: `src/media/custom_media_paths.*`
+  read by `media::mediaDrives()`/`searchedMediaDrives()` and `FrameCache::isOnline`, `custom_media_paths_dialog.*`,
+  `main_window_media_paths.cpp`; test `tst_managed_media customMediaPaths`), is done. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

@@ -70,6 +70,7 @@
             "file.media.media_creation_settings",
             "file.media.load_media_database",
             "file.media.refresh_media_directories",
+            "file.media.set_custom_media_paths",
             "file.media.unmount"
           ]
         },

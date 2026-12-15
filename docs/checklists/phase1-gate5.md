@@ -81,6 +81,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Media > Media Creation Settings | Ctrl+5 | p.137 | works | ☐ | | |
 | Media > Load Media Database |  | p.104 | works | ☐ | | |
 | Media > Refresh Media Directories |  | p.359 | works | ☐ | | |
+| Media > Set Custom Media Paths |  | p.136 | works | ☐ | | |
 | Media > Unmount |  | p.344 | works | ☐ | | |
 | Asset Transfer > Clear Status |  | p.1094 | *later* | ☐ | | |
 | Page Setup |  | p.292 | works | ☐ | | |
@@ -342,6 +343,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 238 menu commands, 216 of them working with a project open; the
+* 239 menu commands, 217 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

@@ -2386,8 +2386,11 @@ too) with their marks and colours, Restart and Show Restarts in the Script setti
 `tst_script copyMoveAndRestart`, `tst_script_ui windowAdditions`). 15.5 is done: the Effect Palette's Title Templates tab
 with All, User Templates (a bin file beside the user's settings) and the open bins' templates, List and Frame views, New,
 Edit, Rename, Duplicate and Delete, and drops on segments and empty tracks (`EffectPalette::setTitleTemplates`,
-`main_window_title_templates.cpp`; docs/spec/titler.md "15.5"; test `tst_titler_templates paletteTab`). Next: 15.6, Custom
-Media Paths.
+`main_window_title_templates.cpp`; docs/spec/titler.md "15.5"; test `tst_titler_templates paletteTab`). 15.6 is done: Custom
+Media Paths (docs/spec/custom-media-paths.md: `src/media/custom_media_paths.*` with the folders as media drives and their
+statuses and refusals, the window `custom_media_paths_dialog.*`, `main_window_media_paths.cpp` keeping the list in the
+project's Media Creation setting and removed folders' media offline; test `tst_managed_media customMediaPaths`); the
+owner's check of "Offline (other platform)" on Windows and the Mac waits. Next: 15.7, Adaptive audio tracks.
 
 ## 6. Immediate next steps
 

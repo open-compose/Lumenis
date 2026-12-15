@@ -32,6 +32,7 @@
     {"id": "file.media.media_creation_settings", "text": "Media Creation Settings", "shortcut": "Ctrl+5"},
     {"id": "file.media.load_media_database", "text": "Load Media Database"},
     {"id": "file.media.refresh_media_directories", "text": "Refresh Media Directories"},
+    {"id": "file.media.set_custom_media_paths", "text": "Set Custom Media Paths"},
     {"id": "file.media.unmount", "text": "Unmount"},
     {"id": "file.interplay_transfer.clear_status", "text": "Clear Status"},
     {"id": "file.page_setup", "text": "Page Setup"},

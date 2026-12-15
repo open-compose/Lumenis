@@ -2,6 +2,7 @@
 #include "lumenis/interop/aaf_essence.h"
 #include "lumenis/interop/aaf_import.h"
 #include "lumenis/media/consolidate.h"
+#include "lumenis/media/custom_media_paths.h"
 #include "lumenis/media/link.h"
 #include "lumenis/media/managed.h"
 #include "lumenis/media/media.h"
@@ -13,6 +14,7 @@
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/consolidate_dialog.h"
+#include "lumenis/ui/custom_media_paths_dialog.h"
 #include "lumenis/ui/export_dialog.h"
 #include "lumenis/ui/main_window.h"
 #include "lumenis/ui/mixdown_dialog.h"
@@ -35,6 +37,8 @@
 #include <QComboBox>
 #include <QTableWidget>
 #include <QDir>
+#include <QFileInfo>
+#include <QJsonArray>
 #include <QLineEdit>
 #include <QFile>
 #include <QListWidget>
@@ -105,6 +109,108 @@ private slots:
 
     // Import (p.213-217) transcodes several clips at once (MainWindow::importJobs()): each clip gets its own media, and
     // the clips go into the bin in the order they were given, whichever finished first.
+    // Custom Media Paths (15.6; 2026.12 guide p.135-137, What's New 2026.12 p.7-9): the guide's refusals and statuses, a
+    // folder added as a drive that media is made on, kept with the project, and its media offline once it is removed.
+    void customMediaPaths() {
+        QTemporaryDir dir;
+        const QString media = dir.filePath(QStringLiteral("Graphics"));
+        const QString readOnly = dir.filePath(QStringLiteral("Library"));
+        QVERIFY(QDir().mkpath(media) && QDir().mkpath(readOnly) && QDir().mkpath(dir.filePath(QStringLiteral("Avid MediaFiles/MXF/1"))));
+        using R = media::CustomPathRefusal;
+        QCOMPARE(media::customPathRefusal(QDir::rootPath(), {}), R::DriveRoot);
+        QCOMPARE(media::customPathRefusal(dir.filePath(QStringLiteral("Avid MediaFiles/MXF/1")), {}), R::InsideMediaFiles);
+        QCOMPARE(media::customPathRefusal(dir.filePath(QStringLiteral("missing")), {}), R::NotAFolder);
+        const media::CustomMediaPath graphics = media::makeCustomMediaPath(media);
+        QCOMPARE(graphics.name, QStringLiteral("Graphics"));
+        QCOMPARE(media::customPathRefusal(media, {graphics}), R::AlreadyAdded);
+        QVERIFY(QDir().mkpath(media + QStringLiteral("/Sub")));
+        QString other;
+        QCOMPARE(media::customPathRefusal(media + QStringLiteral("/Sub"), {graphics}, &other), R::InsidePath);
+        QCOMPARE(other, QDir::cleanPath(media));
+        QCOMPARE(media::customPathRefusal(dir.path(), {graphics}), R::ContainsPath);
+        // A path of the other platform is not compared, and shows as such.
+        media::CustomMediaPath elsewhere = graphics;
+        elsewhere.platform = media::currentPlatform() == QLatin1String("windows") ? QStringLiteral("macos") : QStringLiteral("windows");
+        QCOMPARE(media::customPathRefusal(media, {elsewhere}), R::None);
+        QCOMPARE(media::customPathStatus(elsewhere), media::CustomPathStatus::OtherPlatform);
+        QCOMPARE(media::customPathStatus(media::makeCustomMediaPath(dir.filePath(QStringLiteral("gone")))), media::CustomPathStatus::Offline);
+        QCOMPARE(media::customPathStatus(graphics), media::CustomPathStatus::Online);
+        QCOMPARE(media::customMediaPathsFromJson(media::customMediaPathsToJson({graphics, elsewhere})),
+                 (QList<media::CustomMediaPath>{graphics, elsewhere}));
+
+        const QString movie = dir.filePath(QStringLiteral("Logo.mov"));
+        QVERIFY(writeMovie(movie, 6));
+        media::setExtraMediaDrives({});
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        // "You must have a project open to set custom media paths."
+        QStringList said;
+        setFailureObserver([&](const QString& title, const QString& text) { said << title + QStringLiteral(": ") + text; });
+        QVERIFY(!window.setCustomMediaPaths());
+        QCOMPARE(said.size(), 1);
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Promo"));
+        project.settings.name = QStringLiteral("Promo");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        QVERIFY(media::mediaDrives().isEmpty());
+
+        // Add...: the folder becomes a drive, kept in the project's Media Creation setting.
+        CustomMediaPathsDialog* dialog = window.setCustomMediaPaths();
+        QVERIFY(dialog);
+        dialog->setFolderChooser([&] { return media; });
+        QVERIFY(dialog->add());
+        QCOMPARE(dialog->table()->rowCount(), 1);
+        QCOMPARE(dialog->table()->item(0, CustomMediaPathsDialog::StatusColumn)->text(), QStringLiteral("Online"));
+        QCOMPARE(media::mediaDrives().size(), qsizetype(1));
+        QCOMPARE(media::mediaDrives().first().name, QStringLiteral("Graphics"));
+        QCOMPARE(window.settings().value(QStringLiteral("Media Creation"), QStringLiteral("customMediaPaths")).toArray().size(), 1);
+        // A refused folder says why.
+        QVERIFY(!dialog->addFolder(media + QStringLiteral("/Sub")));
+        QVERIFY(said.last().contains(QStringLiteral("inside the custom media path")));
+        // A folder one can only read is searched but is no target.
+        QFile::setPermissions(readOnly, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+        const bool readOnlyHere = !QFileInfo(readOnly).isWritable(); // not as root, nor on Windows
+        QVERIFY(dialog->addFolder(readOnly));
+        if (readOnlyHere) {
+            QCOMPARE(dialog->table()->item(1, CustomMediaPathsDialog::StatusColumn)->text(), QStringLiteral("Online (read only)"));
+            QCOMPARE(media::mediaDrives().size(), qsizetype(1));
+            QVERIFY(media::searchedMediaDrives().contains(QDir::cleanPath(readOnly)));
+        }
+        QFile::setPermissions(readOnly, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+
+        // Media made on it: imported into the Graphics drive.
+        window.settings().setValue(QStringLiteral("Media Creation"), QStringLiteral("importVideoDrive"), media);
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        const QStringList ids = window.importFiles(binId, {movie});
+        QCOMPARE(ids.size(), 1);
+        const model::BinItem clip = *bin->bin().item(ids.first());
+        const auto link = media::linkOf(clip);
+        QVERIFY(link && link->isManaged());
+        QVERIFY(QDir::cleanPath(link->path).startsWith(QDir::cleanPath(media) + QLatin1Char('/')));
+        QVERIFY(!MediaFrames::instance()->isOffline(clip));
+
+        // Remove: "Media stored in the folder goes offline in the project. No files are deleted from the folder."
+        dialog->table()->selectRow(0);
+        QVERIFY(dialog->removeSelected());
+        QVERIFY(MediaFrames::instance()->isOffline(clip));
+        QVERIFY(QFileInfo::exists(link->path));
+        QVERIFY(media::mediaDrives().isEmpty() || media::mediaDrives().first().root != QDir::cleanPath(media));
+        // Added again, it comes back.
+        QVERIFY(dialog->addFolder(media));
+        QVERIFY(!MediaFrames::instance()->isOffline(clip));
+        dialog->close();
+        setFailureObserver({});
+        media::setCustomMediaPaths({});
+        media::setWithdrawnMediaFolders({});
+    }
+
     void importsSeveralClipsAtOnce() {
         QTemporaryDir dir;
         QStringList files;
