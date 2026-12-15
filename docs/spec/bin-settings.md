@@ -48,6 +48,8 @@ menu's `bin.left_lock` through `MainWindow::toggleBinOption` (`src/ui/main_windo
   delegate lies over the locked columns (as Qt's own "frozen column" example), its widths and rows kept in step;
   its clicks, keys, double-clicks and right-click menus are the bin table's. Its headings are not moved by dragging
   (the bin's own header moves them), so the two cannot fall out of step.
+  The second table costs: it takes its row height before the model and is changed only for what differs (opening a
+  bin of 10,000 clips, `lumenis_bench bin_show_10k`, rose by half with 15.1 until then).
 * "In the example above, the Bin Left Lock is at the Track Formats column ... the Name and Track Formats columns
   remain locked": the bin keeps the heading the lock follows (`leftLockAfter`, Name to start with); a heading the
   bin no longer shows falls back to Name. The lock's handle, a bar in the highlight colour at the locked columns'

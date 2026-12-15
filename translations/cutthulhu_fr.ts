@@ -9067,6 +9067,37 @@ Date de création: %4</translation>
     </message>
 </context>
 <context>
+    <name>lumenis::ui::ClipNoteDialog</name>
+    <message>
+        <source>Edit Timeline Clip Note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Note ID:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Note Type:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Note Color:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Timeline Note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished">Supprimer</translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::ClipNotesWindow</name>
     <message>
         <source>Frame</source>
@@ -9094,7 +9125,7 @@ Date de création: %4</translation>
     </message>
     <message>
         <source>Timeline Clip Note</source>
-        <translation type="unfinished">Note de plan de la timeline</translation>
+        <translation type="obsolete">Note de plan de la timeline</translation>
     </message>
     <message>
         <source>Timeline Clip Notes</source>
@@ -9163,6 +9194,34 @@ Date de création: %4</translation>
     <message>
         <source>Delete</source>
         <translation type="unfinished">Supprimer</translation>
+    </message>
+    <message>
+        <source>Timeline Note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Note Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Note ID</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Note Type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set %1 Column</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set %1 column for selected clips...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -19369,11 +19428,11 @@ Les fichiers média ne sont pas supprimés.</translation>
     </message>
     <message>
         <source>Timeline Clip Note</source>
-        <translation type="unfinished">Note de plan de la timeline</translation>
+        <translation type="obsolete">Note de plan de la timeline</translation>
     </message>
     <message>
         <source>Note:</source>
-        <translation type="unfinished">Note:</translation>
+        <translation type="obsolete">Note:</translation>
     </message>
     <message>
         <source>Select the clips to color with a segment tool.</source>

@@ -106,7 +106,10 @@ Each file is a JSON list of scenarios:
     checked (FX Guide p.700-706);
   * `{"clip_note": text}` is Add Timeline Clip Note on the selected segments
     (p.483; "" deletes it, p.484); `expect_notes` gives each track's
-    material segments' notes in order;
+    material segments' notes in order; `{"clip_note": {"id", "type",
+    "color", "text"}}` sets every field (2026.12 guide p.482; `{}` is
+    Remove), and `expect_note_fields` gives each material segment's
+    `[id, type, color, text]`;
   * `{"heads_move": [clip, before]}` is an Alt+drag in Heads view (p.639):
     clip `clip` of the sequence cut at every edit point of the selected
     record tracks moves to before clip `before` (the clip count for the end);

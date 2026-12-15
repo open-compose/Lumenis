@@ -10025,7 +10025,14 @@ void MainWindow::installPanelHandlers() {
     handle("file.get_position_info", [this] { positionInfo(); });
     // Tools > Timeline Clip Notes (p.484), one window, kept.
     handle("tools.timeline_clip_notes", [this] {
-        if (!clipNotesWindow_) clipNotesWindow_ = new ClipNotesWindow(*timeline_, this);
+        if (!clipNotesWindow_) {
+            clipNotesWindow_ = new ClipNotesWindow(*timeline_, this);
+            // "Saved layout" (What's New 2026.12 p.17): kept with the Timeline setting.
+            clipNotesWindow_->setLayout(settings_->value(QStringLiteral("Timeline"), QStringLiteral("clipNotesWindow")).toObject());
+            connect(clipNotesWindow_, &ClipNotesWindow::layoutChanged, this, [this] {
+                settings_->setValue(QStringLiteral("Timeline"), QStringLiteral("clipNotesWindow"), clipNotesWindow_->layout());
+            });
+        }
         clipNotesWindow_->refresh();
         clipNotesWindow_->show();
         clipNotesWindow_->raise();

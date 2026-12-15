@@ -73,6 +73,9 @@ BinView::LeftLock::LeftLock(QTableView* table) : QObject(table), table_(table) {
     locked_ = new QTableView(table);
     locked_->setObjectName(QStringLiteral("binLockedTable"));
     locked_->setAccessibleName(tr("Locked bin columns")); // screen readers (10.3)
+    // The row height before the model: changing it on a header of 10,000 rows costs as much as the rest of opening the
+    // bin (lumenis_bench bin_show_10k). apply() changes it only when the bin's font needs taller rows.
+    locked_->verticalHeader()->setDefaultSectionSize(table->verticalHeader()->defaultSectionSize());
     locked_->setModel(table->model());
     locked_->setSelectionModel(table->selectionModel());
     locked_->setItemDelegate(table->itemDelegate());
@@ -137,18 +140,23 @@ void BinView::LeftLock::apply(int last) {
         handle_->hide();
         return;
     }
+    const int rowHeight = table_->verticalHeader()->defaultSectionSize();
     syncing_ = true;
     QHeaderView* header = locked_->horizontalHeader();
+    const QHeaderView* own = table_->horizontalHeader();
     const int count = table_->model() ? table_->model()->columnCount() : 0;
+    // Only what differs is set: each change lays the table out again.
     for (int c = 0; c < count; ++c) {
-        locked_->setColumnHidden(c, c > last || table_->isColumnHidden(c));
-        locked_->setColumnWidth(c, table_->columnWidth(c));
-        header->setSectionResizeMode(c, table_->horizontalHeader()->sectionResizeMode(c));
+        const bool hidden = c > last || table_->isColumnHidden(c);
+        if (locked_->isColumnHidden(c) != hidden) locked_->setColumnHidden(c, hidden);
+        if (hidden) continue;
+        if (locked_->columnWidth(c) != table_->columnWidth(c)) locked_->setColumnWidth(c, table_->columnWidth(c));
+        if (header->sectionResizeMode(c) != own->sectionResizeMode(c)) header->setSectionResizeMode(c, own->sectionResizeMode(c));
     }
     syncing_ = false;
-    locked_->setFont(table_->font());
-    locked_->setPalette(table_->palette());
-    locked_->verticalHeader()->setDefaultSectionSize(table_->verticalHeader()->defaultSectionSize());
+    if (locked_->font() != table_->font()) locked_->setFont(table_->font());
+    if (locked_->palette() != table_->palette()) locked_->setPalette(table_->palette());
+    if (locked_->verticalHeader()->defaultSectionSize() != rowHeight) locked_->verticalHeader()->setDefaultSectionSize(rowHeight);
     locked_->verticalScrollBar()->setValue(table_->verticalScrollBar()->value());
     locked_->show();
     handle_->show();

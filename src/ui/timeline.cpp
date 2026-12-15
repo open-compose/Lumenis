@@ -30,6 +30,7 @@
 #include "lumenis/ui/bin_dock.h"
 #include "lumenis/ui/button_mapping.h"
 #include "lumenis/ui/clip_color_dialog.h"
+#include "lumenis/ui/clip_notes.h"
 #include "lumenis/ui/marker_dialogs.h"
 #include "lumenis/ui/media_frames.h"
 #include "lumenis/ui/sequence_map.h"
@@ -777,6 +778,17 @@ void TimelineView::paintEvent(QPaintEvent*) {
                     // A caption clip's name goes under its captions (the picture on p.984).
                     if (t->kind == model::TrackKind::Data && r.height >= 30 && !timeline_.captionTrack().shown.isEmpty()) {
                         textArea.setTop(box.top() + box.height() * 0.6);
+                    }
+                    // "Note Color provides a visual indicator that can be used to distinguish different note categories"
+                    // (2026.12 guide p.482): with Clip Text > Timeline Clip Notes on, a square of the colour before the text
+                    // (ours: the guide does not show it in the Timeline).
+                    if (timeline_.display().clipNotes && !s.noteColor.isEmpty() && textArea.width() > 16) {
+                        const double side = std::min(10.0, box.height() - 4);
+                        const QRectF swatch(textArea.left() + 3, box.center().y() - side / 2, side, side);
+                        p.fillRect(swatch, QColor(s.noteColor));
+                        p.setPen(Qt::black);
+                        p.drawRect(swatch);
+                        textArea.setLeft(swatch.right() + 1);
                     }
                     // Clip text (Fast menu, p.592).
                     const QString clipText = textArea.width() > 12 ? timeline_.clipText(*t, s) : QString();
@@ -7830,7 +7842,9 @@ bool Timeline::setGroupTrackAngle(const QString& track, int angle) {
     return ok;
 }
 
-bool Timeline::setClipNote(const QList<model::SegmentRef>& segments, const QString& note) {
+// Each material segment of `segments` changed by `change`, one undo step named `description`; false when none changed.
+bool Timeline::changeClipNotes(const QList<model::SegmentRef>& segments, const std::function<void(model::ClipNote&)>& change,
+                               const QString& description) {
     message_.clear();
     const model::LoadedClip* rec = recordSequence();
     if (!rec) return false;
@@ -7841,19 +7855,47 @@ bool Timeline::setClipNote(const QList<model::SegmentRef>& segments, const QStri
         if (!t) continue;
         std::int64_t at = 0;
         for (model::Segment& seg : t->segments) {
-            if (at == ref.start && !seg.isFiller() && seg.note != note) {
-                seg.note = note;
-                ++changed;
+            if (at == ref.start && !seg.isFiller()) {
+                model::ClipNote n = seg.clipNote();
+                change(n);
+                if (n != seg.clipNote()) {
+                    seg.setClipNote(n);
+                    ++changed;
+                }
             }
             at += seg.length;
         }
     }
     if (changed == 0) return false;
     const QList<model::SegmentRef> keep = selection_;
-    const bool ok = commitSequence(note.isEmpty() ? tr("Delete Timeline Clip Note") : tr("Add Timeline Clip Note"), seq);
+    const bool ok = commitSequence(description, seq);
     selection_ = keep;
     view_->update();
     return ok;
+}
+
+bool Timeline::setClipNote(const QList<model::SegmentRef>& segments, const QString& note) {
+    return setClipNoteField(segments, ClipNoteField::Text, note);
+}
+
+bool Timeline::setClipNote(const QList<model::SegmentRef>& segments, const model::ClipNote& note) {
+    if (note.isEmpty()) return removeClipNotes(segments);
+    return changeClipNotes(segments, [&note](model::ClipNote& n) { n = note; }, tr("Add Timeline Clip Note"));
+}
+
+bool Timeline::setClipNoteField(const QList<model::SegmentRef>& segments, ClipNoteField field, const QString& value) {
+    return changeClipNotes(segments, [field, &value](model::ClipNote& n) {
+        switch (field) {
+        case ClipNoteField::Id: n.id = value; break;
+        case ClipNoteField::Type: n.type = value; break;
+        case ClipNoteField::Color: n.color = value; break;
+        case ClipNoteField::Text: n.text = value; break;
+        }
+    }, value.isEmpty() && field == ClipNoteField::Text ? tr("Delete Timeline Clip Note") : tr("Add Timeline Clip Note"));
+}
+
+bool Timeline::removeClipNotes(const QList<model::SegmentRef>& segments) {
+    return changeClipNotes(segments, [](model::ClipNote& n) { n = {}; }, tr("Delete Timeline Clip Note"));
 }
 
 bool Timeline::addClipNote(const std::optional<model::SegmentRef>& segment) {
@@ -7863,25 +7905,27 @@ bool Timeline::addClipNote(const std::optional<model::SegmentRef>& segment) {
     QList<model::SegmentRef> refs = selection_;
     if (refs.isEmpty() && segment) refs << *segment;
     const model::Sequence seq = model::Sequence::fromItem(rec->item);
-    QString current;
+    model::ClipNote current;
     bool any = false;
     for (const model::SegmentRef& ref : refs) {
         const auto seg = model::segmentFor(seq, ref);
         if (!seg || seg->isFiller()) continue;
-        if (!any) current = seg->note;
+        if (!any) current = seg->clipNote();
         any = true;
     }
     if (!any) return fail(tr("Select the clips to add a note to with a segment tool."));
-    std::optional<QString> text;
+    std::optional<model::ClipNote> note;
     if (noteAsk_) {
-        text = noteAsk_(current);
+        note = noteAsk_(current);
     } else {
-        bool ok = false;
-        const QString typed = QInputDialog::getMultiLineText(this, tr("Timeline Clip Note"), tr("Note:"), current, &ok);
-        if (ok) text = typed;
+        ClipNoteDialog dialog(current, this);
+        if (dialog.exec() == QDialog::Accepted) note = dialog.note();
     }
-    if (!text) return false;
-    return setClipNote(refs, text->trimmed());
+    if (!note) return false;
+    note->id = note->id.trimmed();
+    note->type = note->type.trimmed();
+    note->text = note->text.trimmed();
+    return setClipNote(refs, *note);
 }
 
 bool Timeline::setLocalClipColor(const QString& hex) {
@@ -8467,7 +8511,9 @@ QString Timeline::clipText(const model::Track& track, const model::Segment& s) c
     if (d.clipTransDuration && s.transition) parts << state.durationText(s.transition->duration);
     // "You must enable the Timeline Fast menu > Clip Text > Timeline Clip Notes to display the notes
     // in the Timeline" (p.483).
-    if (d.clipNotes) parts << s.note;
+    // "The Timeline displays the note as "Note ID - Note Type - Timeline Note". Empty fields are omitted" (What's New
+    // 2026.12 p.16).
+    if (d.clipNotes) parts << s.clipNote().label();
     if (d.clipComments) parts << s.correctionComment;
     // "A label called "Title Text" appears in the Timeline on segments created with Avid Titler+ ... based on their
     // topmost Titler+ text content" (FX Guide p.305).

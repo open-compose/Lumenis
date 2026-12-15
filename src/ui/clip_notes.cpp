@@ -1,29 +1,39 @@
 #include "lumenis/ui/clip_notes.h"
 
 #include "lumenis/core/timecode.h"
+#include "lumenis/ui/clip_color_dialog.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/media_frames.h"
 #include "lumenis/ui/timeline.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
 #include <QFontDialog>
 #include <QHBoxLayout>
+#include <QFormLayout>
 #include <QHeaderView>
+#include <QInputDialog>
+#include <QJsonArray>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPainter>
+#include <QPlainTextEdit>
+#include <QPushButton>
 #include <QTableWidget>
 #include <QTextStream>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 
-// The Timeline Clip Notes window (clip_notes.h; Editing Guide p.483-486). The notes live on the
-// record sequence's segments (model::Segment::note); the window lists them and changes them through
-// Timeline::setClipNote, so every change is an undo step and the Timeline redraws its Clip Text.
+// The Edit Timeline Clip Note dialog and the Timeline Clip Notes window (clip_notes.h; Editing Guide p.483-486; 2026.12
+// guide p.482-485; What's New 2026.12 p.16-17). The notes live on the record sequence's segments (model::Segment::note,
+// noteId, noteType, noteColor); the window lists them and changes them through Timeline::setClipNoteField and
+// removeClipNotes, so every change is an undo step and the Timeline redraws its Clip Text.
 
 namespace lumenis::ui {
 
@@ -45,7 +55,66 @@ public:
     }
 };
 
+// A square of the note's colour for menus and the Note Color column; an empty icon for none.
+QIcon noteSwatch(const QString& hex) {
+    QPixmap pixmap(12, 12);
+    pixmap.fill(Qt::transparent);
+    if (!hex.isEmpty()) {
+        QPainter p(&pixmap);
+        p.fillRect(QRect(0, 0, 11, 11), QColor(hex));
+        p.setPen(Qt::black);
+        p.drawRect(QRect(0, 0, 11, 11));
+    }
+    return QIcon(pixmap);
+}
+
 } // namespace
+
+// The fields in the picture's order (2026.12 guide p.482), the note below them, Remove at the left of Cancel and OK.
+ClipNoteDialog::ClipNoteDialog(const model::ClipNote& note, QWidget* parent) : QDialog(parent) {
+    setObjectName(QStringLiteral("clipNoteDialog"));
+    setWindowTitle(tr("Edit Timeline Clip Note"));
+    auto* form = new QFormLayout;
+    id_ = new QLineEdit(note.id, this);
+    id_->setObjectName(QStringLiteral("noteId"));
+    type_ = new QLineEdit(note.type, this);
+    type_->setObjectName(QStringLiteral("noteType"));
+    color_ = new QComboBox(this);
+    color_->setObjectName(QStringLiteral("noteColor"));
+    color_->addItem(noteSwatch({}), tr("None"), QString());
+    for (const model::ClipColor& c : model::clipColors()) color_->addItem(noteSwatch(c.hex), c.name, c.hex);
+    if (!note.color.isEmpty() && color_->findData(note.color, Qt::UserRole, Qt::MatchFixedString) < 0) {
+        color_->addItem(noteSwatch(note.color), note.color, note.color); // a colour from outside the palette
+    }
+    color_->setCurrentIndex(std::max(0, color_->findData(note.color, Qt::UserRole, Qt::MatchFixedString)));
+    form->addRow(tr("Note ID:"), id_);
+    form->addRow(tr("Note Type:"), type_);
+    form->addRow(tr("Note Color:"), color_);
+    text_ = new QPlainTextEdit(note.text, this);
+    text_->setObjectName(QStringLiteral("noteText"));
+    text_->setAccessibleName(tr("Timeline Note"));
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    remove_ = buttons->addButton(tr("Remove"), QDialogButtonBox::DestructiveRole);
+    remove_->setObjectName(QStringLiteral("removeNote"));
+    remove_->setEnabled(!note.isEmpty());
+    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(remove_, &QPushButton::clicked, this, [this] {
+        removed_ = true;
+        accept();
+    });
+    auto* v = new QVBoxLayout(this);
+    v->addLayout(form);
+    v->addWidget(text_, 1);
+    v->addWidget(buttons);
+    text_->setFocus();
+    resize(420, 260);
+}
+
+model::ClipNote ClipNoteDialog::note() const {
+    if (removed_) return {};
+    return {id_->text(), type_->text(), color_->currentData().toString(), text_->toPlainText()};
+}
 
 QString ClipNotesWindow::columnName(int column) {
     switch (column) {
@@ -55,7 +124,11 @@ QString ClipNotesWindow::columnName(int column) {
     case TrackColumn: return tr("Track");
     case EndColumn: return tr("End");
     case DurationColumn: return tr("Duration");
-    case NoteColumn: return tr("Timeline Clip Note");
+    // "Timeline Note" in What's New 2026.12's picture (p.17); the 2025.12 guide's "Timeline Clip Note column".
+    case NoteColumn: return tr("Timeline Note");
+    case NoteColorColumn: return tr("Note Color");
+    case NoteIdColumn: return tr("Note ID");
+    case NoteTypeColumn: return tr("Note Type");
     default: return {};
     }
 }
@@ -83,6 +156,7 @@ ClipNotesWindow::ClipNotesWindow(Timeline& timeline, QWidget* parent) : QWidget(
     table_->setSortingEnabled(true);
     table_->sortByColumn(StartColumn, Qt::AscendingOrder);
     table_->setColumnHidden(FrameColumn, true);
+    for (int c : {NoteColorColumn, NoteIdColumn, NoteTypeColumn}) table_->setColumnHidden(c, true);
     table_->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(table_, &QTableWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
         QMenu* menu = contextMenu(table_->rowAt(pos.y()));
@@ -90,12 +164,27 @@ ClipNotesWindow::ClipNotesWindow(Timeline& timeline, QWidget* parent) : QWidget(
         menu->popup(table_->viewport()->mapToGlobal(pos));
     });
     connect(table_, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* item) {
-        if (filling_ || item->column() != NoteColumn) return;
+        if (filling_ || !isEditableColumn(item->column())) return;
         const auto ref = segmentAt(item->row());
         const QString text = item->text().trimmed();
+        const Timeline::ClipNoteField field = item->column() == NoteIdColumn     ? Timeline::ClipNoteField::Id
+                                              : item->column() == NoteTypeColumn ? Timeline::ClipNoteField::Type
+                                                                                 : Timeline::ClipNoteField::Text;
         // The Timeline's change refills the table, so it waits until this signal is over.
-        if (ref) QMetaObject::invokeMethod(this, [this, ref, text] { timeline_.setClipNote({*ref}, text); }, Qt::QueuedConnection);
+        if (ref) {
+            QMetaObject::invokeMethod(this, [this, ref, field, text] { timeline_.setClipNoteField({*ref}, field, text); },
+                                      Qt::QueuedConnection);
+        }
     });
+    // Column order, widths and the sort are kept (What's New p.17).
+    layoutTimer_ = new QTimer(this);
+    layoutTimer_->setSingleShot(true);
+    layoutTimer_->setInterval(500);
+    connect(layoutTimer_, &QTimer::timeout, this, &ClipNotesWindow::layoutChanged);
+    QHeaderView* header = table_->horizontalHeader();
+    connect(header, &QHeaderView::sectionMoved, this, &ClipNotesWindow::layoutTouched);
+    connect(header, &QHeaderView::sectionResized, this, &ClipNotesWindow::layoutTouched);
+    connect(header, &QHeaderView::sortIndicatorChanged, this, &ClipNotesWindow::layoutTouched);
     connect(table_, &QTableWidget::itemSelectionChanged, this, [this] {
         if (!filling_ && gang_->isChecked()) gangSelection();
     });
@@ -180,13 +269,13 @@ void ClipNotesWindow::refresh() {
             for (const model::Segment& s : t.segments) {
                 const std::int64_t start = at;
                 at += s.length;
-                if (s.isFiller() || s.note.isEmpty()) continue;
+                if (s.isFiller() || !s.hasNote()) continue;
                 const int row = table_->rowCount();
                 table_->insertRow(row);
                 auto cell = [&](int column, const QString& text, std::optional<std::int64_t> sortKey = {}) {
                     auto* item = new SortItem(text);
                     if (sortKey) item->setData(kSortRole, static_cast<qlonglong>(*sortKey));
-                    if (column != NoteColumn) item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+                    if (!isEditableColumn(column)) item->setFlags(item->flags() & ~Qt::ItemIsEditable);
                     table_->setItem(row, column, item);
                     return item;
                 };
@@ -207,6 +296,10 @@ void ClipNotesWindow::refresh() {
                 cell(EndColumn, tc(start + s.length - 1), start + s.length - 1);
                 cell(DurationColumn, durationFrames_ ? QString::number(s.length) : state.durationText(s.length), s.length);
                 cell(NoteColumn, s.note);
+                // Note Color: its name, or the colour itself for one outside the palette, with a swatch.
+                cell(NoteColorColumn, model::clipColorName(s.noteColor))->setData(Qt::DecorationRole, noteSwatch(s.noteColor));
+                cell(NoteIdColumn, s.noteId);
+                cell(NoteTypeColumn, s.noteType);
             }
         }
     }
@@ -233,16 +326,105 @@ std::optional<model::SegmentRef> ClipNotesWindow::segmentAt(int row) const {
 
 // "Right-click the note and select Delete. Or, click to highlight the note and press Delete" (p.484).
 void ClipNotesWindow::deleteSelected() {
+    const QList<model::SegmentRef> refs = selectedSegments();
+    if (!refs.isEmpty()) timeline_.removeClipNotes(refs);
+}
+
+QList<model::SegmentRef> ClipNotesWindow::selectedSegments() const {
     QList<model::SegmentRef> refs;
     for (const QModelIndex& i : table_->selectionModel()->selectedRows()) {
         if (const auto ref = segmentAt(i.row())) refs << *ref;
     }
-    if (!refs.isEmpty()) timeline_.setClipNote(refs, QString());
+    return refs;
+}
+
+bool ClipNotesWindow::setColumnForSelected(int column, const QString& value) {
+    const QList<model::SegmentRef> refs = selectedSegments();
+    if (refs.isEmpty()) return false;
+    const Timeline::ClipNoteField field = column == NoteIdColumn      ? Timeline::ClipNoteField::Id
+                                          : column == NoteTypeColumn  ? Timeline::ClipNoteField::Type
+                                          : column == NoteColorColumn ? Timeline::ClipNoteField::Color
+                                                                      : Timeline::ClipNoteField::Text;
+    if (column != NoteColorColumn && !isEditableColumn(column)) return false;
+    return timeline_.setClipNoteField(refs, field, column == NoteColorColumn ? value : value.trimmed());
+}
+
+// "Set [column] column for selected clips..." asks for the value, starting from the first selected row's.
+void ClipNotesWindow::askColumnForSelected(int column) {
+    const QModelIndexList rows = table_->selectionModel()->selectedRows();
+    const QTableWidgetItem* first = rows.isEmpty() ? nullptr : table_->item(rows.first().row(), column);
+    bool ok = false;
+    const QString value = QInputDialog::getText(this, tr("Set %1 Column").arg(columnName(column)), columnName(column) + QLatin1Char(':'),
+                                                QLineEdit::Normal, first ? first->text() : QString(), &ok);
+    if (ok) setColumnForSelected(column, value);
+}
+
+void ClipNotesWindow::layoutTouched() {
+    if (!restoring_ && layoutTimer_) layoutTimer_->start();
+}
+
+QJsonObject ClipNotesWindow::layout() const {
+    const QHeaderView* header = table_->horizontalHeader();
+    QJsonArray order, hidden, widths;
+    for (int visual = 0; visual < ColumnCount; ++visual) order << header->logicalIndex(visual);
+    for (int c = 0; c < ColumnCount; ++c) {
+        if (table_->isColumnHidden(c)) hidden << c;
+        widths << header->sectionSize(c);
+    }
+    return {{QStringLiteral("order"), order},
+            {QStringLiteral("hidden"), hidden},
+            {QStringLiteral("widths"), widths},
+            {QStringLiteral("sortColumn"), header->sortIndicatorSection()},
+            {QStringLiteral("sortDescending"), header->sortIndicatorOrder() == Qt::DescendingOrder},
+            {QStringLiteral("frames"), durationFrames_},
+            {QStringLiteral("geometry"), QJsonArray{pos().x(), pos().y(), width(), height()}}};
+}
+
+void ClipNotesWindow::setLayout(const QJsonObject& layout) {
+    if (layout.isEmpty()) return;
+    restoring_ = true;
+    QHeaderView* header = table_->horizontalHeader();
+    const QJsonArray order = layout.value(QStringLiteral("order")).toArray();
+    for (int visual = 0; visual < order.size() && visual < ColumnCount; ++visual) {
+        const int logical = order.at(visual).toInt(-1);
+        if (logical >= 0 && logical < ColumnCount) header->moveSection(header->visualIndex(logical), visual);
+    }
+    if (layout.contains(QStringLiteral("hidden"))) {
+        QList<int> hidden;
+        for (const QJsonValue& v : layout.value(QStringLiteral("hidden")).toArray()) hidden << v.toInt();
+        for (int c = 0; c < ColumnCount; ++c) table_->setColumnHidden(c, hidden.contains(c));
+    }
+    const QJsonArray widths = layout.value(QStringLiteral("widths")).toArray();
+    for (int c = 0; c < widths.size() && c < ColumnCount; ++c) {
+        if (widths.at(c).toInt() > 0) header->resizeSection(c, widths.at(c).toInt());
+    }
+    const int sort = layout.value(QStringLiteral("sortColumn")).toInt(StartColumn);
+    table_->sortByColumn(sort >= 0 && sort < ColumnCount ? sort : StartColumn,
+                         layout.value(QStringLiteral("sortDescending")).toBool() ? Qt::DescendingOrder : Qt::AscendingOrder);
+    durationFrames_ = layout.value(QStringLiteral("frames")).toBool();
+    const QJsonArray g = layout.value(QStringLiteral("geometry")).toArray();
+    if (g.size() == 4 && g.at(2).toInt() > 0 && g.at(3).toInt() > 0) {
+        move(g.at(0).toInt(), g.at(1).toInt());
+        resize(g.at(2).toInt(), g.at(3).toInt());
+    }
+    refresh();
+    restoring_ = false;
+}
+
+void ClipNotesWindow::moveEvent(QMoveEvent* event) {
+    QWidget::moveEvent(event);
+    if (isVisible()) layoutTouched();
+}
+
+void ClipNotesWindow::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    if (isVisible()) layoutTouched();
 }
 
 void ClipNotesWindow::setColumnShown(int column, bool shown) {
     if (column < 0 || column >= ColumnCount) return;
     table_->setColumnHidden(column, !shown);
+    layoutTouched();
     if (column == FrameColumn) refresh(); // the pictures are made only while the column shows
 }
 
@@ -252,6 +434,7 @@ bool ClipNotesWindow::isColumnShown(int column) const {
 
 void ClipNotesWindow::setDurationAsFrames(bool frames) {
     durationFrames_ = frames;
+    layoutTouched();
     refresh();
 }
 
@@ -376,13 +559,43 @@ QMenu* ClipNotesWindow::fastMenu() {
 QMenu* ClipNotesWindow::contextMenu(int row) {
     QMenu* menu = fastMenu();
     QAction* first = menu->actions().value(0);
+    const bool onRow = row >= 0 && row < table_->rowCount();
+    // The menu works on the selected rows, the right-clicked one first selected if it is not.
+    auto selectRow = [this, row] {
+        if (row >= 0 && !table_->selectionModel()->isRowSelected(row, {})) table_->selectRow(row);
+    };
     QAction* del = new QAction(tr("Delete"), menu);
-    del->setEnabled(row >= 0 && row < table_->rowCount());
-    connect(del, &QAction::triggered, this, [this, row] {
-        if (!table_->selectionModel()->isRowSelected(row, {})) table_->selectRow(row);
+    del->setEnabled(onRow);
+    connect(del, &QAction::triggered, this, [this, selectRow] {
+        selectRow();
         deleteSelected();
     });
     menu->insertAction(first, del);
+    // "Set [column] column for selected clips..." and the Note Color submenu (What's New 2026.12 p.16).
+    for (int column : {NoteIdColumn, NoteTypeColumn, NoteColumn}) {
+        auto* set = new QAction(tr("Set %1 column for selected clips...").arg(columnName(column)), menu);
+        set->setObjectName(QStringLiteral("setColumn%1").arg(column));
+        set->setEnabled(onRow);
+        connect(set, &QAction::triggered, this, [this, selectRow, column] {
+            selectRow();
+            askColumnForSelected(column);
+        });
+        menu->insertAction(first, set);
+    }
+    auto* colors = new QMenu(columnName(NoteColorColumn), menu);
+    colors->setObjectName(QStringLiteral("noteColorMenu"));
+    colors->setEnabled(onRow);
+    auto addColor = [&](const QString& name, const QString& hex) {
+        QAction* a = colors->addAction(noteSwatch(hex), name);
+        a->setObjectName(QStringLiteral("noteColor:") + (hex.isEmpty() ? QStringLiteral("none") : hex));
+        connect(a, &QAction::triggered, this, [this, selectRow, hex] {
+            selectRow();
+            setColumnForSelected(NoteColorColumn, hex);
+        });
+    };
+    addColor(tr("None"), QString());
+    for (const model::ClipColor& c : model::clipColors()) addColor(c.name, c.hex);
+    menu->insertMenu(first, colors);
     menu->insertSeparator(first);
     return menu;
 }

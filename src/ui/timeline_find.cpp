@@ -38,7 +38,7 @@ QList<Timeline::FindPlace> Timeline::findPlaces() const {
                 if (o.resolution) {
                     if (const auto clip = composer_.resolveForSegment(s)) texts << clip->fields.value(QStringLiteral("Video"));
                 }
-                if (o.clipNotes) texts << s.note;
+                if (o.clipNotes) texts << s.clipNote().label();
                 texts.removeAll(QString());
                 if (!texts.isEmpty()) out << FindPlace{at, texts.join(QLatin1Char('\n'))};
             }

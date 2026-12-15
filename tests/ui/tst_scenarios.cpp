@@ -499,8 +499,18 @@ struct Run {
             return true;
         }
         if (o.contains(QStringLiteral("clip_note"))) {
-            // Add Timeline Clip Note on the selected segments (p.483); "" deletes the note (p.484).
-            const bool ok = timeline.setClipNote(timeline.selection(), o.value(QStringLiteral("clip_note")).toString());
+            // Add Timeline Clip Note on the selected segments (p.483); "" deletes the note (p.484). An object gives every
+            // field, {"id", "type", "color", "text"} (2026.12 guide p.482); {} is the dialog's Remove.
+            const QJsonValue v = o.value(QStringLiteral("clip_note"));
+            bool ok = false;
+            if (v.isObject()) {
+                const QJsonObject n = v.toObject();
+                ok = timeline.setClipNote(timeline.selection(),
+                                          model::ClipNote{n.value(QStringLiteral("id")).toString(), n.value(QStringLiteral("type")).toString(),
+                                                          n.value(QStringLiteral("color")).toString(), n.value(QStringLiteral("text")).toString()});
+            } else {
+                ok = timeline.setClipNote(timeline.selection(), v.toString());
+            }
             if (ok == o.value(QStringLiteral("refused")).toBool()) {
                 return fail(ok ? QStringLiteral("the clip note was not refused") : QStringLiteral("the clip note was refused"));
             }
@@ -1160,6 +1170,20 @@ private slots:
                 QJsonArray got;
                 for (const model::Segment& g : t->segments) {
                     if (!g.isFiller()) got.append(g.note);
+                }
+                QCOMPARE(got, it.value().toArray());
+            }
+        }
+        // The notes' fields: per track, each material segment's [id, type, color, text] (2026.12 guide p.482).
+        const QJsonObject fields = scenario.value(QStringLiteral("expect_note_fields")).toObject();
+        if (!fields.isEmpty()) {
+            const model::Sequence s = model::Sequence::fromItem(run.composer.state(MonitorId::Record).current()->item);
+            for (auto it = fields.begin(); it != fields.end(); ++it) {
+                const model::Track* t = s.track(it.key());
+                QVERIFY2(t, qPrintable(it.key()));
+                QJsonArray got;
+                for (const model::Segment& g : t->segments) {
+                    if (!g.isFiller()) got.append(QJsonArray{g.noteId, g.noteType, g.noteColor, g.note});
                 }
                 QCOMPARE(got, it.value().toArray());
             }

@@ -1,12 +1,13 @@
-# Timeline Clip Notes (UI completion pass U1c2)
+# Timeline Clip Notes (UI completion pass U1c2; 15.3)
 
 Notes on the clips of a sequence: Add Timeline Clip Note, Clip Text > Timeline Clip Notes, and the
-Timeline Clip Notes window (Tools > Timeline Clip Notes). Pages are the Editing Guide's.
+Timeline Clip Notes window (Tools > Timeline Clip Notes). Pages without an edition are the 2025.12 Editing Guide's;
+"2026.12 guide p.N" and "What's New 2026.12 p.N" are Media Composer 2026.12's (the note fields, 15.3).
 
 Code:
-* `model::Segment::note` in `src/model/sequence.*`.
-* `Timeline::setClipNote` and `addClipNote` in `src/ui/timeline.cpp`.
-* `ClipNotesWindow` in `src/ui/clip_notes.*`.
+* `model::Segment::note`, `noteId`, `noteType`, `noteColor` and `model::ClipNote` in `src/model/sequence.*`.
+* `Timeline::setClipNote`, `setClipNoteField`, `removeClipNotes` and `addClipNote` in `src/ui/timeline.cpp`.
+* `ClipNoteDialog` and `ClipNotesWindow` in `src/ui/clip_notes.*`.
 
 ## Adding notes (p.483)
 
@@ -62,6 +63,41 @@ Code:
 * The window follows the record sequence. Only a change of its contents refills the rows, which keep
   their selection; moving the position does not refill them.
 
+## Note ID, Note Type and Note Color (2026.12 guide p.482-484; What's New 2026.12 p.16-17; 15.3)
+
+* "Timeline Clip Notes can include Note ID, Note Type, and Note Color fields in addition to the note text. Note ID
+  identifies an individual note. Note Type categorizes notes according to workflow or purpose. Note Color provides a
+  visual indicator that can be used to distinguish different note categories" (p.482). Kept on the segment as
+  `noteId`, `noteType` and `noteColor` ("#rrggbb"), each only when set.
+* **The Edit Timeline Clip Note dialog** (the picture on p.482): Note ID, Note Type, Note Color, the note, and Remove,
+  Cancel and OK.
+  * Note Color: None and the clip colour palette (`model::clipColors`, as Set Local Clip Color's; ours: the guide shows
+    only "Green"), and a note's own colour from outside it.
+  * "To remove a note, open the dialog again and click Remove" (What's New p.16). Remove is dimmed for a clip without
+    a note (ours).
+  * A note is any field set: a note of a colour alone is a note (ours).
+* "The Timeline displays the note as "Note ID - Note Type - Timeline Note". Empty fields are omitted" (What's New
+  p.16): Clip Text > Timeline Clip Notes shows that label; the Timeline's Quick Find and the Find window search it.
+  Note Color: ours, a square of the colour before the clip text while Clip Text > Timeline Clip Notes is on.
+* "Clip Notes are stored as clip-based metadata and remain associated with the clip when it is moved, copied, or
+  repositioned in the Timeline": the fields are the segment's, so moves, copies and splits keep them.
+* "Timeline Clip Notes created in earlier versions of Media Composer appear with empty Note ID, Note Type, and Note
+  Color fields. Removing a note clears all of its fields." Delete in the window clears them too.
+* **The window** (What's New p.16-17):
+  * "New columns — Note Color, Note ID, and Note Type, along with Track, Start, End, Duration, Timeline Note, Frame, and
+    Clip Name." The note column is headed "Timeline Note", as in the picture on p.17. The three new columns start
+    hidden, as in that picture (ours); Choose Columns shows them. Note Color shows the colour's name with a swatch.
+  * "In-place editing — Edit Note ID, Note Type, and Timeline Note directly in the table cells."
+  * "Edit multiple clips — Right-click and choose Set [column] column for selected clips... to apply a value to all
+    selected notes, or choose a color from the Note Color submenu": Set Note ID, Set Note Type and Set Timeline Note
+    column for selected clips (a box asking for the value, starting from the first selected row's), and the submenu.
+    Each is one undo step.
+  * "Saved layout — Column order, visibility, and width, sort column and direction, timecode or frame display, and
+    window position are saved": as JSON under the Timeline setting's `clipNotesWindow`, half a second after a change.
+  * "Export to Text — Exported text includes the new fields" when their columns show.
+  * "The Duration column now matches the span between Start and End, including transitions": ours always did (the
+    segment's length).
+
 ## Later
 
 * Notes nested below effects: "Additional Notes may be present in nest below" (p.484) comes with
@@ -77,4 +113,6 @@ Code:
   * the window: columns, timecodes, Show as Frames, sorting, editing, Quick Find, Export to Text,
     Gang mode, frames, Delete;
   * Tools > Timeline Clip Notes.
-* Scenario `20-clip-notes.json`.
+  * the note fields: the composition, the label, the dialog and Remove, the window's columns, in-place editing, Set
+    [column] column for selected clips, Export to Text, the saved layout (`noteFields`, `toolsMenu`).
+* Scenarios `20-clip-notes.json` and `56-clip-note-fields.json`.

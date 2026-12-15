@@ -2373,8 +2373,13 @@ setting's default for new Bins and override (docs/spec/bin-settings.md; tests `t
 Separate by Camera) and Spot to Timecode from the Bin and Clip menus and the bin's and monitors' right-click menus
 (`model::autoSequence`'s options and `model::spotToTimecode` in `src/model/auto_sequence.*`, `autosequence_dialogs.*`,
 `main_window_autosequence.cpp`, `Timeline::spotClips`; both dialogs' choices kept in the Timeline setting for Alt;
-docs/spec/autosequence.md; tests `tst_autosequence`, scenario `55-spot-to-timecode.json`). Next: 15.3, Timeline Clip
-Note fields.
+docs/spec/autosequence.md; tests `tst_autosequence`, scenario `55-spot-to-timecode.json`). 15.3 is done: Note ID, Note
+Type and Note Color on clip notes (`model::ClipNote`, `Segment::noteId`/`noteType`/`noteColor`), the Edit Timeline Clip
+Note dialog with Remove (`ClipNoteDialog`), "Note ID - Note Type - Timeline Note" in the Timeline with a swatch of the
+colour, and the Timeline Clip Notes window's new columns, in-place editing, Set [column] column for selected clips, Note
+Color submenu and saved layout (docs/spec/clip-notes.md; tests `tst_clip_notes noteFields`, scenario
+`56-clip-note-fields.json`). With it, 15.1's Bin Left Lock no longer slows opening large bins (`bin_show_10k`, which
+failed on a slow macOS runner; docs/spec/performance.md). Next: 15.4, the Script window's additions.
 
 ## 6. Immediate next steps
 

@@ -621,7 +621,7 @@ int FindWindow::fillTimeline(const QString& text) {
         for (const model::Segment& s : t.segments) {
             const bool name = clipNames_->isChecked() && !s.isFiller() && model::textMatches(s.name, text, opts);
             const bool clipText = timelineText_->isChecked() && !s.isFiller() && model::textMatches(timeline_.clipText(t, s), text, opts);
-            if (name || clipText) rows.append({s.name, t.name(), at, at + s.length, s.note, at});
+            if (name || clipText) rows.append({s.name, t.name(), at, at + s.length, s.clipNote().label(), at});
             at += s.length;
         }
     }

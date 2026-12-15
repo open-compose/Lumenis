@@ -1,6 +1,9 @@
 // Timeline Clip Notes (Editing Guide p.483-486; docs/spec/clip-notes.md): Add Timeline Clip Note,
 // notes in Clip Text, and the Timeline Clip Notes window: editing and deleting, columns, sorting,
-// Show as Frames, Gang mode, Quick Find, Export to Text and Tools > Timeline Clip Notes.
+// Show as Frames, Gang mode, Quick Find, Export to Text and Tools > Timeline Clip Notes. The 2026.12 fields (Note ID,
+// Note Type, Note Color; 2026.12 guide p.482-484, What's New 2026.12 p.16-17): the Edit Timeline Clip Note dialog with
+// Remove, "Note ID - Note Type - Timeline Note" in the Timeline, the window's new columns, editing several notes at once
+// and its saved layout.
 #include "lumenis/ext/provider.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/sequence.h"
@@ -13,8 +16,13 @@
 #include "lumenis/ui/timeline.h"
 
 #include <QAction>
+#include <QComboBox>
+#include <QJsonArray>
+#include <QPlainTextEdit>
+#include <QPushButton>
 #include <QDir>
 #include <QFile>
+#include <QHeaderView>
 #include <QLineEdit>
 #include <QMenu>
 #include <QTableWidget>
@@ -95,14 +103,16 @@ private slots:
         std::unique_ptr<QMenu> menu(timeline.contextMenu({}, SegmentRef{QStringLiteral("V1"), 50}));
         QAction* add = menuItem(menu.get(), QStringLiteral("Add Timeline Clip Note"));
         QVERIFY(add && add->isEnabled());
-        timeline.setNoteAsk([](const QString& current) -> std::optional<QString> {
-            return current.isEmpty() ? QStringLiteral("keeper") : current + QStringLiteral("!");
+        timeline.setNoteAsk([](const ClipNote& current) -> std::optional<ClipNote> {
+            ClipNote n = current;
+            n.text = current.text.isEmpty() ? QStringLiteral("keeper") : current.text + QStringLiteral("!");
+            return n;
         });
         add->trigger();
         QCOMPARE(noteOf(composer, QStringLiteral("V1"), 1), QStringLiteral("keeper"));
         QVERIFY(timeline.lastMessage().isEmpty());
         timeline.setSelection({SegmentRef{QStringLiteral("V1"), 0}, SegmentRef{QStringLiteral("A1"), 0}});
-        timeline.setNoteAsk([](const QString&) { return std::optional<QString>(QStringLiteral("good audio intro")); });
+        timeline.setNoteAsk([](const ClipNote&) { return std::optional<ClipNote>(ClipNote{{}, {}, {}, QStringLiteral("good audio intro")}); });
         QVERIFY(timeline.addClipNote());
         QCOMPARE(noteOf(composer, QStringLiteral("V1"), 0), QStringLiteral("good audio intro"));
         QCOMPARE(noteOf(composer, QStringLiteral("A1"), 0), QStringLiteral("good audio intro"));
@@ -110,7 +120,7 @@ private slots:
         QVERIFY(noteOf(composer, QStringLiteral("A1"), 0).isEmpty());
         timeline.perform(QStringLiteral("edit.redo"));
         // Cancel changes nothing; filler takes no note.
-        timeline.setNoteAsk([](const QString&) { return std::optional<QString>(); });
+        timeline.setNoteAsk([](const ClipNote&) { return std::optional<ClipNote>(); });
         QVERIFY(!timeline.addClipNote());
         timeline.setSelection({});
         std::unique_ptr<QMenu> onFiller(timeline.contextMenu({}, SegmentRef{QStringLiteral("A1"), 30}));
@@ -166,7 +176,7 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text)); // CRLF on Windows
         const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
         QCOMPARE(lines.size(), 2);
-        QCOMPARE(lines.at(0), QStringLiteral("Clip Name\tStart\tEnd\tDuration\tTimeline Clip Note"));
+        QCOMPARE(lines.at(0), QStringLiteral("Clip Name\tStart\tEnd\tDuration\tTimeline Note"));
         QCOMPARE(lines.at(1), QStringLiteral("b\t01:00:02:00\t01:00:04:24\t75\tcity lights"));
         window.quickFind()->clear();
 
@@ -199,7 +209,128 @@ private slots:
         QVERIFY(menuItem(context.get(), QStringLiteral("Delete"))->isEnabled());
     }
 
-    // Tools > Timeline Clip Notes (p.484).
+    // Note ID, Note Type and Note Color (2026.12 guide p.482-484; What's New 2026.12 p.16-17).
+    void noteFields() {
+        // Kept in the composition; old notes read with empty fields.
+        Sequence seq = Sequence::withDefaultTracks();
+        Segment s = seg(QStringLiteral("a"), QStringLiteral("V1"), 10);
+        s.setClipNote({QStringLiteral("17"), QStringLiteral("Circle"), QStringLiteral("#32a046"), QStringLiteral("Director circle take")});
+        seq.splice(QStringLiteral("V1"), 0, {s});
+        const Segment back = Sequence::fromJson(seq.toJson()).track(QStringLiteral("V1"))->segments.at(0);
+        QCOMPARE(back.clipNote(), s.clipNote());
+        // "The Timeline displays the note as "Note ID - Note Type - Timeline Note". Empty fields are omitted."
+        QCOMPARE(s.clipNote().label(), QStringLiteral("17 - Circle - Director circle take"));
+        QCOMPARE((ClipNote{{}, QStringLiteral("VFX"), QStringLiteral("#c83232"), {}}).label(), QStringLiteral("VFX"));
+        QVERIFY((ClipNote{{}, {}, QStringLiteral("#c83232"), {}}).isEmpty() == false);
+
+        // The dialog: the fields in the picture's order, and Remove.
+        ClipNoteDialog dialog(back.clipNote());
+        QCOMPARE(dialog.idEdit()->text(), QStringLiteral("17"));
+        QCOMPARE(dialog.colorMenu()->currentText(), QStringLiteral("Green"));
+        QVERIFY(dialog.removeButton()->isEnabled());
+        dialog.typeEdit()->setText(QStringLiteral("Select"));
+        dialog.colorMenu()->setCurrentIndex(0);
+        QCOMPARE(dialog.note(), (ClipNote{QStringLiteral("17"), QStringLiteral("Select"), {}, QStringLiteral("Director circle take")}));
+        dialog.removeButton()->click();
+        QVERIFY(dialog.result() == QDialog::Accepted && dialog.note().isEmpty());
+        QVERIFY(!ClipNoteDialog(ClipNote{}).removeButton()->isEnabled());
+
+        Composer composer;
+        Timeline timeline(composer);
+        timeline.resize(900, 300);
+        timeline.show();
+        BinItem item;
+        item.id = model::newItemId();
+        item.name = QStringLiteral("Cut");
+        item.kind = BinItemKind::Sequence;
+        item.editRate = Rational(25);
+        Sequence cut = Sequence::withDefaultTracks();
+        cut.splice(QStringLiteral("V1"), 0, {seg(QStringLiteral("a"), QStringLiteral("V1"), 50), seg(QStringLiteral("b"), QStringLiteral("V1"), 75)});
+        cut.storeIn(item);
+        composer.load(MonitorId::Record, QStringLiteral("bin"), item);
+        settle();
+        // Add Timeline Clip Note with every field; the Timeline shows the label.
+        timeline.setSelection({SegmentRef{QStringLiteral("V1"), 0}});
+        timeline.setNoteAsk([](const ClipNote&) {
+            return std::optional<ClipNote>(ClipNote{QStringLiteral("1"), QStringLiteral("Circle"), QStringLiteral("#32a046"), QStringLiteral("keep")});
+        });
+        QVERIFY(timeline.addClipNote());
+        menuItem(timeline.fastMenu()->findChild<QMenu*>(QStringLiteral("clipText")), QStringLiteral("Timeline Clip Notes"))->trigger();
+        Sequence shown = timeline.shown();
+        QVERIFY(timeline.clipText(*shown.track(QStringLiteral("V1")), shown.track(QStringLiteral("V1"))->segments.at(0))
+                    .endsWith(QStringLiteral("1 - Circle - keep")));
+        // A note of the colour alone is a note; Remove clears every field ("Removing a note clears all of its fields").
+        timeline.setSelection({SegmentRef{QStringLiteral("V1"), 50}});
+        timeline.setNoteAsk([](const ClipNote&) { return std::optional<ClipNote>(ClipNote{{}, {}, QStringLiteral("#c83232"), {}}); });
+        QVERIFY(timeline.addClipNote());
+        QVERIFY(recorded(composer).track(QStringLiteral("V1"))->segments.at(1).hasNote());
+
+        // The window: the new columns start hidden (the picture on What's New p.17), show and edit in place.
+        ClipNotesWindow window(timeline);
+        QTableWidget* table = window.table();
+        QCOMPARE(table->rowCount(), 2);
+        for (int c : {ClipNotesWindow::NoteColorColumn, ClipNotesWindow::NoteIdColumn, ClipNotesWindow::NoteTypeColumn}) {
+            QVERIFY(!window.isColumnShown(c));
+            window.setColumnShown(c, true);
+        }
+        QCOMPARE(ClipNotesWindow::columnName(ClipNotesWindow::NoteColumn), QStringLiteral("Timeline Note"));
+        QCOMPARE(table->item(0, ClipNotesWindow::NoteIdColumn)->text(), QStringLiteral("1"));
+        QCOMPARE(table->item(0, ClipNotesWindow::NoteColorColumn)->text(), QStringLiteral("Green"));
+        QCOMPARE(table->item(1, ClipNotesWindow::NoteColorColumn)->text(), QStringLiteral("Red"));
+        QVERIFY(table->item(0, ClipNotesWindow::NoteTypeColumn)->flags() & Qt::ItemIsEditable);
+        QVERIFY(!(table->item(0, ClipNotesWindow::NoteColorColumn)->flags() & Qt::ItemIsEditable));
+        table->item(0, ClipNotesWindow::NoteIdColumn)->setText(QStringLiteral("2"));
+        settle();
+        QCOMPARE(recorded(composer).track(QStringLiteral("V1"))->segments.at(0).noteId, QStringLiteral("2"));
+        // "Set [column] column for selected clips..." and the Note Color submenu, one undo step each.
+        table->selectAll();
+        QVERIFY(window.setColumnForSelected(ClipNotesWindow::NoteTypeColumn, QStringLiteral("VFX")));
+        QVERIFY(window.setColumnForSelected(ClipNotesWindow::NoteColorColumn, QStringLiteral("#3264c8")));
+        const Sequence set = recorded(composer); // kept: a range-for does not keep a temporary's track alive
+        for (const Segment& n : set.track(QStringLiteral("V1"))->segments) {
+            QCOMPARE(n.noteType, QStringLiteral("VFX"));
+            QCOMPARE(n.noteColor, QStringLiteral("#3264c8"));
+        }
+        timeline.perform(QStringLiteral("edit.undo"));
+        QCOMPARE(recorded(composer).track(QStringLiteral("V1"))->segments.at(1).noteColor, QStringLiteral("#c83232"));
+        timeline.perform(QStringLiteral("edit.redo"));
+        std::unique_ptr<QMenu> context(window.contextMenu(0));
+        QVERIFY(menuItem(context.get(), QStringLiteral("Set Note Type column for selected clips...")));
+        QVERIFY(context->findChild<QMenu*>(QStringLiteral("noteColorMenu")));
+        // Export to Text includes the shown fields.
+        table->clearSelection();
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("notes.txt"));
+        QVERIFY(window.exportText(path));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        QVERIFY(lines.at(0).endsWith(QStringLiteral("Timeline Note\tNote Color\tNote ID\tNote Type")));
+        QVERIFY(lines.at(1).endsWith(QStringLiteral("keep\tBlue\t2\tVFX")));
+        // The saved layout: order, visibility, widths, sort, frames.
+        table->horizontalHeader()->moveSection(table->horizontalHeader()->visualIndex(ClipNotesWindow::NoteIdColumn), 0);
+        window.setColumnShown(ClipNotesWindow::TrackColumn, false);
+        table->horizontalHeader()->resizeSection(ClipNotesWindow::NameColumn, 211);
+        table->sortByColumn(ClipNotesWindow::NameColumn, Qt::DescendingOrder);
+        window.setDurationAsFrames(true);
+        const QJsonObject layout = window.layout();
+        ClipNotesWindow again(timeline);
+        again.setLayout(layout);
+        QCOMPARE(again.table()->horizontalHeader()->logicalIndex(0), int(ClipNotesWindow::NoteIdColumn));
+        QVERIFY(!again.isColumnShown(ClipNotesWindow::TrackColumn));
+        QVERIFY(again.isColumnShown(ClipNotesWindow::NoteTypeColumn));
+        QCOMPARE(again.table()->horizontalHeader()->sectionSize(ClipNotesWindow::NameColumn), 211);
+        QCOMPARE(again.table()->horizontalHeader()->sortIndicatorSection(), int(ClipNotesWindow::NameColumn));
+        QCOMPARE(again.table()->horizontalHeader()->sortIndicatorOrder(), Qt::DescendingOrder);
+        QVERIFY(again.durationAsFrames());
+        // Delete clears every field.
+        table->selectAll();
+        window.deleteSelected();
+        const Sequence cleared = recorded(composer);
+        for (const Segment& n : cleared.track(QStringLiteral("V1"))->segments) QVERIFY(!n.hasNote());
+    }
+
+    // Tools > Timeline Clip Notes (p.484); its layout kept in the Timeline setting (What's New 2026.12 p.17).
     void toolsMenu() {
         QTemporaryDir dir;
         ext::ProviderRegistry providers;
@@ -217,6 +348,11 @@ private slots:
         QVERIFY(tool && tool->isEnabled());
         tool->trigger();
         QVERIFY(window.clipNotesWindow() && window.clipNotesWindow()->isVisible());
+        window.clipNotesWindow()->setColumnShown(ClipNotesWindow::NoteIdColumn, true);
+        QTRY_VERIFY(window.settings().value(QStringLiteral("Timeline"), QStringLiteral("clipNotesWindow")).toObject().contains(QStringLiteral("hidden")));
+        const QJsonArray hidden =
+            window.settings().value(QStringLiteral("Timeline"), QStringLiteral("clipNotesWindow")).toObject().value(QStringLiteral("hidden")).toArray();
+        QVERIFY(!hidden.contains(int(ClipNotesWindow::NoteIdColumn)));
         window.clipNotesWindow()->close();
     }
 };

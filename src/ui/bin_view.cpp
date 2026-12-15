@@ -1739,6 +1739,9 @@ BinView::BinView(BinDocument& document, QMenu* fastMenu, QWidget* parent)
     table_ = new QTableView(this);
     table_->setObjectName(QStringLiteral("binTable"));
     table_->setAccessibleName(tr("Bin contents")); // screen readers (10.3)
+    // The row height before the model: changing it on a header of 10,000 rows costs as much as the rest of opening the
+    // bin (lumenis_bench bin_show_10k), and applyDisplay() keeps it unless the font needs taller rows.
+    table_->verticalHeader()->setDefaultSectionSize(kRowHeight);
     table_->setModel(proxy_);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -1746,7 +1749,6 @@ BinView::BinView(BinDocument& document, QMenu* fastMenu, QWidget* parent)
     table_->setShowGrid(false);
     table_->setWordWrap(false);
     table_->verticalHeader()->hide();
-    table_->verticalHeader()->setDefaultSectionSize(kRowHeight);
     QHeaderView* header = table_->horizontalHeader();
     header->setSectionsMovable(true);
     header->setSectionsClickable(true);
@@ -1965,7 +1967,8 @@ void BinView::applyDisplay() {
     }
     // Rows grow by as much as a larger font is taller than the application's (10.3d), so the text is not cut; the
     // default font keeps the usual height, the same on every platform.
-    table_->verticalHeader()->setDefaultSectionSize(rowHeightFor(QFontMetrics(f)));
+    const int rowHeight = rowHeightFor(QFontMetrics(f));
+    if (table_->verticalHeader()->defaultSectionSize() != rowHeight) table_->verticalHeader()->setDefaultSectionSize(rowHeight);
 
     stack_->setCurrentIndex(static_cast<int>(d.mode));
     if (QAbstractButton* b = modes_->button(static_cast<int>(d.mode))) b->setChecked(true);

@@ -223,6 +223,19 @@ struct MotionAdapter {
     bool operator==(const MotionAdapter&) const = default;
 };
 
+// A Timeline Clip Note's fields together (2026.12 guide p.482-484; What's New 2026.12 p.16; docs/spec/clip-notes.md), as
+// the Edit Timeline Clip Note dialog edits them. Segment keeps them as note, noteId, noteType and noteColor.
+struct ClipNote {
+    QString id;
+    QString type;
+    QString color; // "#rrggbb", empty for none
+    QString text;
+    bool isEmpty() const { return id.isEmpty() && type.isEmpty() && color.isEmpty() && text.isEmpty(); }
+    // "The Timeline displays the note as "Note ID - Note Type - Timeline Note". Empty fields are omitted."
+    QString label() const;
+    bool operator==(const ClipNote&) const = default;
+};
+
 struct Segment {
     // The source clip's BinItem::id (empty for filler) and the bin it was in when edited in (may be
     // empty, e.g. for material from AAF).
@@ -287,6 +300,20 @@ struct Segment {
     // Add Timeline Clip Note (p.483): the segment's note, empty for none. A segment cut in two keeps
     // it on both parts.
     QString note;
+    // The note's Note ID, Note Type and Note Color ("#rrggbb", a colour of model::clipColors() or another) (2026.12
+    // guide p.482; What's New 2026.12 p.16). A note is any of the four set (hasNote()); "Removing a note clears all of
+    // its fields".
+    QString noteId;
+    QString noteType;
+    QString noteColor;
+    bool hasNote() const { return !note.isEmpty() || !noteId.isEmpty() || !noteType.isEmpty() || !noteColor.isEmpty(); }
+    ClipNote clipNote() const { return {noteId, noteType, noteColor, note}; }
+    void setClipNote(const ClipNote& n) {
+        noteId = n.id;
+        noteType = n.type;
+        noteColor = n.color;
+        note = n.text;
+    }
     // On a segment edited from a group clip (lumenis/model/group_clip.h): the camera angle it shows, an
     // index into the group's angles. Previous In Group and Next In Group change it (Editing Guide p.1131).
     std::optional<int> groupAngle;

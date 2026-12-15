@@ -244,6 +244,9 @@ QJsonObject segmentToJson(const Segment& s) {
     o.insert(QStringLiteral("in"), static_cast<qint64>(s.sourceIn));
     if (!s.localColor.isEmpty()) o.insert(QStringLiteral("localColor"), s.localColor);
     if (!s.note.isEmpty()) o.insert(QStringLiteral("note"), s.note);
+    if (!s.noteId.isEmpty()) o.insert(QStringLiteral("noteId"), s.noteId);
+    if (!s.noteType.isEmpty()) o.insert(QStringLiteral("noteType"), s.noteType);
+    if (!s.noteColor.isEmpty()) o.insert(QStringLiteral("noteColor"), s.noteColor);
     if (s.groupAngle) o.insert(QStringLiteral("groupAngle"), *s.groupAngle);
     if (!s.groupOffsets.isEmpty()) {
         QJsonArray offsets;
@@ -294,7 +297,12 @@ Segment segmentFromJson(const QJsonObject& o) {
     s.nest = o.value(QStringLiteral("nest")).toObject();
     s.nestIn = s.nest.isEmpty() ? 0 : o.value(QStringLiteral("nestIn")).toInteger();
     if (!s.isFiller()) s.localColor = o.value(QStringLiteral("localColor")).toString();
-    if (!s.isFiller()) s.note = o.value(QStringLiteral("note")).toString();
+    if (!s.isFiller()) {
+        s.note = o.value(QStringLiteral("note")).toString();
+        s.noteId = o.value(QStringLiteral("noteId")).toString();
+        s.noteType = o.value(QStringLiteral("noteType")).toString();
+        s.noteColor = o.value(QStringLiteral("noteColor")).toString();
+    }
     if (!s.isFiller() && o.contains(QStringLiteral("groupAngle"))) s.groupAngle = o.value(QStringLiteral("groupAngle")).toInt();
     if (!s.isFiller()) {
         for (const QJsonValue& v : o.value(QStringLiteral("groupOffsets")).toArray()) s.groupOffsets << v.toInteger();
@@ -2393,6 +2401,14 @@ int setDefaultClipPan(Sequence& sequence, const QString& track, std::int64_t sta
         s.hasPan = false;
         return true;
     });
+}
+
+QString ClipNote::label() const {
+    QStringList parts;
+    for (const QString& p : {id, type, text}) {
+        if (!p.isEmpty()) parts << p;
+    }
+    return parts.join(QStringLiteral(" - "));
 }
 
 } // namespace lumenis::model

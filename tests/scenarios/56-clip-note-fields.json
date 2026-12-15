@@ -1,0 +1,27 @@
+[
+  {
+    "name": "A clip note's Note ID, Note Type and Note Color travel with the clip when it is moved and copied; Remove clears every field",
+    "guide": "What's New 2026.12 p.16",
+    "clips": [{"name": "A"}, {"name": "B"}],
+    "sequence": {"tracks": {"V1": [["A", 0, 10], ["B", 0, 10]]}},
+    "steps": [
+      {"select": [["V1", 10]]},
+      {"clip_note": {"id": "17", "type": "VFX", "color": "#32a046", "text": "sky replacement"}},
+      {"move": [10, 1]},
+      {"select": [["V2", 20]]},
+      {"move": [-20, 0], "copy": true},
+      {"select": [["V1", 0]]},
+      {"clip_note": {"color": "#c83232"}},
+      {"command": "edit.undo"},
+      {"command": "edit.redo"},
+      {"select": [["V2", 20]]},
+      {"clip_note": {}}
+    ],
+    "expect": {
+      "V1": [["A", 0, 10]],
+      "V2": [["B", 0, 10, "V1"], ["filler", 10], ["B", 0, 10, "V1"]]},
+    "expect_note_fields": {
+      "V1": [["", "", "#c83232", ""]],
+      "V2": [["17", "VFX", "#32a046", "sky replacement"], ["", "", "", ""]]}
+  }
+]

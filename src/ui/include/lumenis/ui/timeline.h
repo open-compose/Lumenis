@@ -658,7 +658,15 @@ public:
     bool setLocalClipColor(const QString& hex);
     // Timeline Clip Notes (p.483-486). setClipNote() gives `segments` of the record sequence `note`
     // (empty deletes it), as one undo step; false if none of them is material or nothing changed.
+    // The text alone leaves the note's other fields as they are; a ClipNote sets all four (2026.12 guide p.482).
     bool setClipNote(const QList<model::SegmentRef>& segments, const QString& note);
+    bool setClipNote(const QList<model::SegmentRef>& segments, const model::ClipNote& note);
+    // One field of the notes of `segments`, as the Timeline Clip Notes window's in-place editing and "Set [column] column
+    // for selected clips..." do (What's New 2026.12 p.16): an undo step; false when nothing changed.
+    enum class ClipNoteField { Id, Type, Color, Text };
+    bool setClipNoteField(const QList<model::SegmentRef>& segments, ClipNoteField field, const QString& value);
+    // Remove (the dialog's button) and Delete (the window's): "Removing a note clears all of its fields".
+    bool removeClipNotes(const QList<model::SegmentRef>& segments);
     // Previous In Group (-1) and Next In Group (1) on the group segment at the Record monitor's position (p.1131), an
     // undo step; false (with a message) when there is none.
     bool stepGroupAngle(int step);
@@ -678,9 +686,10 @@ public:
     void setSoundOffset(SoundOffset offset) { soundOffset_ = std::move(offset); }
     // Right-click > Add Timeline Clip Note: "The Timeline Clip Note dialog box opens. Type your notes
     // in the text box, and click OK" (p.483). On the selected segments, else on `segment`. The dialog
-    // starts with the first one's note; tests answer it through setNoteAsk (nothing: Cancel).
+    // (ClipNoteDialog: Note ID, Note Type, Note Color and the note, 2026.12 guide p.482) starts with the first one's
+    // note; tests answer it through setNoteAsk (nothing: Cancel; an empty note: Remove).
     bool addClipNote(const std::optional<model::SegmentRef>& segment = {});
-    using NoteAsk = std::function<std::optional<QString>(const QString& current)>;
+    using NoteAsk = std::function<std::optional<model::ClipNote>(const model::ClipNote& current)>;
     void setNoteAsk(NoteAsk ask) { noteAsk_ = std::move(ask); }
 
     // Timeline > Add Filler at Start (p.462): Start Filler Duration's filler before everything, an
@@ -1615,6 +1624,8 @@ private:
     // The same with the transition given (an effect template's duration and alignment).
     bool addTransitions(model::Sequence& seq, const QList<model::TrimRoller>& cuts, const model::Transition& transition);
     bool commitSequence(const QString& description, const model::Sequence& seq);
+    bool changeClipNotes(const QList<model::SegmentRef>& segments, const std::function<void(model::ClipNote&)>& change,
+                         const QString& description);
     // The selected record audio tracks of `seq`, in order.
     QStringList selectedAudioTracks(const model::Sequence& seq) const;
     // The marked range of the Record monitor as the Fast menu commands use it (p.719).

@@ -1260,7 +1260,10 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   test `tst_bin_settings`); settings options from a later edition carry `"guide": "2026.12"` or
   `"whatsnew-2026.12"`. 15.2, AutoSequence's options and Spot to Timecode (docs/spec/autosequence.md:
   `model::spotToTimecode` in `src/model/auto_sequence.*`, `autosequence_dialogs.*`, `main_window_autosequence.cpp`,
-  `Timeline::spotClips`; test `tst_autosequence`, scenario `55-spot-to-timecode.json`), is done. Every GPU operation returns nothing
+  `Timeline::spotClips`; test `tst_autosequence`, scenario `55-spot-to-timecode.json`), is done. 15.3, the Timeline
+  Clip Note fields (docs/spec/clip-notes.md: `model::ClipNote` and `Segment::noteId`/`noteType`/`noteColor`,
+  `ClipNoteDialog` and the window's columns and saved layout in `clip_notes.*`, `Timeline::setClipNoteField`; test
+  `tst_clip_notes`, scenario `56-clip-note-fields.json`), is done. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
