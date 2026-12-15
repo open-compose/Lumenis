@@ -2279,6 +2279,89 @@ Speakers Again... asking for the number of speakers (`MainWindow::identifySpeake
 window" went to Identify Speakers Again instead: our Transcribe window chooses a sequence's tracks, and clips are
 transcribed without a dialog. 14.4, accuracy, is done but the owner's interviews: `scripts/diarization-corpus.py` makes six conversations of two to four LibriSpeech readers (48 test-clean utterances from a Hugging Face copy, fetched and checked by their hashes, never committed) and measures the diarization error rate with the number of speakers given and counted, in the workflow "Speaker diarization engine" on every platform and as ctest `diarization_corpus` where a build names the engine; its first runs gave 6.2% with the number given and 6.6% counted, and it fails above 9% and 10% (docs/spec/diarization.md "Accuracy"). Left: the owner tries it on their own interviews and panels, which sets the defaults.
 
+### Phase 15 — Media Composer 2026.12
+
+The owner's request (2026-12-15): take in what Avid's "What's New for Version 2026.12" adds. The 2026.12 Editing and
+FX Guides came out with it (both dated 2026-12-10, at the same addresses as 2026.8's, read 2026-12-15); every feature below
+is described there, so citations are "2026.12 guide p.N" (Editing) and "2026.12 FX Guide p.N". None needs hardware, a
+licence or a seat. One new dependency: ThorVG for Lottie (15.8).
+
+**Steps** (the small and medium ones first, the owner's order of 2026-12-15):
+
+- **15.0, the 2026.12 edition.** The page offsets from 2026.8 in docs/spec/ui-inventory.md "Editions", the Watch list
+  checked again, the new menu items entered in the inventory with their pages (Timeline > New > Audio Track > Adaptive and
+  Insert Track, File > Media > Set Custom Media Paths, Bin > Show/Hide Left Lock, Bin > Show/Hide Audio Waveform
+  Thumbnails, Bin > Spot to Timecode, the Script window's Restart and Show Restarts, Add Timeline Clip Note) and
+  `tests/data/menu_inventory.json` with them as each step lands.
+- **15.1, two bin options.**
+  - *15.1a, Bin Left Lock* (2026.12 guide p.272-273): Show/Hide Left Lock from the Bin menu, the bin's right-click and Fast
+    menus, in Text view only; kept per bin; the Interface setting's Bins tab gets Show Bin Left Lock by default for new
+    Bins (on) and Override Left Lock for all Bins to be Visible/Hidden (off), with the warning when the override wins.
+  - *15.1b, audio waveform thumbnails in Frame view* (p.252-255): Show/Hide Audio Waveform Thumbnails per bin; audio-only
+    clips drawn as their waveform from the project's WaveformCache (U1a), a grey placeholder while it is made, grey
+    "Audio Offline" for offline media; Show audio waveform by default for new Bins (on) and Override audio waveform for
+    all Bins to be (off). Test: `tst_bin_settings`.
+- **15.2, AutoSequence's options and Spot to Timecode** (p.497-499): the AutoSequence dialog's Start Timecode, Other TC
+  (Auxiliary TC1-5, Aux TC 24, Film TC, Sound TC) and Sequenced (Current sort order, Name Ascending/Descending), Separate by
+  Camera; Spot to Timecode from the Bin menu, the bin's and Record monitor's right-click menus, with Create New Tracks;
+  clips without the chosen timecode skipped with the message; Alt/Option skipping the dialog with the Timeline settings'
+  values. Builds on `model::autoSequence` (U2d). Tests: `tst_autosequence`, a scenario.
+- **15.3, Timeline Clip Note fields** (p.482-484): Note ID, Note Type and Note Color on `Segment::note` (U1c2), the Edit
+  Timeline Clip Note dialog with Remove, the Timeline's "Note ID - Note Type - Timeline Note"; the Timeline Clip Notes
+  tool's new columns, editing in place, Set [column] column for selected clips and the Note Color submenu, its saved
+  layout, Export to Text with the new fields; Duration from Start to End including transitions; older notes read with
+  empty fields. Tests: `tst_clip_notes`, a scenario.
+- **15.4, the Script window's additions** (p.574-580): the Find row always shown (Replace still in edit mode, behind Show
+  Replace tools); takes dragged to another place; slates and takes copied and pasted at a line, in the same script or
+  another, with their marks and colour ranges; Restart (a new take of the same clip after the selected one, marked at the
+  Source monitor's position) and Show Restarts joining back-to-back takes, kept in the Script setting. Builds on 8.3.
+  Tests: `tst_script`, `tst_script_ui`.
+- **15.5, Titler+ templates in the Effect Palette** (2026.12 FX Guide p.321-322): a Title Templates tab with
+  All, User Templates (kept outside the project, so every project sees them) and the template bins' own categories; List
+  and Frame views; New, Edit, Rename, Duplicate and Delete from its right-click menu; drops on a segment or an empty track.
+  Builds on 6.8c4. Tests: `tst_titler_templates`, `tst_effect_palette`.
+- **15.6, Custom Media Paths** (p.135-137): File > Media > Set Custom Media Paths and the Media Creation setting's
+  button; the window's Name, Folder and Status (Online, Online (read only), Offline, Offline (other platform)), Add,
+  Remove, Rescan, Rescan All Drives; each folder a media drive searched for its media folder, writable ones in the Media
+  Creation target menus; the list kept with the project's Media Creation setting, paths kept per operating system; the
+  guide's refusals (a drive's root, inside a media folder, nested in another path, a linked volume). Builds on
+  `media::setExtraMediaDrives`. Tests: `tst_managed_media`; the owner checks "Offline (other platform)" with one project
+  on Windows and the Mac.
+- **15.7, Adaptive audio tracks** (p.672-675), in four parts:
+  - *15.7a, the track and its clips:* a track format holding 1 to 16 discrete mono channels (no speaker layout), clips of
+    any channel count edited onto it, Timeline > New > Audio Track > Adaptive and the Insert Track dialog (Track Type,
+    Track Num); patching and editing rules; playback of each channel to the mix; saved, and read by older projects as
+    plain tracks. Builds on 5.6a's track formats.
+  - *15.7b, the channels:* double-click to show them under the clip (Double-Click to Show Nesting) in the Source and Record
+    Timelines, Step In/Out for channel editing (no new Adaptive track while inside), Waveform Options' Show Mix for
+    Adaptive / Show Track for Adaptive. Builds on 6.6's nests.
+  - *15.7c, the controls:* clip gain on the clip and per channel with "-- dB" when they differ, volume and pan on the
+    track only, the Audio Mixer in Clip mode with no pan when stepped in, one wide meter per Adaptive track, inserts
+    limited to mono effects with "Effect does not apply due to audio format mismatch.", AudioSuite on the clip or a channel.
+  - *15.7d, Set Multichannel Audio and mixdowns:* the dialog redesigned for several clips at once (Track, Format, Channel,
+    Actions, Show all channels) with "Only 2 of 5 selected clips support this edit." and Don't warn again; Adaptive in
+    Audio Mixdown, Multi-mix and the OP1a mixdown with 1 to 16 channels and Target Adaptive Track. Exports (AAF, OTIO, EDL)
+    write each channel as a mono track.
+  Tests: `tst_multichannel`, `tst_multichannel_ui`, `tst_mixdown`, scenarios; a real eight-channel polyWAV from the owner
+  if they have one.
+- **15.8, Lottie graphics** (2026.12 FX Guide p.219-220), in three parts:
+  - *15.8a, the renderer:* ThorVG (MIT, v1.1.4, checked 2026-12-15) built as its own target with only its Lottie loader and
+    software renderer, fetched and pinned like miniaudio; THIRD-PARTY-NOTICES.md; fuzz target `lottie` over its JSON;
+    frames rendered at the project's raster since Lottie is resolution independent.
+  - *15.8b, the Lottie effect:* applied to a clip, the Effect Editor's Select Lottie File opening the Select Lottie
+    Animation window (search, path, thumbnails, Browse, Refresh, Load), the animation kept with the effect, played over
+    the clip with its parameters (start frame, speed, loop, position, scale, rotation) keyframeable; renders and exports.
+  - *15.8c, the Lottie Editor:* Edit Lottie opening a viewer with transport and the animation's text layers, fonts and
+    speed, Reset, Save As (a modified copy for other projects), Cancel and Apply; "No text layers to edit" when the file
+    has none.
+  Tests: `tst_lottie`, `tst_lottie_ui` on our own test animations (the owner may add licensed ones with text layers).
+
+**Expect:** 15.1 to 15.6 extend what exists; 15.7 touches the audio model, mixing and every export, so it is the
+riskiest; 15.8 adds a dependency and the guide shows the Lottie Editor only as a picture, so where it is silent the
+editor is ours (Watch list).
+
+**Status (Phase 15, 2026-12-15):** planned. Next: 15.0 and 15.1.
+
 ## 6. Immediate next steps
 
 Updated 2026-11-17, after the first release (2026.1, Phase 12's status). The steps that build software are done; what
@@ -2312,7 +2395,7 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Phase 14, speaker identification in transcripts (sherpa-onnx; planned 2026-12-07). Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
+11. Phase 15, Media Composer 2026.12's additions (planned 2026-12-15: bin options, AutoSequence and Spot to Timecode, clip note fields, the Script window, Titler+ templates in the Effect Palette, Custom Media Paths, Adaptive audio tracks, Lottie). Phase 14, speaker identification in transcripts, is done but the owner's interviews. Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
 12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 

@@ -1252,7 +1252,9 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `media::clipSpeakers`, `model::reidentifySpeakers` keeping named speakers and `TranscriptLine::speakerSet` lines; test
   `tst_transcripts_ui identifiesSpeakers`), is done. 14.4, accuracy (`scripts/diarization-corpus.py` on LibriSpeech conversations, the diarization error rate in the
   workflow "Speaker diarization engine" and ctest `diarization_corpus`; docs/spec/diarization.md "Accuracy"), is done but
-  the owner's own interviews. Every GPU operation returns nothing
+  the owner's own interviews. Phase 15, Media Composer 2026.12's additions (ROADMAP: 15.0 the 2026.12 guides' edition, 15.1
+  bin Left Lock and waveform thumbnails ... 15.7 Adaptive audio tracks, 15.8 Lottie through ThorVG), is planned; the
+  2026.12 guides are cited "2026.12 guide p.N" and "2026.12 FX Guide p.N". Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit
