@@ -130,6 +130,21 @@ endif()
 
 include(cmake/CompilerWarnings.cmake)
 
+# The asan preset's Debug tests are each up to 900 MB, over 100 GB in all, and
+# outgrew the hosted runner's disk (BUILDING.md "No space left on device").
+# On Linux, packed relative relocations and compressed debug sections make
+# them about 40% smaller; the sanitizers' reports read both.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_FLAGS MATCHES "sanitize=address")
+    include(CheckLinkerFlag)
+    foreach(flag "-Wl,-z,pack-relative-relocs" "-Wl,--compress-debug-sections=zlib")
+        string(MAKE_C_IDENTIFIER "LUMENIS_LINKER${flag}" var)
+        check_linker_flag(CXX "${flag}" ${var})
+        if(${var})
+            add_link_options("${flag}")
+        endif()
+    endforeach()
+endif()
+
 # FFmpeg decodes and encodes media (Phase 2). Development builds use the
 # platform's FFmpeg; BUILDING.md says how to install it.
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)

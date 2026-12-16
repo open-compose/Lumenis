@@ -965,6 +965,11 @@ with the server". Under the `asan` preset `third_party/thorvg/CMakeLists.txt` no
 -fno-sanitize=all` (1.5 MB); the fuzz build still runs it under the sanitizers. Do the same for any large
 third-party library linked into the tests.
 
+That was not enough: each UI test is about 900 MB in this build (237 MB of it relocations, 230 MB debug
+information), and 105 of them come to about the 112 GB the runner has free after its cleanup. On Linux the
+top-level CMakeLists.txt now links sanitizer builds with `-z pack-relative-relocs` and
+`--compress-debug-sections=zlib`, which take a UI test to about 550 MB; ASan's reports and addr2line read both.
+
 ### CI: the macOS job is cancelled at once: "The configuration 'macos-14-arm64-us-default' is not supported"
 
 GitHub retired its macos-14 runner, the only one with Xcode 15 (seen 2026-11-16: the job is cancelled within a second,
