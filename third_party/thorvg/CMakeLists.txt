@@ -12,6 +12,10 @@ target_include_directories(lumenis_thorvg SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_D
 target_include_directories(lumenis_thorvg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} src/common src/renderer src/renderer/cpu_engine
                            src/modules/lottie src/modules/sfnt src/modules/png/static src/modules/jpg/static src/modules/raw)
 target_compile_definitions(lumenis_thorvg PUBLIC TVG_STATIC)
+if(WIN32)
+    # As ThorVG's src/meson.build: windows.h's min and max macros would break tvgMath.h.
+    target_compile_definitions(lumenis_thorvg PRIVATE NOMINMAX)
+endif()
 set_target_properties(lumenis_thorvg PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 if(MSVC)
     target_compile_options(lumenis_thorvg PRIVATE /w /bigobj)
