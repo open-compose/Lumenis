@@ -21,6 +21,14 @@ if(MSVC)
     target_compile_options(lumenis_thorvg PRIVATE /w /bigobj)
 else()
     target_compile_options(lumenis_thorvg PRIVATE -w)
+    if(CMAKE_CXX_FLAGS MATCHES "sanitize=address" AND NOT CMAKE_CXX_FLAGS MATCHES "fuzzer")
+        # The asan preset: ThorVG is linked into nearly every test, and built
+        # instrumented at -O0 with debug information it made the sanitizer job's
+        # Debug build outgrow the hosted runner's disk ("No space left on
+        # device", BUILDING.md). Build it optimised, uninstrumented and without
+        # debug information; the fuzz build still runs it under the sanitizers.
+        target_compile_options(lumenis_thorvg PRIVATE -O2 -g0 -fno-sanitize=all)
+    endif()
 endif()
 find_package(Threads REQUIRED)
 target_link_libraries(lumenis_thorvg PUBLIC Threads::Threads)

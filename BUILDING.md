@@ -959,6 +959,12 @@ the dependencies are in (the first hosted run, 2026-11-16). The `linux-asan` job
 it does not use (.NET, Android, GHC, CodeQL ...) and prints the free space before and after. If it fills up again,
 add more of the runner's preinstalled folders to that step.
 
+It filled up again when ThorVG came in (15.8, 2026-12-16): built instrumented at -O0 with debug information it was
+36 MB, linked into nearly every test, and the runner died with "No space left on device" or "lost communication
+with the server". Under the `asan` preset `third_party/thorvg/CMakeLists.txt` now builds it with `-O2 -g0
+-fno-sanitize=all` (1.5 MB); the fuzz build still runs it under the sanitizers. Do the same for any large
+third-party library linked into the tests.
+
 ### CI: the macOS job is cancelled at once: "The configuration 'macos-14-arm64-us-default' is not supported"
 
 GitHub retired its macos-14 runner, the only one with Xcode 15 (seen 2026-11-16: the job is cancelled within a second,
