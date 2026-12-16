@@ -57,6 +57,7 @@ add_library(lumenis_model STATIC
     matte_key_clip.cpp
     marker.cpp
     multichannel.cpp
+    adaptive_channels.cpp
     clip_coloring.cpp
     color_framing.cpp
     surround_pan.cpp
@@ -101,6 +102,7 @@ add_library(lumenis_model STATIC
     include/lumenis/model/timewarp.h
     include/lumenis/model/marker.h
     include/lumenis/model/multichannel.h
+    include/lumenis/model/adaptive_channels.h
     include/lumenis/model/clip_coloring.h
     include/lumenis/model/surround_pan.h
     include/lumenis/model/sync_dupes.h

@@ -75,6 +75,7 @@
 #include <limits>
 #include <cmath>
 #include <memory>
+#include <vector>
 
 // The Timeline window (Editing Guide ch. 15, 19, 20) and its tracks area.
 //
@@ -683,8 +684,9 @@ void TimelineView::paintEvent(QPaintEvent*) {
         } else if (const model::Track* t = r.exists ? seq.track(r.track) : nullptr) {
             // An expanded nest's tracks hold its material only over the segment (pictures on p.221): grey
             // outside it.
-            if (timeline_.isNestedRow(r.track)) {
-                if (const auto frames = timeline_.expandedFrames()) {
+            // Likewise an expanded Adaptive clip's channel tracks (ours).
+            if (timeline_.isNestedRow(r.track) || timeline_.isChannelRow(r.track)) {
+                if (const auto frames = timeline_.isChannelRow(r.track) ? timeline_.channelFrames() : timeline_.expandedFrames()) {
                     const double x0 = std::clamp(xFor(frames->first), static_cast<double>(header), static_cast<double>(width()));
                     const double x1 = std::clamp(xFor(frames->second), static_cast<double>(header), static_cast<double>(width()));
                     const QColor outside(0x88, 0x88, 0x88);
@@ -1455,8 +1457,23 @@ void TimelineView::paintWaveform(QPainter& p, const QRectF& box, const model::Tr
         right = std::min(right, xFor(marks.markedEnd() + 1));
     }
     if (right <= left) return;
-    const QList<int> order = timeline_.waveformChannels(t.format);
-    const int bands = std::max(static_cast<int>(order.size()), 1);
+    // Each band plots the sum of its channels: one channel each, as the track's format orders them; on an Adaptive
+    // track all of the clip's channels in one band (Show Mix for Adaptive, ours: as they play, each in the middle) or
+    // one band each (Show Track for Adaptive), 2026.12 guide p.673-674.
+    QList<QList<int>> order;
+    if (t.format == model::AudioFormat::Adaptive) {
+        const int channels = model::segmentChannels(t, s);
+        QList<int> all;
+        for (int k = 0; k < channels; ++k) {
+            if (d.adaptiveChannelWaveforms) order << QList<int>{k};
+            all << k;
+        }
+        if (!d.adaptiveChannelWaveforms) order << all;
+    } else {
+        for (int k : timeline_.waveformChannels(t.format)) order << QList<int>{k};
+    }
+    if (order.isEmpty()) order << QList<int>{0};
+    const int bands = static_cast<int>(order.size());
     const double bandHeight = (box.height() - 2) / bands;
     const double zoom = std::pow(2.0, d.waveformZoom);
     const double clipRate = clip->editRate.toDouble();
@@ -1470,11 +1487,16 @@ void TimelineView::paintWaveform(QPainter& p, const QRectF& box, const model::Tr
             p.setPen(QColor(kRowLine));
             p.drawLine(QPointF(left, top), QPointF(right, top));
         }
-        const int track = ref->number - 1 + order.value(b, 0);
-        const auto channel = link->channelOf(track);
-        if (!channel) continue;
-        const auto waveform = timeline_.waveforms().get({link->audioFile(track), channel->first, channel->second});
-        if (!waveform || waveform->sampleRate <= 0) continue;
+        std::vector<std::shared_ptr<const media::Waveform>> waves;
+        for (int k : order.at(b)) {
+            const int track = ref->number - 1 + k;
+            const auto channel = link->channelOf(track);
+            if (!channel) continue;
+            auto w = timeline_.waveforms().get({link->audioFile(track), channel->first, channel->second});
+            if (w && w->sampleRate > 0 && (waves.empty() || w->sampleRate == waves.front()->sampleRate)) waves.push_back(std::move(w));
+        }
+        if (waves.empty()) continue;
+        const media::Waveform* waveform = waves.front().get();
         const bool mismatched = timeline_.showsMismatchedRates() && waveform->sampleRate != timeline_.projectSampleRate();
         const QColor plotColor = QColor::fromRgba(mismatched ? Timeline::kMismatchedWaveformColor : Timeline::kWaveformColor);
         const double middle = top + bandHeight / 2;
@@ -1502,8 +1524,14 @@ void TimelineView::paintWaveform(QPainter& p, const QRectF& box, const model::Tr
             const double r0 = exactFrameAt(x);
             const double r1 = exactFrameAt(x + 1);
             const std::int64_t from = sampleAt(r0);
-            auto [lo, hi] = smooth ? waveform->smoothAt((exactSampleAt(r0) + exactSampleAt(r1)) / 2)
-                                   : waveform->range(from, std::max(sampleAt(r1), from + 1));
+            float lo = 0.0f;
+            float hi = 0.0f;
+            for (const auto& w : waves) {
+                const auto [l, h] = smooth ? w->smoothAt((exactSampleAt(r0) + exactSampleAt(r1)) / 2)
+                                           : w->range(from, std::max(sampleAt(r1), from + 1));
+                lo += l;
+                hi += h;
+            }
             if (d.outputLevels) {
                 // What plays there: the clip gain and the volume automation.
                 const double db = model::volumeAt(s, static_cast<double>(s.sourceIn) + (r0 - static_cast<double>(at)));
@@ -2766,10 +2794,18 @@ void Timeline::sync() {
         const model::LoadedClip* rec = composer_.state(MonitorId::Record).current();
         if (!rec || rec->item.id != nests_.last().itemId) nests_.clear();
     }
-    // Likewise an expanded nest.
+    // Likewise an expanded nest, and an Adaptive clip's channels.
     if (expanded_) {
         const model::LoadedClip* rec = composer_.state(MonitorId::Record).current();
         if (!rec || rec->item.id != expanded_->itemId) expanded_.reset();
+    }
+    if (channels_) {
+        const model::LoadedClip* rec = composer_.state(MonitorId::Record).current();
+        if (!rec || rec->item.id != channels_->itemId) channels_.reset();
+    }
+    if (sourceChannels_) {
+        const model::LoadedClip* src = composer_.state(MonitorId::Source).current();
+        if (!src || src->item.id != sourceChannels_->itemId) sourceChannels_.reset();
     }
     const model::MonitorState& s = composer_.state(shownMonitor());
     const model::LoadedClip* clip = s.current();
@@ -2790,6 +2826,11 @@ void Timeline::sync() {
                     seg.name = item.name;
                     seg.sourceTrack = t;
                     seg.length = item.durationFrames;
+                    // An Adaptive group shows as an Adaptive track of its channels (2026.12 guide p.673).
+                    if (model::sourceFormat(item, t) == model::AudioFormat::Adaptive) {
+                        track->format = model::AudioFormat::Adaptive;
+                        seg.channels = model::sourceChannelCount(item, t);
+                    }
                     // "If you use the Toggle Source/Record button to view the Timeline for a mixed rate
                     // clip loaded in the Source monitor, you also see the green dot" (p.470).
                     seg.adapter = model::adapterOf(item);
@@ -2803,6 +2844,14 @@ void Timeline::sync() {
         }
     } else {
         shown_ = model::Sequence();
+    }
+    // The Source Timeline's expanded Adaptive clip (expandChannels()).
+    sourceExpansion_.reset();
+    if (showSource_ && sourceChannels_) {
+        if (const auto expanded = model::expandChannels(shown_, sourceChannels_->track, sourceChannels_->frame)) {
+            shown_ = expanded->first;
+            sourceExpansion_ = expanded->second;
+        }
     }
     const model::MonitorState& source = composer_.state(MonitorId::Source);
     const QStringList sourceBefore = patch_.sourceTracks();
@@ -3171,6 +3220,17 @@ QMenu* Timeline::fastMenu() {
     levels->addAction(waveformOptions->actions().constLast());
     waveformOptions->addSeparator();
     check(waveformOptions, tr("Full Height"), display_.fullHeight, [this](bool v) { setWaveformLevels(display_.outputLevels, v); });
+    // "Show Mix for Adaptive / Show Track for Adaptive" (2026.12 guide p.674).
+    waveformOptions->addSeparator();
+    auto* adaptive = new QActionGroup(waveformOptions);
+    check(waveformOptions, tr("Show Mix for Adaptive"), !display_.adaptiveChannelWaveforms, [this](bool v) {
+        if (v) setAdaptiveWaveforms(false);
+    });
+    adaptive->addAction(waveformOptions->actions().constLast());
+    check(waveformOptions, tr("Show Track for Adaptive"), display_.adaptiveChannelWaveforms, [this](bool v) {
+        if (v) setAdaptiveWaveforms(true);
+    });
+    adaptive->addAction(waveformOptions->actions().constLast());
     connect(m->addAction(tr("Clip Color...")), &QAction::triggered, this, &Timeline::openClipColorDialog);
     // Segment Selection and Mark IO Selection (p.593): Default, or a colour from the palette.
     addClipColorMenu(m, tr("Segment Selection"), [this](const QString& hex) {
@@ -3596,8 +3656,13 @@ bool Timeline::perform(const QString& id) {
         addTrack(TrackKind::Audio, AudioFormat::Surround71);
     } else if (id == QLatin1String("timeline.new.audio_track.adaptive")) {
         // "A new Adaptive track is added to the sequence. The track initially appears as a single-channel track and
-        // displays the channel configuration of the clips edited onto it" (2026.12 guide p.673).
-        addTrack(TrackKind::Audio, AudioFormat::Adaptive);
+        // displays the channel configuration of the clips edited onto it" (2026.12 guide p.673). "You cannot create a
+        // new Adaptive track while stepped into an Adaptive track" (p.673).
+        if (areChannelsSteppedIn()) {
+            fail(tr("You cannot create a new Adaptive track while you are stepped into an Adaptive track."));
+        } else {
+            addTrack(TrackKind::Audio, AudioFormat::Adaptive);
+        }
     } else if (id == QLatin1String("timeline.new.insert_track")) {
         askInsertTrack();
     } else if (id == QLatin1String("timeline.new.data_track")) {
@@ -4010,6 +4075,9 @@ void Timeline::addTrack(model::TrackKind kind, model::AudioFormat format) {
 
 bool Timeline::insertTrack(model::TrackKind kind, int number, model::AudioFormat format) {
     message_.clear();
+    if (format == model::AudioFormat::Adaptive && areChannelsSteppedIn()) {
+        return fail(tr("You cannot create a new Adaptive track while you are stepped into an Adaptive track."));
+    }
     const model::LoadedClip* rec = recordSequence();
     if (!rec) return false;
     model::Sequence seq = model::Sequence::fromItem(rec->item);
@@ -4041,11 +4109,18 @@ void Timeline::askInsertTrack() {
 // Every undoable change ends here: an undo step for the Record monitor's bin, then the new item
 // is stored. restore() stores an item in its bin and updates the Composer's loaded copy; undo
 // and redo use it directly.
-void Timeline::commit(const QString& description, const model::BinItem& before, model::BinItem after) {
+bool Timeline::commit(const QString& description, const model::BinItem& before, model::BinItem after) {
+    // The channel tracks of an Adaptive clip show its channels (expandChannels()): a change to them alone is refused.
+    if (channels_ && after.id == channels_->itemId &&
+        !model::keepsChannels(model::Sequence::fromItem(before), model::Sequence::fromItem(after), channels_->expansion)) {
+        return fail(tr("The channel tracks show the Adaptive clip's channels. Edit the clip on its own track, or step out "
+                       "first."));
+    }
     const model::LoadedClip* rec = composer_.state(MonitorId::Record).current();
     const QString binId = rec ? rec->binId : QString();
     history_.push(model::EditStep{description, binId, before, after, std::nullopt});
     restore(binId, after);
+    return true;
 }
 
 void Timeline::restore(const QString& binId, const model::BinItem& item) {
@@ -4059,6 +4134,12 @@ void Timeline::restore(const QString& binId, const model::BinItem& item) {
     // Nor is an expanded nest's (expandNest()).
     if (expanded_ && item.id == expanded_->itemId) {
         storeExpanded(item);
+        emit sequenceEdited();
+        return;
+    }
+    // Nor the Adaptive channels' (expandChannels()).
+    if (channels_ && item.id == channels_->itemId) {
+        storeChannels(item);
         emit sequenceEdited();
         return;
     }
@@ -4102,17 +4183,20 @@ namespace {
 struct DetachedId {
     QString parent;
     bool expanded = false;
+    bool channels = false; // Adaptive channels ("/channels:", Timeline::expandChannels)
     QString track;
     std::int64_t start = 0;
 };
 std::optional<DetachedId> detachedId(const QString& id) {
     const qsizetype nest = id.lastIndexOf(QLatin1String("/nest:"));
     const qsizetype expand = id.lastIndexOf(QLatin1String("/expand:"));
-    const qsizetype at = std::max(nest, expand);
+    const qsizetype channels = id.lastIndexOf(QLatin1String("/channels:"));
+    const qsizetype at = std::max({nest, expand, channels});
     if (at < 0) return std::nullopt;
     DetachedId d;
     d.parent = id.left(at);
-    d.expanded = expand > nest;
+    d.channels = at == channels;
+    d.expanded = !d.channels && expand > nest;
     const QStringList parts = id.mid(at + 1).split(QLatin1Char(':'));
     if (parts.size() != 3) return std::nullopt;
     d.track = parts.at(1);
@@ -4132,6 +4216,12 @@ std::optional<model::BinItem> Timeline::currentItem(const QString& binId, const 
     const model::Sequence seq = model::Sequence::fromItem(*parent);
     model::BinItem item = *parent;
     item.id = id;
+    if (d->channels) {
+        const auto expanded = d->start < 0 ? model::expandTrackChannels(seq, d->track) : model::expandChannels(seq, d->track, d->start);
+        if (!expanded) return std::nullopt;
+        expanded->first.storeIn(item);
+        return item;
+    }
     if (d->expanded) {
         const auto expanded = model::expandNest(seq, d->track, d->start);
         if (!expanded) return std::nullopt;
@@ -4151,7 +4241,11 @@ bool Timeline::storeDetached(const QString& binId, const model::BinItem& item) {
     auto parent = currentItem(binId, d->parent);
     if (!parent) return true; // nowhere to go: dropped rather than stored as a bin item
     model::Sequence seq = model::Sequence::fromItem(*parent);
-    if (d->expanded) {
+    if (d->channels) {
+        if (!pastChannels_.contains(item.id)) return true;
+        std::optional<model::ChannelExpansion> e = pastChannels_.value(item.id);
+        seq = model::collapseChannels(model::Sequence::fromItem(item), e);
+    } else if (d->expanded) {
         if (!pastExpansions_.contains(item.id)) return true;
         std::optional<model::NestExpansion> e = pastExpansions_.value(item.id);
         seq = model::collapseExpansion(model::Sequence::fromItem(item), e);
@@ -4256,7 +4350,141 @@ bool Timeline::closeNest() {
     return true;
 }
 
+// ---- The channels of Adaptive clips (2026.12 guide p.673; ROADMAP 15.7b)
+
+const model::ChannelExpansion* Timeline::shownChannels() const {
+    if (showSource_) return sourceExpansion_ ? &*sourceExpansion_ : nullptr;
+    return channels_ ? &channels_->expansion : nullptr;
+}
+
+bool Timeline::areChannelsShown() const {
+    return shownChannels() != nullptr;
+}
+
+bool Timeline::isChannelRow(const QString& track) const {
+    const model::ChannelExpansion* e = shownChannels();
+    return e && e->isChannel(track);
+}
+
+std::optional<std::pair<std::int64_t, std::int64_t>> Timeline::channelFrames() const {
+    const model::ChannelExpansion* e = shownChannels();
+    if (!e || e->whole) return std::nullopt;
+    return std::pair{e->start, e->start + e->length};
+}
+
+QString Timeline::unexpandedTrack(const QString& track) const {
+    const model::ChannelExpansion* e = shownChannels();
+    const auto ref = model::parseTrackName(track);
+    const auto base = e ? model::parseTrackName(e->track) : std::nullopt;
+    if (!ref || !base || ref->kind != model::TrackKind::Audio || ref->number <= base->number + e->channels) return track;
+    return model::trackName(model::TrackKind::Audio, ref->number - e->channels);
+}
+
+void Timeline::storeChannels(const model::BinItem& item) {
+    if (!channels_) return;
+    std::optional<model::ChannelExpansion> e = channels_->expansion;
+    const model::Sequence outer = model::collapseChannels(model::Sequence::fromItem(item), e);
+    outer.storeIn(channels_->parent);
+    channels_->parent.modified = QDateTime::currentDateTimeUtc();
+    if (store_) store_(channels_->binId, channels_->parent, false);
+    composer_.updateItem(channels_->parent);
+    const auto again = e ? model::expandAgain(outer, *e) : std::nullopt;
+    if (!again) {
+        // The clip or its track is gone: the sequence is shown again.
+        const ChannelView gone = *channels_;
+        channels_.reset();
+        const std::int64_t position = composer_.state(MonitorId::Record).position();
+        composer_.load(MonitorId::Record, gone.binId, gone.parent);
+        composer_.state(MonitorId::Record).remove(gone.itemId);
+        composer_.moveTo(MonitorId::Record, position);
+        sync();
+        emit changed();
+        return;
+    }
+    channels_->expansion = again->second;
+    pastChannels_.insert(channels_->itemId, again->second);
+    model::BinItem shown = item;
+    again->first.storeIn(shown);
+    composer_.updateItem(shown);
+}
+
+bool Timeline::showChannels(const std::optional<std::pair<model::Sequence, model::ChannelExpansion>>& expanded) {
+    const model::LoadedClip* rec = recordSequence();
+    if (!rec || !expanded) return false;
+    const model::ChannelExpansion& e = expanded->second;
+    model::BinItem item = rec->item;
+    item.id = QStringLiteral("%1/channels:%2:%3").arg(rec->item.id, e.track).arg(e.whole ? -1 : e.start);
+    expanded->first.storeIn(item);
+    channels_ = ChannelView{rec->binId, rec->item, item.id, e};
+    pastChannels_.insert(item.id, e);
+    const std::int64_t position = composer_.state(MonitorId::Record).position();
+    composer_.load(MonitorId::Record, rec->binId, item);
+    composer_.moveTo(MonitorId::Record, position);
+    sync();
+    emit changed();
+    return true;
+}
+
+bool Timeline::expandChannels(const QString& track, std::int64_t frame) {
+    message_.clear();
+    if (showSource_) {
+        // The Source Timeline shows them; nothing is stored.
+        const model::LoadedClip* clip = composer_.state(MonitorId::Source).current();
+        if (!clip) return fail(tr("Load a clip into the Source monitor first."));
+        const QString name = unexpandedTrack(track);
+        sourceChannels_ = SourceChannels{clip->item.id, name, frame};
+        sync();
+        if (!sourceExpansion_) {
+            sourceChannels_.reset();
+            sync();
+            return fail(tr("There is no Adaptive clip there to show the channels of."));
+        }
+        emit changed();
+        return true;
+    }
+    const QString name = unexpandedTrack(track);
+    if (channels_) closeChannels();
+    if (expanded_) closeNest();
+    const model::LoadedClip* rec = recordSequence();
+    if (!rec) return false;
+    const auto expanded = model::expandChannels(model::Sequence::fromItem(rec->item), name, frame);
+    if (!expanded) return fail(tr("There is no Adaptive clip there to show the channels of."));
+    return showChannels(expanded);
+}
+
+bool Timeline::closeChannels() {
+    if (showSource_) {
+        if (!sourceChannels_) return fail(tr("No Adaptive clip's channels are shown."));
+        sourceChannels_.reset();
+        sync();
+        emit changed();
+        return true;
+    }
+    if (!channels_) return fail(tr("No Adaptive clip's channels are shown."));
+    const ChannelView c = *channels_;
+    channels_.reset();
+    const std::int64_t position = composer_.state(MonitorId::Record).position();
+    composer_.load(MonitorId::Record, c.binId, c.parent);
+    composer_.state(MonitorId::Record).remove(c.itemId);
+    composer_.moveTo(MonitorId::Record, position);
+    sync();
+    emit changed();
+    return true;
+}
+
 bool Timeline::doubleClickTrack(const QString& track, std::int64_t frame) {
+    // An Adaptive clip's channels: "Double-click the Adaptive clip in the Timeline ... This works in both the Source and
+    // Record Timelines. Double-click the clip again to collapse it" (What's New 2026.12 p.3), with Double-Click to Show
+    // Nesting (p.673). Stepped in, the channels stay until Step Out.
+    if (const model::ChannelExpansion* e = shownChannels(); e && !e->whole) {
+        const bool onClip = track == e->track && frame >= e->start && frame < e->start + e->length;
+        if (onClip || e->isChannel(track)) return closeChannels();
+    }
+    if (options_.doubleClickNesting && !areChannelsSteppedIn()) {
+        const model::Track* t = shown_.track(track);
+        const int i = t && t->format == model::AudioFormat::Adaptive && frame >= 0 ? t->segmentAt(frame) : -1;
+        if (i >= 0 && !t->segments.at(i).isFiller()) return expandChannels(track, frame);
+    }
     if (showSource_) return false;
     // "Double-click the main track for the nested effect ... to close the nested tracks again" (p.221), or
     // "Double-click the effect's icon in the Timeline" (p.220).
@@ -4270,7 +4498,28 @@ bool Timeline::doubleClickTrack(const QString& track, std::int64_t frame) {
 }
 
 bool Timeline::stepIn() {
-    // Step In works on the sequence itself: an expanded nest is closed first.
+    // An Adaptive track's channels: "Select the Adaptive track in the Timeline. Click the Step In button. The Timeline
+    // displays each channel of the track as a separate track" (What's New 2026.12 p.3), the highest selected one.
+    if (areChannelsSteppedIn()) return fail(tr("The Timeline is already inside an Adaptive track."));
+    if (!showSource_) {
+        const model::LoadedClip* rec = recordSequence();
+        if (!rec) return false;
+        const model::Sequence shown = model::Sequence::fromItem(rec->item);
+        for (const QString& name : patch_.selectedRecordTracks(shown)) {
+            const model::Track* t = shown.track(name);
+            if (!t || t->format != model::AudioFormat::Adaptive || isChannelRow(name)) continue;
+            const QString track = unexpandedTrack(name);
+            if (channels_) closeChannels();
+            if (expanded_) closeNest();
+            rec = recordSequence();
+            if (!rec) return false;
+            const auto expanded = model::expandTrackChannels(model::Sequence::fromItem(rec->item), track);
+            if (!expanded) return fail(tr("The sequence has no room for the channel tracks."));
+            return showChannels(expanded);
+        }
+    }
+    // Step In works on the sequence itself: an expanded nest or clip's channels are closed first.
+    if (channels_) closeChannels();
     if (expanded_) closeNest();
     const model::LoadedClip* rec = recordSequence();
     if (!rec) return false;
@@ -4325,6 +4574,8 @@ bool Timeline::stepIn() {
 }
 
 bool Timeline::stepOut() {
+    // "When you are finished, click the Step Out button to return to the sequence" (p.673).
+    if (areChannelsSteppedIn()) return closeChannels();
     if (nests_.isEmpty()) return fail(tr("The Timeline is not inside a nest."));
     const NestLevel level = nests_.takeLast();
     const std::int64_t position = composer_.state(MonitorId::Record).position();
@@ -6598,8 +6849,7 @@ bool Timeline::commitSequence(const QString& description, const model::Sequence&
     model::BinItem after = before;
     seq.storeIn(after);
     after.modified = QDateTime::currentDateTimeUtc();
-    commit(description, before, after);
-    return true;
+    return commit(description, before, after);
 }
 
 // Puts `effect` as a transition of the default length, centred on each cut, on `seq` (not yet
@@ -8092,6 +8342,11 @@ void Timeline::setWaveformLevels(bool output, bool fullHeight) {
     view_->update();
 }
 
+void Timeline::setAdaptiveWaveforms(bool channels) {
+    display_.adaptiveChannelWaveforms = channels;
+    view_->update();
+}
+
 bool Timeline::zoomWaveform(int steps) {
     const int to = std::clamp(display_.waveformZoom + steps, -3, 4);
     if (to == display_.waveformZoom) return false;
@@ -8324,6 +8579,7 @@ QJsonObject Timeline::displayToJson(const Display& d) {
         {QStringLiteral("waveform"), d.waveform},
         {QStringLiteral("outputLevels"), d.outputLevels},
         {QStringLiteral("fullHeight"), d.fullHeight},
+        {QStringLiteral("adaptiveChannelWaveforms"), d.adaptiveChannelWaveforms},
         {QStringLiteral("waveformZoom"), d.waveformZoom},
         {QStringLiteral("perTrack"), d.perTrack},
         {QStringLiteral("trackControlPanel"), d.trackControlPanel},
@@ -8387,6 +8643,7 @@ Timeline::Display Timeline::displayFromJson(const QJsonObject& o) {
     flag("waveform", d.waveform);
     flag("outputLevels", d.outputLevels);
     flag("fullHeight", d.fullHeight);
+    flag("adaptiveChannelWaveforms", d.adaptiveChannelWaveforms);
     flag("perTrack", d.perTrack);
     flag("trackControlPanel", d.trackControlPanel);
     flag("dupeVideo", d.dupeVideo);

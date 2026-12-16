@@ -1,7 +1,9 @@
 // Multichannel audio tracks (model/multichannel.h; Editing Guide p.629, p.670-672, p.734-736;
 // docs/spec/multichannel.md): track formats on clips, the source tracks they make, editing them onto
 // tracks of their format, and Split Track to Mono. Adaptive tracks (2026.12 guide p.672-675): Adaptive groups on clips,
-// any source track edited onto an Adaptive track with its channel count, inserting tracks, the composition.
+// any source track edited onto an Adaptive track with its channel count, inserting tracks, the composition; the channels
+// as tracks of their own under a clip or the whole track (adaptiveChannels, 15.7b).
+#include "lumenis/model/adaptive_channels.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/multichannel.h"
 #include "lumenis/model/sequence.h"
@@ -199,6 +201,99 @@ private slots:
         QVERIFY(ins.track(QStringLiteral("V2")));
         QVERIFY(ins.insertTrack(TrackKind::Data, 1));
         QVERIFY(!ins.insertTrack(TrackKind::Data, 1));      // one data track
+    }
+
+    // "You can expand an Adaptive clip to view and edit its individual channels, or step into the track" (2026.12 guide
+    // p.673): channel tracks under the Adaptive track, taken apart again.
+    void adaptiveChannels() {
+        Sequence seq;
+        seq.ensureTrack(QStringLiteral("V1"));
+        Track* adaptive = seq.ensureTrack(QStringLiteral("A1"), AudioFormat::Adaptive);
+        Segment four = material("A3", 10);
+        four.channels = 4;
+        four.gain = -3;
+        Segment two = material("A1", 6);
+        two.channels = 2;
+        adaptive->segments = {Segment::filler(5), four, two};
+        seq.ensureTrack(QStringLiteral("A2"))->segments = {material("A9", 20)};
+        seq.ensureTrack(QStringLiteral("A3"))->customName = QStringLiteral("Music");
+
+        // A channel as a mono segment of its own source channel.
+        const Segment third = channelSegment(four, 2);
+        QCOMPARE(third.sourceTrack, QStringLiteral("A5"));
+        QCOMPARE(third.channels, 0);
+        QCOMPARE(third.gain, -3.0);
+        QVERIFY(channelSegment(two, 2).isFiller());
+        QCOMPARE(channelSegment(two, 2).length, 6);
+
+        // The clip at frame 7: four channel tracks under A1, A2 and A3 moved down to A6 and A7.
+        QVERIFY(!expandChannels(seq, QStringLiteral("A1"), 2));  // filler
+        QVERIFY(!expandChannels(seq, QStringLiteral("A2"), 7));  // not Adaptive
+        auto one = expandChannels(seq, QStringLiteral("A1"), 7);
+        QVERIFY(one);
+        const Sequence& x = one->first;
+        const ChannelExpansion& e = one->second;
+        QCOMPARE(e.channels, 4);
+        QCOMPARE(e.start, 5);
+        QCOMPARE(e.length, 10);
+        QCOMPARE(x.trackNames(), (QStringList{"V1", "A1", "A2", "A3", "A4", "A5", "A6", "A7"}));
+        QVERIFY(e.isChannel(QStringLiteral("A2")) && e.isChannel(QStringLiteral("A5")) && !e.isChannel(QStringLiteral("A6")));
+        QCOMPARE(x.track(QStringLiteral("A2"))->customName, QStringLiteral("A1.1"));
+        QCOMPARE(x.track(QStringLiteral("A4"))->segments.last().sourceTrack, QStringLiteral("A5"));
+        QCOMPARE(x.track(QStringLiteral("A4"))->segments.first(), Segment::filler(5));
+        QCOMPARE(x.track(QStringLiteral("A4"))->length(), 15); // only under the clip
+        QCOMPARE(x.track(QStringLiteral("A6"))->customName, QStringLiteral("A2"));
+        QCOMPARE(x.track(QStringLiteral("A7"))->customName, QStringLiteral("Music")); // its own name kept
+        std::optional<ChannelExpansion> follow = e;
+        QCOMPARE(collapseChannels(x, follow).toJson(), seq.toJson());
+        QVERIFY(follow);
+
+        // Step In: every clip's channels, as many tracks as the widest clip holds.
+        auto whole = expandTrackChannels(seq, QStringLiteral("A1"));
+        QVERIFY(whole);
+        QCOMPARE(whole->second.channels, 4);
+        QVERIFY(whole->second.whole);
+        const Track* first = whole->first.track(QStringLiteral("A2"));
+        QCOMPARE(first->segments.size(), 3);
+        QCOMPARE(first->segments.at(2).sourceTrack, QStringLiteral("A1"));
+        const Track* fourth = whole->first.track(QStringLiteral("A5"));
+        QVERIFY(fourth->segments.size() < 3 || fourth->segments.at(2).isFiller()); // the stereo clip has no fourth channel
+        std::optional<ChannelExpansion> wholeFollow = whole->second;
+        QCOMPARE(collapseChannels(whole->first, wholeFollow).toJson(), seq.toJson());
+
+        // A change to the clip and its channels together is kept; to the channels alone, refused; elsewhere, kept.
+        Sequence moved = x;
+        moved.track(QStringLiteral("A6"))->segments.first().gain = -6; // another track
+        QVERIFY(keepsChannels(x, moved, e));
+        Sequence alone = x;
+        alone.track(QStringLiteral("A3"))->segments.last().gain = 4;  // a channel only (15.7c gives it its own gain)
+        QVERIFY(!keepsChannels(x, alone, e));
+        Sequence together = x;
+        together.track(QStringLiteral("A1"))->segments[1].gain = 2; // the expanded clip, and each of its channels
+        for (const QString& t : {QStringLiteral("A2"), QStringLiteral("A3"), QStringLiteral("A4"), QStringLiteral("A5")}) {
+            together.track(t)->segments.last().gain = 2;
+        }
+        QVERIFY(keepsChannels(x, together, e));
+        // The clip followed when an edit moves it; gone when it is removed.
+        Sequence shifted = x;
+        shifted.track(QStringLiteral("A1"))->segments.first().length = 8;
+        std::optional<ChannelExpansion> f2 = e;
+        const Sequence back = collapseChannels(shifted, f2);
+        QVERIFY(f2);
+        QCOMPARE(f2->start, 8);
+        const auto again = expandAgain(back, *f2);
+        QVERIFY(again);
+        QCOMPARE(again->first.track(QStringLiteral("A2"))->segments.first(), Segment::filler(8));
+        Sequence removed = x;
+        removed.track(QStringLiteral("A1"))->segments = {Segment::filler(21)};
+        std::optional<ChannelExpansion> f3 = e;
+        collapseChannels(removed, f3);
+        QVERIFY(!f3);
+        // Past the track limit: nothing.
+        Sequence full;
+        for (int k = 1; k <= kMaxTracks; ++k) full.ensureTrack(trackName(TrackKind::Audio, k), k == 1 ? AudioFormat::Adaptive : AudioFormat::Mono);
+        full.track(QStringLiteral("A1"))->segments = {four};
+        QVERIFY(!expandChannels(full, QStringLiteral("A1"), 0));
     }
 
     // Split Track to Mono (p.734-736).

@@ -19997,6 +19997,38 @@ Les fichiers média ne sont pas supprimés.</translation>
         <source>Adaptive</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Show Mix for Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Track for Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You cannot create a new Adaptive track while you are stepped into an Adaptive track.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The channel tracks show the Adaptive clip&apos;s channels. Edit the clip on its own track, or step out first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no Adaptive clip there to show the channels of.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No Adaptive clip&apos;s channels are shown.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The Timeline is already inside an Adaptive track.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The sequence has no room for the channel tracks.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::TimelineAccessible</name>

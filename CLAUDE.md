@@ -1275,7 +1275,10 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   clips (docs/spec/multichannel.md "Adaptive tracks": `AudioFormat::Adaptive`, `Segment::channels`, `segmentChannels`/
   `formatsFit` in `multichannel.*`, `Sequence::insertTrack` and `insert_track_dialog.*`; tests `tst_multichannel
   adaptive`, `tst_multichannel_ui adaptiveTracks`, scenario `57-adaptive-track.json`), is done. A switch on
-  `AudioFormat` handles Adaptive; count a track's channels with `segmentChannels`/`trackChannels`, not `channelCount`. Every GPU operation returns nothing
+  `AudioFormat` handles Adaptive; count a track's channels with `segmentChannels`/`trackChannels`, not `channelCount`. 15.7b, an
+  Adaptive clip's channels as tracks (`src/model/adaptive_channels.*` expanded as nests are, `Timeline::expandChannels`,
+  Step In/Out on a selected Adaptive track, `keepsChannels` refusing changes to the channel tracks alone, Show Mix/Show
+  Track for Adaptive; tests `tst_multichannel adaptiveChannels`, `tst_multichannel_ui adaptiveChannels`), is done. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

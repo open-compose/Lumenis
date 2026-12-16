@@ -8,6 +8,7 @@
 #include "lumenis/model/effect_render.h"
 #include "lumenis/model/effect_template.h"
 #include "lumenis/model/marker.h"
+#include "lumenis/model/adaptive_channels.h"
 #include "lumenis/model/nest.h"
 #include "lumenis/model/correction_manage.h"
 #include "lumenis/model/correction_relations.h"
@@ -561,6 +562,24 @@ public:
     // effect, expands it in Effect mode, or in Source/Record mode with a segment tool on and Double-Click
     // to Show Nesting (Options::doubleClickNesting). False when it did neither.
     bool doubleClickTrack(const QString& track, std::int64_t frame);
+    // The channels of an Adaptive track's clips (2026.12 guide p.673; docs/spec/multichannel.md "Adaptive tracks"):
+    // "Double-click the Adaptive clip in the Timeline ... The channels are displayed as separate tracks beneath the
+    // clip. This works in both the Source and Record Timelines. Double-click the clip again to collapse it" (What's
+    // New 2026.12 p.3); "Select the Adaptive track and click Step In ... click Step Out to return to the sequence"
+    // (p.673). In the Record Timeline the Record monitor shows the expanded sequence (model::expandChannels, or
+    // model::expandTrackChannels when stepped in) as an item of its own, as an expanded nest is; changes go back to
+    // the sequence in its bin (model::collapseChannels), and a change to the channel tracks alone is refused
+    // (model::keepsChannels). In the Source Timeline only what is shown changes. One clip or track at a time (ours);
+    // a nest expanded is closed first. expandChannels() is false, with a message, when there is no Adaptive clip there.
+    bool expandChannels(const QString& track, std::int64_t frame);
+    bool closeChannels();
+    // Whether channels are shown, in the shown Timeline; whether by Step In (Record only).
+    bool areChannelsShown() const;
+    bool areChannelsSteppedIn() const { return channels_ && channels_->expansion.whole && !showSource_; }
+    // Whether a row is a channel track ("A1.2"): never monitored on its own (ours: its Adaptive track plays it).
+    bool isChannelRow(const QString& track) const;
+    // The frames [first, end) the expanded clip's channels cover; nothing when the whole track is shown or none.
+    std::optional<std::pair<std::int64_t, std::int64_t>> channelFrames() const;
     // Collapse (p.226-227): the selected video tracks (adjacent) between the marks, or the segments selected
     // in segment mode, into a Submaster effect (model::collapseTracks).
     bool collapse();
@@ -584,7 +603,9 @@ public:
     void toggleSourceTrack(const QString& track);
     void toggleRecordTrack(const QString& track);
     // Track Monitor buttons (p.627-628): which tracks are heard and seen.
-    bool isMonitored(const QString& track) const { return !unmonitored_.contains(track) && !isNestedRow(track); }
+    bool isMonitored(const QString& track) const {
+        return !unmonitored_.contains(track) && !isNestedRow(track) && !isChannelRow(track);
+    }
     void toggleMonitor(const QString& track);
 
     // Track locks (p.633) and sync locks (p.493).
@@ -748,6 +769,8 @@ public:
     // Audio Data > Waveform and the Waveform Options (p.677-679), as the Fast menu sets them.
     void setWaveform(bool on);
     void setWaveformLevels(bool output, bool fullHeight);
+    // Show Track for Adaptive (true) or Show Mix for Adaptive (Display::adaptiveChannelWaveforms).
+    void setAdaptiveWaveforms(bool channels);
     // Enlarges (+1) or reduces (-1) the waveform plot without its track (p.678); false at the limit.
     bool zoomWaveform(int steps);
     // The order a track of `format` shows its channels' waveforms in (Display Channel Order, p.1148,
@@ -1445,6 +1468,10 @@ public:
         bool waveform = false;
         bool outputLevels = false;
         bool fullHeight = false;
+        // Waveform Options' Show Mix for Adaptive / Show Track for Adaptive (2026.12 guide p.673-674): "whether
+        // Adaptive tracks display a single mixed waveform or the waveforms of their individual channels". Show Mix
+        // (false) at first (ours: the guide does not say).
+        bool adaptiveChannelWaveforms = false;
         int waveformZoom = 0;
         // Audio Data > Allow Per Track Settings (p.677-679) and the Track Control panel (p.601-602).
         bool perTrack = false;
@@ -1625,7 +1652,7 @@ private:
     void composerPerformed(const QString& id);
     void addTrack(model::TrackKind kind, model::AudioFormat format = model::AudioFormat::Mono);
     // Stores a changed record sequence, with an undo step.
-    void commit(const QString& description, const model::BinItem& before, model::BinItem after);
+    bool commit(const QString& description, const model::BinItem& before, model::BinItem after);
     void restore(const QString& binId, const model::BinItem& item);
     bool fail(const QString& text);
     // Puts transitions on cuts of `seq`, asking about insufficient source.
@@ -1684,6 +1711,33 @@ private:
         model::NestExpansion expansion;
     };
     std::optional<Expanded> expanded_;
+    // The Adaptive channels shown in the Record Timeline (expandChannels(), stepIn()): the sequence as stored, its
+    // bin, the expanded item's id in the Record monitor ("<sequence>/channels:<track>:<start>", -1 for the whole
+    // track) and how it was expanded.
+    struct ChannelView {
+        QString binId;
+        model::BinItem parent;
+        QString itemId;
+        model::ChannelExpansion expansion;
+    };
+    std::optional<ChannelView> channels_;
+    QHash<QString, model::ChannelExpansion> pastChannels_;
+    // In the Source Timeline: the item, the expanded clip's track and a frame in it (sync() expands what it shows, and
+    // forgets it when another item is loaded), and how it was expanded.
+    struct SourceChannels {
+        QString itemId;
+        QString track;
+        std::int64_t frame = 0;
+    };
+    std::optional<SourceChannels> sourceChannels_;
+    std::optional<model::ChannelExpansion> sourceExpansion_;
+    // The expansion the shown Timeline has, if any; a track's name in the sequence as it is without it.
+    const model::ChannelExpansion* shownChannels() const;
+    QString unexpandedTrack(const QString& track) const;
+    // Shows `expanded` (of the Record monitor's sequence) in the Record monitor (expandChannels(), stepIn()).
+    bool showChannels(const std::optional<std::pair<model::Sequence, model::ChannelExpansion>>& expanded);
+    // The expanded item changed: the sequence takes it and goes to its bin; the expanded item is made again.
+    void storeChannels(const model::BinItem& item);
     // The last expansion of each expanded item, by its id, for an undo or redo that comes after it was closed.
     QHash<QString, model::NestExpansion> pastExpansions_;
     // An undo or redo of a step made in a nest stepped into ("<parent>/nest:<track>:<start>") or an expanded

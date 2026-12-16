@@ -202,7 +202,8 @@ headers in `include/lumenis/<library>/`.
   docs/spec/audiosuite.md), `insert_track_dialog.*` (Timeline > New > Insert Track, for Adaptive tracks among
   others), `modify_dialog.*` (Clip > Modify > Modify Clip's
   Set Multichannel Audio, docs/spec/multichannel.md) and
-  `mixdown_dialog.*`; the sound is `src/media/playback.*` and recording
+  `mixdown_dialog.*`; an Adaptive clip's channels shown as tracks are `src/model/adaptive_channels.*`; the sound is
+  `src/media/playback.*` and recording
   `src/media/audio_input.*`.
 * **Multicamera and transcripts.** Group clips and multigroups are `src/model/group_clip.*`
   with `group_clips_dialog.*` and MainWindow's MultiCamera handlers (docs/spec/multicamera.md);

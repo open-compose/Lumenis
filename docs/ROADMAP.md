@@ -2395,7 +2395,9 @@ owner's check of "Offline (other platform)" on Windows and the Mac waits. 15.7a 
 Adaptive track, each channel played to the mix), Timeline > New > Audio Track > Adaptive and Insert Track with its dialog
 (`Sequence::insertTrack`, `insert_track_dialog.*`; docs/spec/multichannel.md "Adaptive tracks"; tests `tst_multichannel
 adaptive`, `tst_multichannel_audio adaptive`, `tst_multichannel_ui adaptiveTracks`, scenario `57-adaptive-track.json`).
-Next: 15.7b, the channels under the clip and Step In.
+15.7b is done: an Adaptive clip's channels as tracks of their own under it (a double-click, in the Record and Source
+Timelines) or across the track (Step In), changes to them alone refused, and Waveform Options' Show Mix / Show Track for
+Adaptive (`src/model/adaptive_channels.*`; docs/spec/multichannel.md "The channels"). Next: 15.7c, the controls.
 
 ## 6. Immediate next steps
 

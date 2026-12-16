@@ -25,6 +25,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QDir>
 #include <QRadioButton>
 #include <QMenu>
 #include <QSignalSpy>
@@ -320,6 +321,136 @@ private slots:
             for (QAction* a : m->actions()) texts << a->text();
         QVERIFY(texts.contains(QStringLiteral("Adaptive")));
         QVERIFY(texts.contains(QStringLiteral("Insert Track")));
+    }
+
+    // "You can expand an Adaptive clip to view and edit its individual channels, or step into the track" (2026.12 guide
+    // p.673): double-click in the Record and Source Timelines, Step In/Out, the refusals, the waveform options.
+    void adaptiveChannels() {
+        QTemporaryDir dir;
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Film"));
+        project.settings.name = QStringLiteral("Film");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        BinItem poly;
+        poly.id = QStringLiteral("poly");
+        poly.name = QStringLiteral("Poly");
+        poly.kind = BinItemKind::MasterClip;
+        poly.editRate = Rational(25);
+        poly.durationFrames = 50;
+        poly.fields.insert(QStringLiteral("Tracks"), QStringLiteral("A1-4"));
+        poly.fields.insert(QStringLiteral("Track Formats"), QStringLiteral("Adaptive A1A2A3A4"));
+        bin->addItem(poly);
+        commands.action(QStringLiteral("timeline.new.sequence"))->trigger();
+        QCoreApplication::processEvents();
+        Timeline& timeline = window.timeline();
+        Composer& composer = window.composer();
+        const QString sequenceId = composer.state(MonitorId::Record).current()->item.id;
+        auto record = [&] { return model::Sequence::fromItem(composer.state(MonitorId::Record).current()->item); };
+        auto stored = [&] { return model::Sequence::fromItem(*bin->bin().item(sequenceId)); };
+        // A1 an Adaptive track with a four-channel clip from frame 10, A2 mono.
+        QVERIFY(timeline.changeRecordSequence(QStringLiteral("Setup"), [](model::Sequence& s) {
+            for (const model::Track& t : s.tracks()) {
+                if (t.kind == model::TrackKind::Audio) s.removeTrack(t.name());
+            }
+            model::Segment clip;
+            clip.clipId = QStringLiteral("poly");
+            clip.binId = QStringLiteral("bin");
+            clip.name = QStringLiteral("Poly");
+            clip.sourceTrack = QStringLiteral("A1");
+            clip.length = 20;
+            clip.channels = 4;
+            s.ensureTrack(QStringLiteral("A1"), AudioFormat::Adaptive)->segments = {model::Segment::filler(10), clip};
+            clip.sourceTrack = QStringLiteral("A3");
+            clip.channels = 0;
+            clip.length = 30;
+            s.ensureTrack(QStringLiteral("A2"))->segments = {clip};
+            return true;
+        }));
+        const model::Sequence original = stored();
+
+        // Double-click the clip: its four channels under A1, A2 moved to A6, the Record monitor showing them.
+        QVERIFY(!timeline.doubleClickTrack(QStringLiteral("A1"), 3)); // filler
+        QVERIFY(timeline.doubleClickTrack(QStringLiteral("A1"), 15));
+        QVERIFY(timeline.areChannelsShown());
+        QVERIFY(!timeline.areChannelsSteppedIn());
+        QVERIFY(composer.state(MonitorId::Record).current()->item.id.contains(QLatin1String("/channels:A1:10")));
+        QCOMPARE(record().trackNames().filter(QStringLiteral("A")), (QStringList{"A1", "A2", "A3", "A4", "A5", "A6"}));
+        QVERIFY(timeline.isChannelRow(QStringLiteral("A2")));
+        QVERIFY(!timeline.isMonitored(QStringLiteral("A3"))); // the Adaptive track plays them
+        QVERIFY(timeline.isMonitored(QStringLiteral("A1")));
+        QCOMPARE(timeline.channelFrames(), (std::pair<std::int64_t, std::int64_t>{10, 30}));
+        QCOMPARE(record().track(QStringLiteral("A5"))->segments.last().sourceTrack, QStringLiteral("A4"));
+        // A change to a channel track alone is refused; one to another track goes to the bin, without the channels.
+        QVERIFY(!timeline.changeRecordSequence(QStringLiteral("Gain"), [](model::Sequence& s) {
+            s.track(QStringLiteral("A3"))->segments.last().gain = -6;
+            return true;
+        }));
+        QVERIFY(!timeline.lastMessage().isEmpty());
+        QCOMPARE(stored(), original);
+        QVERIFY(timeline.changeRecordSequence(QStringLiteral("Gain"), [](model::Sequence& s) {
+            s.track(QStringLiteral("A6"))->segments.first().gain = -6;
+            return true;
+        }));
+        QCOMPARE(stored().trackNames().filter(QStringLiteral("A")), (QStringList{"A1", "A2"}));
+        QCOMPARE(stored().track(QStringLiteral("A2"))->segments.first().gain, -6.0);
+        QVERIFY(timeline.areChannelsShown());
+        commands.action(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(stored(), original);
+        // Double-click the clip again: closed.
+        QVERIFY(timeline.doubleClickTrack(QStringLiteral("A1"), 12));
+        QVERIFY(!timeline.areChannelsShown());
+        QCOMPARE(composer.state(MonitorId::Record).current()->item.id, sequenceId);
+
+        // Step In on the selected Adaptive track; no new Adaptive track inside; Step Out.
+        timeline.patch().setRecordSelected(QStringLiteral("A1"), true);
+        QVERIFY(timeline.stepIn());
+        QVERIFY(timeline.areChannelsSteppedIn());
+        QCOMPARE(record().track(QStringLiteral("A2"))->customName, QStringLiteral("A1.1"));
+        QVERIFY(!timeline.channelFrames());
+        const int tracks = static_cast<int>(record().tracks().size());
+        commands.action(QStringLiteral("timeline.new.audio_track.adaptive"))->trigger();
+        QCOMPARE(static_cast<int>(record().tracks().size()), tracks);
+        QVERIFY(timeline.lastMessage().contains(QLatin1String("stepped into")));
+        QVERIFY(!timeline.insertTrack(model::TrackKind::Audio, 1, AudioFormat::Adaptive));
+        QVERIFY(!timeline.doubleClickTrack(QStringLiteral("A1"), 15)); // stays until Step Out
+        QVERIFY(timeline.stepOut());
+        QVERIFY(!timeline.areChannelsShown());
+        QCOMPARE(stored(), original);
+
+        // The Source Timeline: the clip's Adaptive group as an Adaptive track, its channels on a double-click.
+        composer.loadDefault(binId, *bin->bin().item(QStringLiteral("poly")));
+        timeline.setShowSource(true);
+        QCOMPARE(timeline.shown().track(QStringLiteral("A1"))->format, AudioFormat::Adaptive);
+        QVERIFY(timeline.doubleClickTrack(QStringLiteral("A1"), 5));
+        QVERIFY(timeline.areChannelsShown());
+        QCOMPARE(timeline.shown().track(QStringLiteral("A4"))->segments.first().sourceTrack, QStringLiteral("A3"));
+        QVERIFY(timeline.doubleClickTrack(QStringLiteral("A3"), 5)); // a channel track closes it too
+        QVERIFY(!timeline.areChannelsShown());
+        timeline.setShowSource(false);
+
+        // Waveform Options: Show Mix for Adaptive, or Show Track for Adaptive; kept in the Timeline's view.
+        QVERIFY(!timeline.display().adaptiveChannelWaveforms);
+        QMenu* fast = timeline.fastMenu();
+        QMenu* options = fast->findChild<QMenu*>(QStringLiteral("waveformOptions"));
+        QVERIFY(options);
+        QAction* showTrack = nullptr;
+        for (QAction* a : options->actions()) {
+            if (a->text() == QLatin1String("Show Track for Adaptive")) showTrack = a;
+        }
+        QVERIFY(showTrack);
+        showTrack->trigger();
+        QVERIFY(timeline.display().adaptiveChannelWaveforms);
+        QVERIFY(Timeline::displayFromJson(Timeline::displayToJson(timeline.display())).adaptiveChannelWaveforms);
     }
 
     void mixdownFormats() {

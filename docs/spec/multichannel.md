@@ -132,9 +132,49 @@ Code: `AudioFormat::Adaptive`, `Segment::channels`, `kMaxAdaptiveChannels` (`seq
   Inserts run on each channel (15.7c limits them to mono effects).
 * The composition writes the track's format as "adaptive" and each segment's "channels". A build from before 15.7 reads
   an Adaptive track as a mono track playing each segment's first channel (ours: "read by older projects as plain tracks").
-* Not yet: the channels under the clip and Step In (15.7b), the per channel controls and meters (15.7c), Set Multichannel
-  Audio's Adaptive and Adaptive mixdowns and exports (15.7d). Until then mixdowns take an Adaptive track as mono, and
-  exports write its segments' first channel.
+* Not yet: the per channel controls and meters (15.7c), Set Multichannel Audio's Adaptive and Adaptive mixdowns and
+  exports (15.7d). Until then mixdowns take an Adaptive track as mono, and exports write its segments' first channel.
+
+### The channels (15.7b)
+
+Code: `src/model/adaptive_channels.*` (`channelSegment`, `ChannelExpansion`, `expandChannels`, `expandTrackChannels`,
+`collapseChannels`, `expandAgain`, `keepsChannels`); `Timeline::expandChannels`/`closeChannels`/`isChannelRow`/
+`channelFrames`, `stepIn`/`stepOut` and `doubleClickTrack`; `Display::adaptiveChannelWaveforms` and the Adaptive bands in
+`TimelineView::paintWaveform`.
+
+* "An Adaptive track appears as a single track in the Timeline. You can expand an Adaptive clip to view and edit its
+  individual channels, or step into the track for channel-level editing" (p.673). The channels are shown as nested
+  tracks are (docs/spec/nesting.md "Expanding nests"): the Record monitor shows a sequence of its own with mono tracks
+  under the Adaptive track, one for each channel, holding that channel (`channelSegment`: its own source channel, the
+  clip's gain and the rest), and the tracks after them moved down; the moved tracks show their old names, the channel
+  tracks "A1.1", "A1.2" ... (ours).
+* "Double-click the Adaptive clip in the Timeline ... The channels are displayed as separate tracks beneath the clip.
+  This works in both the Source and Record Timelines. Double-click the clip again to collapse it" (What's New p.3), with
+  "the Double-Click to Show Nesting option in the Timeline Settings, which is enabled by default" (p.673).
+  * The channel tracks hold the clip's channels under it only, grey elsewhere (as an expanded nest's, ours). A
+    double-click on the clip or on one of its channel tracks closes them; one clip at a time (ours), and expanding one
+    closes an expanded nest.
+  * In the Source Timeline a clip's Adaptive group shows as an Adaptive track, and the channels are only shown: nothing
+    is stored. They close when another clip is loaded.
+* "Select the Adaptive track in the Timeline. Click the Step In button. The Timeline displays each channel of the track
+  as a separate track. When you are finished, click the Step Out button to return to the sequence" (What's New p.3):
+  Step In on a selected Adaptive track (the highest) shows every clip's channels across the track, as many channel
+  tracks as its widest clip holds, a clip with fewer channels leaving filler below. Without a selected Adaptive track Step
+  In works on nests as before. A double-click does not close them; Step Out does.
+* "You cannot create a new Adaptive track while you are stepped into an Adaptive track" (p.673): New > Audio Track >
+  Adaptive and Insert Track's Adaptive are refused with that message.
+* Changes made while the channels are shown go to the sequence in its bin without the channel tracks
+  (`collapseChannels`), and undo and redo work there, after the channels close too. The channel tracks are the clip's
+  channels, not material of their own (ours): a change that leaves them as they were, or as the changed clip's channels
+  (an edit to the clip and its channels together), is kept; one to the channel tracks alone is refused with "The
+  channel tracks show the Adaptive clip's channels. Edit the clip on its own track, or step out first."
+  (`keepsChannels`). 15.7c brings what the guide edits on a channel: its clip gain and AudioSuite effects.
+* The channel tracks are not heard on their own (ours: the Adaptive track plays them), so the speaker buttons are off.
+* "You can choose whether an Adaptive track displays a single mixed waveform or the waveforms of its individual
+  channels ... Click the Timeline Fast Menu, choose Waveform Options, and select either Show Mix for Adaptive or Show Track
+  for Adaptive" (What's New p.3-4, p.673-674): `Display::adaptiveChannelWaveforms`, kept with the Timeline View. Show Mix,
+  the first choice (ours: the guide does not say), draws one band summing the clip's channels (ours: as they play, each
+  in the middle); Show Track draws a band for each channel. Channel tracks draw their own channel.
 
 ## Later
 
@@ -158,3 +198,6 @@ Code: `AudioFormat::Adaptive`, `Segment::channels`, `kMaxAdaptiveChannels` (`seq
 * Adaptive tracks: `tst_multichannel adaptive` (groups, edits, channel counts, the composition, Insert Track),
   `tst_multichannel_audio adaptive` (each channel to the mix, inserts per channel), `tst_multichannel_ui adaptiveTracks`
   (the commands, the Insert Track dialog, the New menu), scenario `57-adaptive-track.json`.
+* The channels: `tst_multichannel adaptiveChannels` (channel segments, expanding a clip and a track, taking them apart,
+  following a moved clip, what changes are kept), `tst_multichannel_ui adaptiveChannels` (double-click in the Record and
+  Source Timelines, refusals, undo, Step In/Out, the Waveform Options). No edit scenario: nothing in a sequence changes.
