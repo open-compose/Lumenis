@@ -266,7 +266,7 @@ private slots:
         moved.track(QStringLiteral("A6"))->segments.first().gain = -6; // another track
         QVERIFY(keepsChannels(x, moved, e));
         Sequence alone = x;
-        alone.track(QStringLiteral("A3"))->segments.last().gain = 4;  // a channel only (15.7c gives it its own gain)
+        alone.track(QStringLiteral("A3"))->segments.last().pan = 40;  // a channel only (a gain is kept: channelGains())
         QVERIFY(!keepsChannels(x, alone, e));
         Sequence together = x;
         together.track(QStringLiteral("A1"))->segments[1].gain = 2; // the expanded clip, and each of its channels
@@ -294,6 +294,61 @@ private slots:
         for (int k = 1; k <= kMaxTracks; ++k) full.ensureTrack(trackName(TrackKind::Audio, k), k == 1 ? AudioFormat::Adaptive : AudioFormat::Mono);
         full.track(QStringLiteral("A1"))->segments = {four};
         QVERIFY(!expandChannels(full, QStringLiteral("A1"), 0));
+    }
+
+    // "Clip gain applied to an Adaptive clip affects all channels in the clip. To adjust clip gain for an individual
+    // channel: Double-click the clip or step into the Adaptive track, and adjust the gain on the desired channel"
+    // (2026.12 guide p.674).
+    void channelGains() {
+        Segment clip = material("A1", 10);
+        clip.channels = 3;
+        clip.gain = -2;
+        QCOMPARE(channelGain(clip, 2), -2.0);
+        QVERIFY(!hasChannelGains(clip));
+        setChannelGain(clip, 1, 3, -9);
+        QVERIFY(hasChannelGains(clip));
+        QCOMPARE(clip.channelGains, (QList<double>{-2, -9, -2}));
+        QCOMPARE(channelSegment(clip, 1).gain, -9.0);
+        QVERIFY(channelSegment(clip, 1).channelGains.isEmpty());
+        // All alike again: one gain.
+        setChannelGain(clip, 1, 3, -2);
+        QVERIFY(clip.channelGains.isEmpty());
+        setChannelGain(clip, 0, 3, 4);
+        // Kept in the composition.
+        Sequence seq;
+        seq.ensureTrack(QStringLiteral("A1"), AudioFormat::Adaptive)->segments = {clip};
+        QCOMPARE(Sequence::fromJson(seq.toJson()).track(QStringLiteral("A1"))->segments.first().channelGains,
+                 (QList<double>{4, -2, -2}));
+        // Adjusting the clip moves every channel; setting it sets them all.
+        QCOMPARE(adjustClipAudio(seq, QStringLiteral("A1"), 0, 10, 1, 0, 0), 1);
+        QCOMPARE(seq.track(QStringLiteral("A1"))->segments.first().channelGains, (QList<double>{5, -1, -1}));
+        QCOMPARE(setClipAudio(seq, QStringLiteral("A1"), 0, 10, -6.0, std::nullopt), 1);
+        QVERIFY(seq.track(QStringLiteral("A1"))->segments.first().channelGains.isEmpty());
+        QCOMPARE(seq.track(QStringLiteral("A1"))->segments.first().gain, -6.0);
+
+        // A gain set on a channel track goes into the clip's channel gains; the clip's own gain set meanwhile stays for
+        // the others.
+        auto x = expandChannels(seq, QStringLiteral("A1"), 0);
+        QVERIFY(x);
+        Sequence edited = x->first;
+        QCOMPARE(setClipAudio(edited, QStringLiteral("A3"), 0, 10, -20.0, std::nullopt), 1); // channel 2
+        QVERIFY(keepsChannels(x->first, edited, x->second));
+        std::optional<ChannelExpansion> e = x->second;
+        Sequence back = collapseChannels(edited, e);
+        QCOMPARE(back.track(QStringLiteral("A1"))->segments.first().channelGains, (QList<double>{-6, -20, -6}));
+        const auto again = expandAgain(back, *e);
+        QCOMPARE(again->first.track(QStringLiteral("A3"))->segments.first().gain, -20.0);
+        // Stepped in, too.
+        auto whole = expandTrackChannels(seq, QStringLiteral("A1"));
+        Sequence wholeEdited = whole->first;
+        setClipAudio(wholeEdited, QStringLiteral("A4"), 0, 10, 3.0, std::nullopt); // channel 3
+        std::optional<ChannelExpansion> we = whole->second;
+        QCOMPARE(collapseChannels(wholeEdited, we).track(QStringLiteral("A1"))->segments.first().channelGains,
+                 (QList<double>{-6, -6, 3}));
+        // A pan on a channel track alone is still refused.
+        Sequence panned = x->first;
+        setClipAudio(panned, QStringLiteral("A2"), 0, 10, std::nullopt, 50);
+        QVERIFY(!keepsChannels(x->first, panned, x->second));
     }
 
     // Split Track to Mono (p.734-736).

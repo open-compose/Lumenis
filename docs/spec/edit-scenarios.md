@@ -76,6 +76,10 @@ Each file is a JSON list of scenarios:
     formats (p.629); a clip's `"formats"` is its Track Formats column
     (p.671), and its `"gain"` and `"pan"` its Apply Gain and Center Pan
     (p.216, p.714);
+  * `{"expand_channels": [track, frame]}` double-clicks an Adaptive clip to
+    show its channels as tracks, `{"expand_channels": []}` closes them, and
+    `{"clip_gain": [track, frame, dB]}` sets the clip gain of the segment
+    there as the Audio Mixer's Clip mode does (2026.12 guide p.673-674; p.702);
   * `{"spot": {"clips": [name, ...], "new_tracks": bool, "separate_by_camera":
     bool}}` is Spot to Timecode (2026.12 guide p.497-498) of whole clips at
     their Start timecode; a clip's `"start"` is its Start column and its
@@ -159,7 +163,8 @@ Each file is a JSON list of scenarios:
   included (11.4d1). **expect_monitors:** a monitor's position, clip, and marks (`null`: no
   mark). **expect_formats** gives tracks' audio formats ("mono", "stereo",
   "5.1", "7.1") and **expect_channels** the channels a track's segments
-  come from.
+  come from; with them, **expect_channel_gains** gives each material segment's
+  channel gains on an Adaptive track (`[]` when the clip has one gain).
 
 The test records a SHA-256 of the sequence (`Sequence::toJson()`) at each
 undo level as the steps run; an Undo or Redo among the steps must give back

@@ -140,6 +140,14 @@ private slots:
                  std::size_t{1});
         const TrackInserts inserts = trackInserts(sequenceOf(model::AudioFormat::Adaptive, QStringLiteral("A1"), true, 3));
         QCOMPARE(inserts.size(), std::size_t{3});
+        // Each channel at its own clip gain (2026.12 guide p.674): the second channel off.
+        model::BinItem quiet = sequenceOf(model::AudioFormat::Adaptive, QStringLiteral("A2"), false, 3);
+        model::Sequence seq = model::Sequence::fromItem(quiet);
+        model::setChannelGain(seq.track(QStringLiteral("A1"))->segments[0], 1, 3, model::kGainOff);
+        seq.storeIn(quiet);
+        const auto [ql, qr] = play(quiet);
+        QVERIFY2(std::abs(ql - centre * (value(1) + value(3))) < 1e-5, qPrintable(QString::number(ql)));
+        QVERIFY(std::abs(qr - centre * (value(1) + value(3))) < 1e-5);
     }
 };
 

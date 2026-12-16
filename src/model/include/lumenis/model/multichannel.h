@@ -31,6 +31,13 @@ int channelCount(AudioFormat format);
 int segmentChannels(const Track& track, const Segment& segment);
 // The most channels any of the track's segments holds (at least 1): the track's channels for direct outs and inserts.
 int trackChannels(const Track& track);
+// An Adaptive clip's channel gains (2026.12 guide p.674, Segment::channelGains): channel `channel`'s clip gain (the
+// segment's gain when the channels have none of their own); whether they differ, when "the Timeline and Audio Mixer
+// display '-- dB' for the clip"; and setting one channel's (out of `channels`), which goes back to a single gain when
+// they are all the same again.
+double channelGain(const Segment& segment, int channel);
+bool hasChannelGains(const Segment& segment);
+void setChannelGain(Segment& segment, int channel, int channels, double db);
 // "Mono", "Stereo", "5.1", "7.1", "Adaptive": the names the Track Formats column uses.
 QString formatName(AudioFormat format);
 std::optional<AudioFormat> formatFromName(const QString& name);

@@ -152,7 +152,13 @@ void TimelineView::paintAudioData(QPainter& p, const Row& r, const model::Track&
         const double x0 = xFor(start);
         const double x1 = xFor(start + s.length);
         if (x1 < headerWidth() || x0 > width()) continue;
-        if (clipVolume) {
+        if (clipVolume && model::hasChannelGains(s)) {
+            // "When individual channels contain different clip gain values, the Timeline and Audio Mixer display '--
+            // dB' for the clip" (2026.12 guide p.674): the text in place of the line.
+            p.setPen(palette().color(QPalette::WindowText));
+            p.drawText(QRectF(x0 + 3, r.top, std::max(x1 - x0 - 6, 0.0), r.height), Qt::AlignLeft | Qt::AlignVCenter,
+                       Timeline::tr("-- dB"));
+        } else if (clipVolume) {
             p.setPen(QPen(QColor(kClipLine), 1, Qt::DashLine));
             const double y = yForValue(r, AutomationParam::Volume, s.gain);
             p.drawLine(QPointF(x0, y), QPointF(x1, y));

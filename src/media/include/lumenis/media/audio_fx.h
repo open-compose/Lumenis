@@ -40,6 +40,10 @@ struct AudioEffectInfo {
     QString category; // the Effect Palette's Audio Track category: "Dynamics", "EQ", ...
     QString vendor;   // "Cutthulhu" for the built-in ones
     QList<AudioEffectParam> params;
+    // Whether it works on one channel as it is: every built-in effect; a plug-in whose main input and output are mono.
+    // Only these go on an Adaptive track ("Audio track effects (inserts) on an Adaptive track are limited to
+    // mono-compatible plug-ins", What's New 2026.12 p.4).
+    bool mono = true;
     // The parameter values a new insert starts with.
     QMap<QString, double> defaults() const;
     const AudioEffectParam* param(const QString& paramId) const;

@@ -4116,6 +4116,13 @@ bool Timeline::commit(const QString& description, const model::BinItem& before, 
         return fail(tr("The channel tracks show the Adaptive clip's channels. Edit the clip on its own track, or step out "
                        "first."));
     }
+    // Kept as the clip and its channel tracks agree (a channel's gain in the clip's channelGains), so an undo or redo
+    // after the channels are closed gives the same sequence.
+    if (channels_ && after.id == channels_->itemId) {
+        std::optional<model::ChannelExpansion> e = channels_->expansion;
+        const model::Sequence collapsed = model::collapseChannels(model::Sequence::fromItem(after), e);
+        if (const auto again = e ? model::expandAgain(collapsed, *e) : std::nullopt) again->first.storeIn(after);
+    }
     const model::LoadedClip* rec = composer_.state(MonitorId::Record).current();
     const QString binId = rec ? rec->binId : QString();
     history_.push(model::EditStep{description, binId, before, after, std::nullopt});
@@ -4297,6 +4304,11 @@ std::optional<std::pair<std::int64_t, std::int64_t>> Timeline::expandedFrames() 
 
 std::optional<model::Sequence> Timeline::collapsedSequence() const {
     const model::LoadedClip* rec = composer_.state(MonitorId::Record).current();
+    // An Adaptive clip's channels shown (expandChannels()) are a view of the sequence too.
+    if (channels_ && rec && rec->item.id == channels_->itemId) {
+        std::optional<model::ChannelExpansion> e = channels_->expansion;
+        return model::collapseChannels(model::Sequence::fromItem(rec->item), e);
+    }
     if (!expanded_ || !rec || rec->item.id != expanded_->itemId) return std::nullopt;
     std::optional<model::NestExpansion> e = expanded_->expansion;
     return model::collapseExpansion(model::Sequence::fromItem(rec->item), e);
@@ -7737,8 +7749,18 @@ bool Timeline::setTrackInsert(const QString& track, int slot, const std::optiona
     model::Sequence seq = model::Sequence::fromItem(composer_.state(MonitorId::Record).current()->item);
     model::Track* t = seq.track(track);
     if (!t || t->kind != model::TrackKind::Audio) return fail(tr("Audio Track Effects go on audio tracks."));
-    // "You can only apply mono plug-ins to mono audio tracks" (p.790); ours are all mono.
-    if (insert && t->format != model::AudioFormat::Mono) return fail(tr("%1 is not a mono track.").arg(track));
+    // "You can only apply mono plug-ins to mono audio tracks" (p.790); ours are all mono. An Adaptive track takes the
+    // mono ones on each channel: "Audio track effects (inserts) on an Adaptive track are limited to mono-compatible
+    // plug-ins ... If you drag an incompatible plug-in to an insert, Media Composer displays 'Effect does not apply due
+    // to audio format mismatch'" (What's New 2026.12 p.4). A channel track has none of its own (ours: they are the
+    // Adaptive track's).
+    if (insert && isChannelRow(track)) return fail(tr("Audio Track Effects go on the Adaptive track, not on its channels."));
+    if (insert && t->format == model::AudioFormat::Adaptive && !insertFitsAdaptive(insert->effect)) {
+        return fail(tr("Effect does not apply due to audio format mismatch."));
+    }
+    if (insert && t->format != model::AudioFormat::Mono && t->format != model::AudioFormat::Adaptive) {
+        return fail(tr("%1 is not a mono track.").arg(track));
+    }
     if (t->locked) return fail(tr("%1 is locked.").arg(track));
     auto& place = t->inserts[static_cast<std::size_t>(slot)];
     if (place == insert) return true;
@@ -7758,7 +7780,15 @@ bool Timeline::moveTrackInsert(const QString& fromTrack, int fromSlot, const QSt
     if (!from || !to || to->kind != model::TrackKind::Audio) return fail(tr("Audio Track Effects go on audio tracks."));
     const auto insert = from->inserts[static_cast<std::size_t>(fromSlot)];
     if (!insert) return fail(tr("There is no insert to move."));
-    if (to->format != from->format) return fail(tr("Mono inserts go on mono tracks, stereo on stereo (p.794)."));
+    // Mono and Adaptive tracks take the same (mono) effects.
+    const auto monoLike = [](model::AudioFormat f) { return f == model::AudioFormat::Mono || f == model::AudioFormat::Adaptive; };
+    if (to->format != from->format && !(monoLike(to->format) && monoLike(from->format))) {
+        return fail(tr("Mono inserts go on mono tracks, stereo on stereo (p.794)."));
+    }
+    if (isChannelRow(toTrack)) return fail(tr("Audio Track Effects go on the Adaptive track, not on its channels."));
+    if (to->format == model::AudioFormat::Adaptive && !insertFitsAdaptive(insert->effect)) {
+        return fail(tr("Effect does not apply due to audio format mismatch."));
+    }
     if (to->locked || (!copy && from->locked)) return fail(tr("The track is locked."));
     if (fromTrack == toTrack && fromSlot == toSlot) return true;
     if (!copy) from->inserts[static_cast<std::size_t>(fromSlot)].reset();
@@ -7766,7 +7796,15 @@ bool Timeline::moveTrackInsert(const QString& fromTrack, int fromSlot, const QSt
     return commitSequence(copy ? tr("Copy Audio Track Effect") : tr("Move Audio Track Effect"), seq);
 }
 
+bool Timeline::insertFitsAdaptive(const QString& effectId) {
+    const media::AudioEffectInfo* info = media::findAudioEffect(effectId);
+    return !info || info->mono; // an unavailable effect (p.790) is kept as it is
+}
+
 void Timeline::fillTrackEffectsMenu(QMenu* fx, const QString& track) {
+    const model::Sequence seq = recordSequenceOf(composer_);
+    const model::Track* t = seq.track(track);
+    const bool adaptive = t && t->format == model::AudioFormat::Adaptive;
     for (int slot = 0; slot < model::kTrackInserts; ++slot) {
         const auto in = trackInsert(track, slot);
         QMenu* insert = fx->addMenu(tr("Insert %1").arg(QChar(u'a' + slot)) + (in ? QStringLiteral(" (%1)").arg(in->name) : QString()));
@@ -7776,6 +7814,8 @@ void Timeline::fillTrackEffectsMenu(QMenu* fx, const QString& track) {
         })->setEnabled(in.has_value());
         QMap<QString, QMenu*> categories;
         for (const media::AudioEffectInfo& info : media::audioEffects()) {
+            // "Only compatible plug-ins appear in the insert list" of an Adaptive track (What's New 2026.12 p.4).
+            if (adaptive && !info.mono) continue;
             QMenu*& c = categories[info.category];
             if (!c) c = insert->addMenu(info.category);
             c->addAction(info.name, this, [this, track, slot, id = info.id] {
@@ -8402,6 +8442,8 @@ void Timeline::changeTracks(const QStringList& tracks, const std::function<void(
 }
 
 QStringList Timeline::audioTracksFor(const QString& track, bool all) const {
+    // A channel track shows what its Adaptive track shows (model::expandChannels): the setting goes there.
+    if (const model::ChannelExpansion* e = shownChannels(); e && !all && e->isChannel(track)) return {e->track};
     if (!all) return {track};
     QStringList out;
     const model::Sequence seq = recordSequenceOf(composer_);
@@ -8437,7 +8479,9 @@ void Timeline::setTrackAudioData(const QString& track, bool clipVolume, std::opt
 QMenu* Timeline::trackAudioDataMenu(const QString& track, bool all, QWidget* parent) {
     auto* menu = new QMenu(parent);
     const model::Sequence seq = recordSequenceOf(composer_);
-    const model::Track* t = seq.track(track);
+    // A channel track's settings are its Adaptive track's (audioTracksFor()).
+    const model::ChannelExpansion* expansion = shownChannels();
+    const model::Track* t = seq.track(expansion && expansion->isChannel(track) ? expansion->track : track);
     const bool perTrack = display_.perTrack && t;
     const bool clip = perTrack && t->showClipVolume;
     std::optional<model::AutomationParam> automation;
@@ -8452,6 +8496,9 @@ QMenu* Timeline::trackAudioDataMenu(const QString& track, bool all, QWidget* par
         connect(a, &QAction::triggered, this, std::move(apply));
     };
     item(tr("Clip Volume"), clip, [=, this] { setTrackAudioData(track, !clip, automation, all); });
+    // "When you view an individual channel — expanded or stepped into — the Timeline track control panel offers Clip
+    // Gain only. Volume and Pan choices are not available" (What's New 2026.12 p.4).
+    if (isChannelRow(track)) return menu;
     item(tr("Volume"), automation == model::AutomationParam::Volume, [=, this] {
         const bool on = automation == model::AutomationParam::Volume;
         setTrackAudioData(track, clip, on ? std::nullopt : std::optional(model::AutomationParam::Volume), all);

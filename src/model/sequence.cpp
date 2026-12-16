@@ -246,6 +246,11 @@ QJsonObject segmentToJson(const Segment& s) {
     o.insert(QStringLiteral("track"), s.sourceTrack);
     o.insert(QStringLiteral("in"), static_cast<qint64>(s.sourceIn));
     if (s.channels > 0) o.insert(QStringLiteral("channels"), s.channels);
+    if (!s.channelGains.isEmpty()) {
+        QJsonArray gains;
+        for (double g : s.channelGains) gains.append(g);
+        o.insert(QStringLiteral("channelGains"), gains);
+    }
     if (!s.localColor.isEmpty()) o.insert(QStringLiteral("localColor"), s.localColor);
     if (!s.note.isEmpty()) o.insert(QStringLiteral("note"), s.note);
     if (!s.noteId.isEmpty()) o.insert(QStringLiteral("noteId"), s.noteId);
@@ -342,6 +347,9 @@ Segment segmentFromJson(const QJsonObject& o) {
     s.length = std::max<std::int64_t>(o.value(QStringLiteral("length")).toInteger(), 0);
     s.addEdit = s.isFiller() && o.value(QStringLiteral("addEdit")).toBool();
     s.gain = clampGain(o.value(QStringLiteral("gain")).toDouble());
+    for (const QJsonValue& g : o.value(QStringLiteral("channelGains")).toArray()) {
+        if (s.channelGains.size() < kMaxAdaptiveChannels) s.channelGains << clampGain(g.toDouble());
+    }
     s.pan = std::clamp(o.value(QStringLiteral("pan")).toInt(), -kPanMax, kPanMax);
     s.hasPan = o.contains(QStringLiteral("pan"));
     s.volumeKeys = keysFromJson(o.value(QStringLiteral("volumeKeys")), false);
@@ -2369,7 +2377,10 @@ int setClipAudio(Sequence& sequence, const QString& name, std::int64_t start, st
     for (Segment& s : t->segments) {
         const std::int64_t end = at + s.length;
         if (!s.isFiller() && end > start && at < start + length) {
-            if (gain) s.gain = clampGain(*gain);
+            if (gain) {
+                s.gain = clampGain(*gain);
+                s.channelGains.clear(); // the clip's gain is every channel's (2026.12 guide p.674)
+            }
             if (pan && *pan == kDefaultPan) {
                 s.pan = 0;
                 s.hasPan = false;
@@ -2408,6 +2419,9 @@ int adjustClipAudio(Sequence& sequence, const QString& track, std::int64_t start
     return eachClip(sequence, track, start, length, [&](Segment& s) {
         const Segment before = s;
         if (byDb != 0.0 && s.gain > kGainOff) s.gain = clampGain(s.gain + byDb);
+        for (double& g : s.channelGains) {
+            if (byDb != 0.0 && g > kGainOff) g = clampGain(g + byDb);
+        }
         if (byPan != 0) {
             s.pan = std::clamp(s.panOr(side) + byPan, -kPanMax, kPanMax);
             s.hasPan = true;

@@ -555,8 +555,8 @@ public:
     bool isNestedRow(const QString& track) const { return expanded_ && expanded_->expansion.isNested(track); }
     // The expanded segment's frames [first, end); the nested rows hold the nest's material there.
     std::optional<std::pair<std::int64_t, std::int64_t>> expandedFrames() const;
-    // With a nest expanded, the sequence as it goes to its bin (model::collapseExpansion of what is shown);
-    // nothing otherwise.
+    // With a nest expanded, the sequence as it goes to its bin (model::collapseExpansion of what is shown), likewise
+    // with an Adaptive clip's channels shown (model::collapseChannels); nothing otherwise.
     std::optional<model::Sequence> collapsedSequence() const;
     // A double-click in the tracks (p.220): on the expanded segment's track, closes it; on a segment
     // effect, expands it in Effect mode, or in Source/Record mode with a segment tool on and Double-Click
@@ -1258,6 +1258,8 @@ public:
     void fillTrackEffectsMenu(QMenu* menu, const QString& track);
     // A new insert of an effect with its default values.
     static model::TrackInsert newInsert(const QString& effectId);
+    // Whether an Audio Track Effect may go on an Adaptive track: a mono one (media::AudioEffectInfo::mono).
+    static bool insertFitsAdaptive(const QString& effectId);
     // An audio effect dropped on an audio track (p.792): the Select Insert dialog picks the slot; it
     // goes there, replacing what is there. Without a hook a dialog asks.
     bool dropTrackEffect(const QString& track, const QString& effectId);

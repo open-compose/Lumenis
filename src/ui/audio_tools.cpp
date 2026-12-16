@@ -824,6 +824,24 @@ void AudioMixer::setGang(const QString& track, const QString& letter) {
 }
 
 void AudioMixer::syncValues() {
+    // "When you step into an Adaptive track, the Audio Mixer switches to Clip mode, the Auto and Live modes are
+    // unavailable, and pan controls are hidden" (What's New 2026.12 p.4); the mode comes back on Step Out (ours).
+    const bool inside = timeline_.areChannelsSteppedIn();
+    modeButtons_[static_cast<int>(Mode::Auto)]->setEnabled(!inside);
+    modeButtons_[static_cast<int>(Mode::Live)]->setEnabled(!inside);
+    if (inside && mode_ != Mode::Clip) {
+        modeBeforeChannels_ = mode_;
+        setMode(Mode::Clip);
+        return; // setMode() synced the values
+    }
+    if (!inside && modeBeforeChannels_) {
+        const Mode back = *modeBeforeChannels_;
+        modeBeforeChannels_.reset();
+        if (back != mode_) {
+            setMode(back);
+            return;
+        }
+    }
     const model::Sequence seq = [this] {
         const model::LoadedClip* rec = timeline_.composer().state(MonitorId::Record).current();
         return rec ? model::Sequence::fromItem(rec->item) : model::Sequence();
@@ -834,7 +852,11 @@ void AudioMixer::syncValues() {
         s->trackButton()->setChecked(timeline_.patch().isRecordSelected(t));
         // Surround panning: mono and stereo tracks of a 5.1 or 7.1 sequence (p.706). In Auto mode the grids show the
         // automation at the position; in Live mode the track's Live Mix pans once moved, else what plays there.
-        if (const model::Track* track = seq.track(t)) {
+        // An Adaptive clip's channel tracks set clip gain only (What's New 2026.12 p.4): no pan; stepped in, no strip
+        // has one.
+        const bool noPan = inside || timeline_.isChannelRow(t);
+        if (noPan) s->showSurround(seq.mixFormat(), -1, false);
+        if (const model::Track* track = noPan ? nullptr : seq.track(t)) {
             const int channels = model::channelCount(track->format);
             const bool surround = seq.mixFormat() != model::AudioFormat::Stereo && channels <= 2;
             const bool ownSpeakers = seq.mixFormat() != model::AudioFormat::Stereo && channels > 2;
@@ -875,6 +897,9 @@ void AudioMixer::syncValues() {
             // "In Clip Volume mode, if the track has an volume and pan automation value associated
             // with it, the word Auto appears" (p.694).
             if (segment && segment->hasAutomation()) s->showText(tr("Auto"));
+            // "When the channels of an Adaptive clip have different clip gain values, the Timeline and the Audio Mixer
+            // display '-- dB' for the clip" (What's New 2026.12 p.4).
+            if (segment && model::hasChannelGains(*segment)) s->showText(tr("-- dB"));
             break;
         case Mode::Auto: {
             // The automation at the position (p.716); a strip being recorded keeps what the user

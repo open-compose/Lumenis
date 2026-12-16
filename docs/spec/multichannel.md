@@ -132,8 +132,8 @@ Code: `AudioFormat::Adaptive`, `Segment::channels`, `kMaxAdaptiveChannels` (`seq
   Inserts run on each channel (15.7c limits them to mono effects).
 * The composition writes the track's format as "adaptive" and each segment's "channels". A build from before 15.7 reads
   an Adaptive track as a mono track playing each segment's first channel (ours: "read by older projects as plain tracks").
-* Not yet: the per channel controls and meters (15.7c), Set Multichannel Audio's Adaptive and Adaptive mixdowns and
-  exports (15.7d). Until then mixdowns take an Adaptive track as mono, and exports write its segments' first channel.
+* Not yet: AudioSuite per channel and the Audio Mixer's meters (15.7c2), Set Multichannel Audio's Adaptive and Adaptive
+  mixdowns and exports (15.7d). Until then mixdowns take an Adaptive track as mono, and exports write its segments' first channel.
 
 ### The channels (15.7b)
 
@@ -170,6 +170,42 @@ Code: `src/model/adaptive_channels.*` (`channelSegment`, `ChannelExpansion`, `ex
   channel tracks show the Adaptive clip's channels. Edit the clip on its own track, or step out first."
   (`keepsChannels`). 15.7c brings what the guide edits on a channel: its clip gain and AudioSuite effects.
 * The channel tracks are not heard on their own (ours: the Adaptive track plays them), so the speaker buttons are off.
+
+### The controls (15.7c1)
+
+Code: `Segment::channelGains` with `model::channelGain`/`hasChannelGains`/`setChannelGain` (`multichannel.*`), taken
+back from the channel tracks by `collapseChannels`; the channel gains in `multichannelPieces`; `AudioMixer::syncValues`;
+`TimelineView::paintAudioData`; `Timeline::trackAudioDataMenu`, `audioTracksFor`, `setTrackInsert`/`moveTrackInsert`/
+`insertFitsAdaptive` and `fillTrackEffectsMenu`; `media::AudioEffectInfo::mono`.
+
+* "Clip gain that you set on an Adaptive clip is applied to all of its channels. To set a different clip gain for an
+  individual channel, double-click the clip or step into the track, and then adjust the gain on that channel" (What's
+  New p.4; p.674). A channel track's clip gain (the Audio Mixer's Clip mode, Set Level on Track ...) goes into the
+  clip's `channelGains` when the change is stored; each channel plays at its own. A gain set on the clip (the mixer on
+  the Adaptive track) is every channel's again; Adjust Pan/Vols adds to each. Channels all alike again are one gain.
+  * Changes made while the channels are shown are kept with the clip and its channel tracks agreeing, so an undo or redo
+  after they close gives the same sequence (`Timeline::commit`).
+  * "You can adjust clip gain on Adaptive clips in both the Source and Record Timelines": the Source Timeline's is the
+  bin clip's Apply Gain (docs/spec/clip-audio.md), on all channels (ours: the Audio Mixer follows the Record monitor, and
+  a bin clip keeps one gain).
+* "When the channels of an Adaptive clip have different clip gain values, the Timeline and the Audio Mixer display '--
+  dB' for the clip" (What's New p.4): the Volume Level display in Clip mode; in the Timeline, with Clip Volume shown,
+  "-- dB" on the clip in place of its gain line.
+* "Volume and pan belong to the Adaptive track, not to the individual channels inside it. Clip pan that you set on an
+  Adaptive clip is applied to all of its channels. When you view an individual channel — expanded or stepped into — the
+  Timeline track control panel offers Clip Gain only. Volume and Pan choices are not available" (What's New p.4): a
+  channel track's Clip Volume/Pan button offers Clip Volume only, and it and the Waveform button set the Adaptive
+  track's display (the channel tracks show what it shows). A pan on a channel track is refused, as other changes to
+  the channel tracks alone are.
+* "When you step into an Adaptive track, the Audio Mixer switches to Clip mode, the Auto and Live modes are unavailable,
+  and pan controls are hidden" (What's New p.4): Auto and Live dimmed, no strip shows a pan; Step Out gives back the
+  mode (ours). Expanded under a clip, the mixer keeps its mode and the channel tracks' strips have no pan (ours).
+* "Audio track effects (inserts) on an Adaptive track are limited to mono-compatible plug-ins. Only compatible plug-ins
+  appear in the insert list. If you drag an incompatible plug-in to an insert, Media Composer displays 'Effect does not
+  apply due to audio format mismatch.'" (What's New p.4): every built-in effect is mono; a CLAP plug-in is when its main
+  input and output are (`AudioEffectInfo::mono`). The Audio Track Effects menus and the Audio Track Effect tool list
+  only those for an Adaptive track; others, dropped or moved there, are refused with that message. Inserts move between
+  mono and Adaptive tracks. A channel track takes none (ours: they are the Adaptive track's).
 * "You can choose whether an Adaptive track displays a single mixed waveform or the waveforms of its individual
   channels ... Click the Timeline Fast Menu, choose Waveform Options, and select either Show Mix for Adaptive or Show Track
   for Adaptive" (What's New p.3-4, p.673-674): `Display::adaptiveChannelWaveforms`, kept with the Timeline View. Show Mix,
@@ -201,3 +237,6 @@ Code: `src/model/adaptive_channels.*` (`channelSegment`, `ChannelExpansion`, `ex
 * The channels: `tst_multichannel adaptiveChannels` (channel segments, expanding a clip and a track, taking them apart,
   following a moved clip, what changes are kept), `tst_multichannel_ui adaptiveChannels` (double-click in the Record and
   Source Timelines, refusals, undo, Step In/Out, the Waveform Options). No edit scenario: nothing in a sequence changes.
+* The controls: `tst_multichannel channelGains`, `tst_multichannel_audio adaptive` (a channel at its own gain),
+  `tst_multichannel_ui adaptiveControls` (a channel's gain, "-- dB", the mixer stepped in, the Track Control menu, mono
+  inserts), scenario `58-adaptive-channel-gain.json`.

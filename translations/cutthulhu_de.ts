@@ -7615,6 +7615,10 @@
         <source>There is no audio effect to render.</source>
         <translation type="unfinished">Es gibt keinen Audioeffekt zum Rendern.</translation>
     </message>
+    <message>
+        <source>-- dB</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::AudioPunchInTool</name>
@@ -20027,6 +20031,18 @@ Mediendateien werden nicht gelöscht.</translation>
     </message>
     <message>
         <source>The sequence has no room for the channel tracks.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio Track Effects go on the Adaptive track, not on its channels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Effect does not apply due to audio format mismatch.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>-- dB</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

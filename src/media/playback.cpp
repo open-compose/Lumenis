@@ -168,7 +168,9 @@ void multichannelPieces(const model::Track& track, const model::Segment& s, std:
         p->at = framesToSamples(start, rate);
         p->length = framesToSamples(start + s.length, rate) - p->at;
         const double pan = std::clamp(places.at(k).pan + s.pan, -100.0, 100.0);
-        const double gainDb = s.gain <= model::kGainOff ? model::kGainOff : s.gain + places.at(k).db;
+        // An Adaptive clip's channels may each have a clip gain of their own (2026.12 guide p.674).
+        const double clipGain = track.format == model::AudioFormat::Adaptive ? model::channelGain(s, k) : s.gain;
+        const double gainDb = clipGain <= model::kGainOff ? model::kGainOff : clipGain + places.at(k).db;
         panGains(pan, gainDb, &p->left, &p->right);
         p->gain = gainDb <= model::kGainOff ? 0.0f : static_cast<float>(std::pow(10.0, gainDb / 20.0));
         p->gainDb = gainDb;
@@ -189,8 +191,8 @@ void multichannelPieces(const model::Track& track, const model::Segment& s, std:
             } else {
                 p->speaker = static_cast<int>(speakers.at(k));
             }
-            p->gainDb = s.gain;
-            p->gain = s.gain <= model::kGainOff ? 0.0f : static_cast<float>(std::pow(10.0, s.gain / 20.0));
+            p->gainDb = clipGain;
+            p->gain = clipGain <= model::kGainOff ? 0.0f : static_cast<float>(std::pow(10.0, clipGain / 20.0));
             p->left = p->gain;
             p->right = 0.0f;
             p->pan = 0;

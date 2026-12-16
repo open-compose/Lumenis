@@ -33,6 +33,29 @@ int trackChannels(const Track& track) {
     return n;
 }
 
+double channelGain(const Segment& segment, int channel) {
+    return segment.channelGains.value(channel, segment.gain);
+}
+
+bool hasChannelGains(const Segment& segment) {
+    for (double g : segment.channelGains) {
+        if (g != segment.channelGains.first()) return true;
+    }
+    return false;
+}
+
+void setChannelGain(Segment& segment, int channel, int channels, double db) {
+    if (channel < 0 || channel >= channels) return;
+    if (segment.channelGains.isEmpty()) segment.channelGains = QList<double>(channels, segment.gain);
+    segment.channelGains.resize(channels, segment.gain);
+    segment.channelGains[channel] = clampGain(db);
+    // All alike again: one gain for the clip.
+    if (!hasChannelGains(segment)) {
+        segment.gain = segment.channelGains.first();
+        segment.channelGains.clear();
+    }
+}
+
 QString formatName(AudioFormat format) {
     switch (format) {
     case AudioFormat::Mono: return QStringLiteral("Mono");

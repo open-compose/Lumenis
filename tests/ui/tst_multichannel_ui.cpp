@@ -6,6 +6,7 @@
 // dialog's surround formats (docs/spec/surround.md) are here too; the mixing itself is in
 // tests/media/tst_surround.cpp.
 #include "lumenis/ext/provider.h"
+#include "lumenis/media/audio_fx.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/multichannel.h"
 #include "lumenis/model/sequence.h"
@@ -25,6 +26,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QDial>
+#include <QLineEdit>
 #include <QDir>
 #include <QRadioButton>
 #include <QMenu>
@@ -391,8 +394,8 @@ private slots:
         QCOMPARE(timeline.channelFrames(), (std::pair<std::int64_t, std::int64_t>{10, 30}));
         QCOMPARE(record().track(QStringLiteral("A5"))->segments.last().sourceTrack, QStringLiteral("A4"));
         // A change to a channel track alone is refused; one to another track goes to the bin, without the channels.
-        QVERIFY(!timeline.changeRecordSequence(QStringLiteral("Gain"), [](model::Sequence& s) {
-            s.track(QStringLiteral("A3"))->segments.last().gain = -6;
+        QVERIFY(!timeline.changeRecordSequence(QStringLiteral("Pan"), [](model::Sequence& s) {
+            s.track(QStringLiteral("A3"))->segments.last().pan = 40; // a channel's gain alone is kept (adaptiveControls)
             return true;
         }));
         QVERIFY(!timeline.lastMessage().isEmpty());
@@ -451,6 +454,103 @@ private slots:
         showTrack->trigger();
         QVERIFY(timeline.display().adaptiveChannelWaveforms);
         QVERIFY(Timeline::displayFromJson(Timeline::displayToJson(timeline.display())).adaptiveChannelWaveforms);
+    }
+
+    // "Clip Gain, Volume, Pan, and Effects on Adaptive Tracks" (What's New 2026.12 p.4; 2026.12 guide p.674): a gain on
+    // one channel, "-- dB", the Audio Mixer stepped in, the Track Control panel's Clip Gain only, mono inserts only.
+    void adaptiveControls() {
+        QTemporaryDir dir;
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Film"));
+        project.settings.name = QStringLiteral("Film");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        commands.action(QStringLiteral("timeline.new.sequence"))->trigger();
+        QCoreApplication::processEvents();
+        Timeline& timeline = window.timeline();
+        Composer& composer = window.composer();
+        AudioMixer& mixer = window.audioMixer();
+        const QString sequenceId = composer.state(MonitorId::Record).current()->item.id;
+        auto stored = [&] { return model::Sequence::fromItem(*bin->bin().item(sequenceId)); };
+        QVERIFY(timeline.changeRecordSequence(QStringLiteral("Setup"), [](model::Sequence& s) {
+            for (const model::Track& t : s.tracks()) {
+                if (t.kind == model::TrackKind::Audio) s.removeTrack(t.name());
+            }
+            model::Segment clip;
+            clip.clipId = QStringLiteral("poly");
+            clip.name = QStringLiteral("Poly");
+            clip.sourceTrack = QStringLiteral("A1");
+            clip.length = 20;
+            clip.channels = 3;
+            s.ensureTrack(QStringLiteral("A1"), AudioFormat::Adaptive)->segments = {clip};
+            return true;
+        }));
+        composer.moveTo(MonitorId::Record, 5);
+        mixer.setMode(AudioMixer::Mode::Auto);
+
+        // Double-click: the channel tracks set clip gain only; a gain on one of them is that channel's.
+        QVERIFY(timeline.doubleClickTrack(QStringLiteral("A1"), 5));
+        mixer.refresh();
+        QCOMPARE(mixer.mode(), AudioMixer::Mode::Auto); // only Step In switches the mode
+        QVERIFY(mixer.strip(QStringLiteral("A3")));
+        QVERIFY(mixer.strip(QStringLiteral("A3"))->panKnob()->isHidden());
+        QVERIFY(!mixer.strip(QStringLiteral("A1"))->panKnob()->isHidden());
+        std::unique_ptr<QMenu> data(timeline.trackAudioDataMenu(QStringLiteral("A3"), false, nullptr));
+        QStringList items;
+        for (QAction* a : data->actions()) items << a->text();
+        QCOMPARE(items, QStringList{QStringLiteral("Clip Volume")});
+        mixer.setMode(AudioMixer::Mode::Clip);
+        QVERIFY(timeline.setClipAudio(QStringLiteral("A3"), -12.0, std::nullopt, false, QStringLiteral("Clip Gain")));
+        QCOMPARE(stored().track(QStringLiteral("A1"))->segments.first().channelGains, (QList<double>{0, -12, 0}));
+        mixer.refresh();
+        QCOMPARE(mixer.strip(QStringLiteral("A1"))->levelBox()->text(), QStringLiteral("-- dB"));
+        QCOMPARE(mixer.strip(QStringLiteral("A3"))->gain(), -12.0);
+        QVERIFY(timeline.closeChannels());
+        // Clip gain on the clip is every channel's again.
+        QVERIFY(timeline.setClipAudio(QStringLiteral("A1"), -3.0, std::nullopt, false, QStringLiteral("Clip Gain")));
+        QVERIFY(stored().track(QStringLiteral("A1"))->segments.first().channelGains.isEmpty());
+
+        // Step In: Clip mode, Auto and Live unavailable, no pans; the mode comes back on Step Out.
+        mixer.setMode(AudioMixer::Mode::Auto);
+        timeline.patch().setRecordSelected(QStringLiteral("A1"), true);
+        QVERIFY(timeline.stepIn());
+        mixer.refresh();
+        QCOMPARE(mixer.mode(), AudioMixer::Mode::Clip);
+        QVERIFY(!mixer.modeButton(AudioMixer::Mode::Auto)->isEnabled());
+        QVERIFY(!mixer.modeButton(AudioMixer::Mode::Live)->isEnabled());
+        QVERIFY(mixer.strip(QStringLiteral("A1"))->panKnob()->isHidden());
+        QVERIFY(timeline.stepOut());
+        mixer.refresh();
+        QCOMPARE(mixer.mode(), AudioMixer::Mode::Auto);
+        QVERIFY(mixer.modeButton(AudioMixer::Mode::Auto)->isEnabled());
+
+        // Inserts: mono effects only, the others refused with the guide's message and left out of the list.
+        media::AudioEffectInfo stereo;
+        stereo.id = QStringLiteral("test.stereo");
+        stereo.name = QStringLiteral("Stereo Widener");
+        stereo.category = QStringLiteral("Test");
+        stereo.mono = false;
+        media::registerAudioEffects({stereo}, [](const QString&) { return std::unique_ptr<media::AudioEffect>(); });
+        QVERIFY(!timeline.setTrackInsert(QStringLiteral("A1"), 0, Timeline::newInsert(QStringLiteral("test.stereo")),
+                                         QStringLiteral("Insert")));
+        QCOMPARE(timeline.lastMessage(), QStringLiteral("Effect does not apply due to audio format mismatch."));
+        QVERIFY(timeline.setTrackInsert(QStringLiteral("A1"), 0, Timeline::newInsert(QStringLiteral("builtin.trim")),
+                                        QStringLiteral("Insert")));
+        QVERIFY(stored().track(QStringLiteral("A1"))->inserts[0].has_value());
+        QMenu fx;
+        timeline.fillTrackEffectsMenu(&fx, QStringLiteral("A1"));
+        QStringList categories;
+        for (QMenu* m : fx.findChildren<QMenu*>()) categories << m->title();
+        QVERIFY(!categories.contains(QStringLiteral("Test")));
     }
 
     void mixdownFormats() {

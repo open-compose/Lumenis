@@ -30,6 +30,7 @@ struct ChannelExpansion {
     std::int64_t length = 0;
     int channels = 0;           // the channel tracks shown
     Segment segment;            // the clip as expanded, which finds it again after an edit (not whole)
+    QList<Segment> clips;       // the track's segments as expanded (whole), whose channels' gains were shown
     QStringList named;          // moved tracks given their old name as customName (they had none)
     bool operator==(const ChannelExpansion&) const = default;
     // The expanded sequence's name for channel `k` (1 for the first), and whether `name` is one.
@@ -44,7 +45,8 @@ std::optional<std::pair<Sequence, ChannelExpansion>> expandChannels(const Sequen
 // Step In: the channels of every clip on the Adaptive track `track`, as many tracks as its widest clip holds. Nothing
 // for another track or when the tracks would pass kMaxTracks.
 std::optional<std::pair<Sequence, ChannelExpansion>> expandTrackChannels(const Sequence& sequence, const QString& track);
-// The sequence again from an expanded one, perhaps edited: the channel tracks go, the moved tracks go back.
+// The sequence again from an expanded one, perhaps edited: a clip gain set on a channel track goes into its clip's
+// channel gains (Segment::channelGains, 15.7c), then the channel tracks go and the moved tracks go back.
 // `expansion` follows the clip if an edit moved or trimmed it, and becomes empty when it is gone (or the track is).
 Sequence collapseChannels(const Sequence& expanded, std::optional<ChannelExpansion>& expansion);
 // The expansion `expansion` made again on `sequence` (the clip followed as collapseChannels does): what the
@@ -52,9 +54,9 @@ Sequence collapseChannels(const Sequence& expanded, std::optional<ChannelExpansi
 std::optional<std::pair<Sequence, ChannelExpansion>> expandAgain(const Sequence& sequence, const ChannelExpansion& expansion);
 
 // Whether a change from `before` to `after` (both expanded by `expansion`) may be kept. The channel tracks show the
-// clips' channels; they are not material of their own (ours: the guide edits the channels' clip gain and AudioSuite
-// effects, 15.7c). A change that leaves them as they were, or leaves them as the changed clips' channels are (a change
-// made to the clip and its channels together), is kept; one that changes them alone is refused.
+// clips' channels; they are not material of their own. A change that leaves them as they were, or as the changed clips'
+// channels are (a change made to the clip and its channels together, or a channel's own clip gain, which
+// collapseChannels keeps), is kept; any other change to them alone is refused.
 bool keepsChannels(const Sequence& before, const Sequence& after, const ChannelExpansion& expansion);
 
 } // namespace lumenis::model

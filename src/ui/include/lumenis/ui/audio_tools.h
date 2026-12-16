@@ -428,6 +428,8 @@ private:
 
     Timeline& timeline_;
     Mode mode_ = Mode::Clip;
+    // The mode before stepping into an Adaptive track's channels switched to Clip (syncValues()).
+    std::optional<Mode> modeBeforeChannels_;
     QToolButton* modeButtons_[3] = {};
     QToolButton* bypass_ = nullptr;
     QToolButton* mixMode_ = nullptr;

@@ -18,6 +18,8 @@ Segment channelSegment(const Segment& segment, int channel) {
     Segment out = segment;
     out.sourceTrack = trackName(TrackKind::Audio, ref->number + channel);
     out.channels = 0;
+    out.gain = channelGain(segment, channel);
+    out.channelGains.clear();
     return out;
 }
 
@@ -76,6 +78,9 @@ std::optional<std::pair<Sequence, ChannelExpansion>> expand(const Sequence& sequ
         n.locked = t->locked;
         n.heightStep = t->heightStep;
         n.color = t->color;
+        // The Adaptive track's waveform and clip gain display (ours: the channel tracks show what it shows).
+        n.showWaveform = t->showWaveform;
+        n.showClipVolume = t->showClipVolume;
         // "A1.1", "A1.2" ...: the track and the channel (ours, as nested tracks are "2.1", FX Guide p.221).
         n.customName = QStringLiteral("%1.%2").arg(t->name()).arg(k);
         n.segments = rows(k - 1);
@@ -102,6 +107,42 @@ int findClip(const Track& track, const ChannelExpansion& e, std::int64_t* at) {
         pos += g.length;
     }
     return found;
+}
+
+// A channel's own clip gain set on its channel track (2026.12 guide p.674: "Double-click the clip or step into the
+// Adaptive track, and adjust the gain on the desired channel") goes into the clip's channelGains: each clip shown, still
+// in its place and length, takes the gains its channel tracks changed from what they showed. A gain set on the clip
+// itself in the meantime stays for the channels left alone.
+void takeChannelGains(Sequence& expanded, const ChannelExpansion& e) {
+    Track* t = expanded.track(e.track);
+    if (!t) return;
+    // What was shown for the clip at `pos`.
+    auto shownAt = [&](std::int64_t pos) -> const Segment* {
+        if (!e.whole) return pos == e.start ? &e.segment : nullptr;
+        std::int64_t at = 0;
+        for (const Segment& c : e.clips) {
+            if (at == pos) return &c;
+            at += c.length;
+        }
+        return nullptr;
+    };
+    std::int64_t pos = 0;
+    for (Segment& g : t->segments) {
+        const std::int64_t start = pos;
+        pos += g.length;
+        const Segment* shown = g.isFiller() ? nullptr : shownAt(start);
+        if (!shown || shown->length != g.length || shown->clipId != g.clipId) continue;
+        const int channels = segmentChannels(*t, g);
+        for (int k = 0; k < channels && k < e.channels; ++k) {
+            const Track* row = expanded.track(e.channelTrack(k + 1));
+            std::int64_t at = 0;
+            const int i = row ? row->segmentAt(start, &at) : -1;
+            if (i < 0 || at != start) continue;
+            const Segment& r = row->segments.at(i);
+            if (r.isFiller() || r.length != g.length || r.clipId != g.clipId) continue;
+            if (r.gain != channelGain(*shown, k)) setChannelGain(g, k, channels, r.gain);
+        }
+    }
 }
 
 QList<QList<Segment>> channelRows(const Sequence& sequence, const ChannelExpansion& e, int channels) {
@@ -144,6 +185,7 @@ std::optional<std::pair<Sequence, ChannelExpansion>> expandTrackChannels(const S
     e.track = track;
     e.whole = true;
     e.length = t->length();
+    e.clips = t->segments;
     // "The track initially appears as a single-channel track" (p.673): at least one channel track.
     e.channels = trackChannels(*t);
     return expand(sequence, e, [&](int k) {
@@ -162,12 +204,13 @@ Sequence collapseChannels(const Sequence& expanded, std::optional<ChannelExpansi
         return expanded;
     }
     Sequence out = expanded;
+    takeChannelGains(out, e);
     for (int k = 1; k <= e.channels; ++k) out.removeTrack(e.channelTrack(k));
     for (const QString& name : e.named) {
         if (Track* o = out.track(name)) o->customName.clear();
     }
     shiftAudioTracks(out, ref->number + e.channels, -e.channels);
-    // The clip again (the channels' own settings come back here with 15.7c).
+    // The clip again.
     const Track* t = out.track(e.track);
     if (!t || t->format != AudioFormat::Adaptive) {
         expansion.reset();
@@ -177,6 +220,7 @@ Sequence collapseChannels(const Sequence& expanded, std::optional<ChannelExpansi
     next.named.clear();
     if (e.whole) {
         next.length = t->length();
+        next.clips = t->segments;
     } else {
         std::int64_t at = 0;
         const int i = findClip(*t, e, &at);

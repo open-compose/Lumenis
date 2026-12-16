@@ -2338,6 +2338,8 @@ licence or a seat. One new dependency: ThorVG for Lottie (15.8).
   - *15.7c, the controls:* clip gain on the clip and per channel with "-- dB" when they differ, volume and pan on the
     track only, the Audio Mixer in Clip mode with no pan when stepped in, one wide meter per Adaptive track, inserts
     limited to mono effects with "Effect does not apply due to audio format mismatch.", AudioSuite on the clip or a channel.
+    In two parts: *15.7c1* the gains, the Track Control panel, the mixer stepped in and the inserts; *15.7c2* AudioSuite
+    per channel and the Audio Mixer's meters (each track's level, none so far; one wide meter for an Adaptive track).
   - *15.7d, Set Multichannel Audio and mixdowns:* the dialog redesigned for several clips at once (Track, Format, Channel,
     Actions, Show all channels) with "Only 2 of 5 selected clips support this edit." and Don't warn again; Adaptive in
     Audio Mixdown, Multi-mix and the OP1a mixdown with 1 to 16 channels and Target Adaptive Track. Exports (AAF, OTIO, EDL)
@@ -2397,7 +2399,10 @@ Adaptive track, each channel played to the mix), Timeline > New > Audio Track > 
 adaptive`, `tst_multichannel_audio adaptive`, `tst_multichannel_ui adaptiveTracks`, scenario `57-adaptive-track.json`).
 15.7b is done: an Adaptive clip's channels as tracks of their own under it (a double-click, in the Record and Source
 Timelines) or across the track (Step In), changes to them alone refused, and Waveform Options' Show Mix / Show Track for
-Adaptive (`src/model/adaptive_channels.*`; docs/spec/multichannel.md "The channels"). Next: 15.7c, the controls.
+Adaptive (`src/model/adaptive_channels.*`; docs/spec/multichannel.md "The channels"). 15.7c1 is done: a clip gain of
+each channel's own (`Segment::channelGains`) with "-- dB", Clip Gain only on the channel tracks, the Audio Mixer in Clip
+mode without pans when stepped in, and mono inserts only on Adaptive tracks (`AudioEffectInfo::mono`; docs/spec/
+multichannel.md "The controls"). Next: 15.7c2, AudioSuite per channel and the mixer's meters.
 
 ## 6. Immediate next steps
 

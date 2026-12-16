@@ -101,7 +101,13 @@ AudioTrackEffectTool::AudioTrackEffectTool(Timeline& timeline, QWidget* parent) 
         QMenu* m = effectButton_->menu();
         m->clear();
         QMap<QString, QMenu*> categories;
+        const model::LoadedClip* rec = timeline_.composer().state(MonitorId::Record).current();
+        const model::Sequence seq = rec ? model::Sequence::fromItem(rec->item) : model::Sequence();
+        const model::Track* t = seq.track(track_);
+        const bool adaptive = t && t->format == model::AudioFormat::Adaptive;
         for (const media::AudioEffectInfo& info : media::audioEffects()) {
+            // An Adaptive track lists the mono effects only (What's New 2026.12 p.4).
+            if (adaptive && !info.mono) continue;
             QMenu*& c = categories[info.category];
             if (!c) c = m->addMenu(info.category);
             c->addAction(info.name, this, [this, id = info.id] { setEffect(id); });

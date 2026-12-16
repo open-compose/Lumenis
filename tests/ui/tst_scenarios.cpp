@@ -801,6 +801,22 @@ struct Run {
             }
             return true;
         }
+        if (o.contains(QStringLiteral("expand_channels"))) {
+            // Double-click an Adaptive clip (2026.12 guide p.673): [track, frame]; `false` for Step Out or closing them.
+            const QJsonArray a = o.value(QStringLiteral("expand_channels")).toArray();
+            const bool ok = a.isEmpty() ? timeline.closeChannels()
+                                        : timeline.doubleClickTrack(a.at(0).toString(), a.at(1).toInteger());
+            return ok ? true : fail(timeline.lastMessage());
+        }
+        if (o.contains(QStringLiteral("clip_gain"))) {
+            // The Audio Mixer's Clip mode (p.702): [track, frame, dB], the gain of the segment there.
+            const QJsonArray a = o.value(QStringLiteral("clip_gain")).toArray();
+            composer.moveTo(MonitorId::Record, a.at(1).toInteger());
+            if (!timeline.setClipAudio(a.at(0).toString(), a.at(2).toDouble(), std::nullopt, false, QStringLiteral("Clip Gain"))) {
+                return fail(timeline.lastMessage());
+            }
+            return true;
+        }
         if (o.contains(QStringLiteral("spot"))) {
             // Spot to Timecode (2026.12 guide p.497-498): the named clips, whole, at their Start timecode.
             const QJsonObject spot = o.value(QStringLiteral("spot")).toObject();
@@ -1118,6 +1134,20 @@ private slots:
                 const model::Track* t = s.track(it.key());
                 QVERIFY2(t, qPrintable(it.key()));
                 QCOMPARE(model::formatName(t->format).toLower(), it.value().toString());
+            }
+            // An Adaptive clip's channel gains, a list for each material segment ([] when they are one).
+            const QJsonObject gains = scenario.value(QStringLiteral("expect_channel_gains")).toObject();
+            for (auto it = gains.begin(); it != gains.end(); ++it) {
+                const model::Track* t = s.track(it.key());
+                QVERIFY2(t, qPrintable(it.key()));
+                QJsonArray got;
+                for (const model::Segment& g : t->segments) {
+                    if (g.isFiller()) continue;
+                    QJsonArray one;
+                    for (double d : g.channelGains) one.append(d);
+                    got.append(one);
+                }
+                QCOMPARE(got, it.value().toArray());
             }
             // The channels each material segment of an Adaptive track holds (Segment::channels).
             const QJsonObject counts = scenario.value(QStringLiteral("expect_channel_counts")).toObject();

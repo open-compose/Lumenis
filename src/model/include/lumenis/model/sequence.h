@@ -272,6 +272,11 @@ struct Segment {
     // Clip Volume and Pan (p.702): the segment's clip gain in dB and its
     // pan, -100 (left) to 100 (right).
     double gain = 0.0;
+    // On an Adaptive track, each channel's own clip gain when they differ (2026.12 guide p.674: "To adjust clip gain for
+    // an individual channel ... adjust the gain on the desired channel"); empty when every channel plays at `gain`.
+    // model::channelGain reads it; setting the clip's gain clears it ("Clip gain applied to an Adaptive clip affects
+    // all channels in the clip").
+    QList<double> channelGains;
     int pan = 0;
     // Whether the segment has a pan of its own (ownPan()). Without one it plays at its track's
     // default pan (the Audio setting's Default Pan, p.1147), and follows that setting when it

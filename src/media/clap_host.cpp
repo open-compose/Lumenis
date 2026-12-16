@@ -417,6 +417,8 @@ int registerClapPlugins(const QList<ClapPluginInfo>& plugins) {
         r.effect.category = p.category();
         r.effect.vendor = p.vendor;
         r.effect.params = p.params;
+        // A stereo plug-in plays a mono track's channel on both sides and mixes them back (process()): not mono as it is.
+        r.effect.mono = p.inputChannels == 1 && p.outputChannels == 1;
         effects << r.effect;
         registered().emplace(id, std::move(r));
     }

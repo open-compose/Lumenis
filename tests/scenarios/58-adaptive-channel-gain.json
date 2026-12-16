@@ -1,0 +1,24 @@
+[
+  {
+    "name": "a clip gain set on one channel of an Adaptive clip, shown under the clip, is that channel's alone",
+    "guide": "2026.12 guide p.673-674",
+    "clips": [{"name": "A"}, {"name": "P", "tracks": "A1-3", "formats": "Adaptive A1A2A3"}],
+    "sequence": {"tracks": {"A1": [["A", 0, 30]]}},
+    "steps": [
+      {"command": "timeline.new.audio_track.adaptive"},
+      {"load": "source", "clip": "P"},
+      {"patch": ["A1", "A3"]},
+      {"mark": "source", "in": 0, "out": 9},
+      {"mark": "record", "in": 0},
+      {"command": "edit.overwrite"},
+      {"expand_channels": ["A3", 2]},
+      {"clip_gain": ["A5", 2, -12]},
+      {"expand_channels": []},
+      {"command": "edit.undo"},
+      {"command": "edit.redo"}
+    ],
+    "expect": {"A1": [["A", 0, 30]], "A3": [["P", 0, 10, "A1"]]},
+    "expect_formats": {"A1": "mono", "A3": "adaptive"},
+    "expect_channel_gains": {"A3": [[0, -12, 0]]}
+  }
+]
