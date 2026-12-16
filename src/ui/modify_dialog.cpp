@@ -27,6 +27,8 @@ QString buttonText(std::optional<model::AudioFormat> f) {
     case model::AudioFormat::Stereo: return QObject::tr("Stereo");
     case model::AudioFormat::Surround51: return QObject::tr("5.1");
     case model::AudioFormat::Surround71: return QObject::tr("7.1");
+    // Shown for a clip set to Adaptive; the dialog offers it with 15.7d (docs/spec/multichannel.md).
+    case model::AudioFormat::Adaptive: return QObject::tr("Adaptive");
     }
     return {};
 }
@@ -35,7 +37,7 @@ QString buttonText(std::optional<model::AudioFormat> f) {
 // nothing when the pair lies inside or across a group that starts elsewhere.
 std::optional<model::AudioFormat> pairOf(const model::BinItem& clip, int first) {
     for (const model::ChannelGroup& g : model::trackFormatsOf(clip)) {
-        const int last = g.first + model::channelCount(g.format) - 1;
+        const int last = g.first + g.channels() - 1;
         if (g.first == first) return g.format;
         if (first + 1 >= g.first && first <= last) return std::nullopt;
     }
@@ -251,7 +253,7 @@ QList<model::BinItem> ModifyDialog::apply(const QList<model::BinItem>& clips, QS
             const int span = std::max(last, first + 1);
             groups.erase(std::remove_if(groups.begin(), groups.end(),
                                         [&](const model::ChannelGroup& g) {
-                                            return g.first <= span && g.first + model::channelCount(g.format) - 1 >= first;
+                                            return g.first <= span && g.first + g.channels() - 1 >= first;
                                         }),
                          groups.end());
             if (*f != model::AudioFormat::Mono) groups.append({*f, first});

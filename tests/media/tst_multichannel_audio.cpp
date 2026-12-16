@@ -44,7 +44,7 @@ private:
     model::BinItem clip_;
     QTemporaryDir dir_;
 
-    model::BinItem sequenceOf(model::AudioFormat format, const QString& first, bool invert = false) {
+    model::BinItem sequenceOf(model::AudioFormat format, const QString& first, bool invert = false, int channels = 0) {
         model::Sequence seq;
         model::Track* t = seq.ensureTrack(QStringLiteral("A1"), format);
         model::Segment s;
@@ -52,6 +52,7 @@ private:
         s.name = clip_.name;
         s.sourceTrack = first;
         s.length = 10;
+        s.channels = channels;
         t->segments = {s};
         if (invert) t->inserts[0] = model::TrackInsert{QStringLiteral("builtin.trim"), QStringLiteral("Trim"), {{QStringLiteral("polarity"), 1}}, false};
         model::BinItem item;
@@ -119,6 +120,26 @@ private slots:
         const auto [l, r] = play(item);
         QVERIFY2(std::abs(l + value(0)) < 1e-5, qPrintable(QString::number(l)));
         QVERIFY(std::abs(r + value(1)) < 1e-5);
+    }
+
+    // An Adaptive track (2026.12 guide p.672-673): each of the segment's channels plays, in the middle (ours: "discrete
+    // mono channels" with no speaker layout), through its own copy of the track's inserts.
+    void adaptive() {
+        const model::BinItem item = sequenceOf(model::AudioFormat::Adaptive, QStringLiteral("A2"), false, 3);
+        const auto pieces = audioPieces(item, [this](const QString&, const QString&) { return std::optional(clip_); });
+        QCOMPARE(pieces.size(), std::size_t{3});
+        QCOMPARE(pieces.at(2).track, channelTrackKey(QStringLiteral("A1"), 2));
+        const auto [l, r] = play(item);
+        const double centre = std::cos(3.14159265358979 / 4);
+        const double want = centre * (value(1) + value(2) + value(3));
+        QVERIFY2(std::abs(l - want) < 1e-5, qPrintable(QStringLiteral("%1 %2").arg(l).arg(want)));
+        QVERIFY(std::abs(r - want) < 1e-5);
+        // One channel: as a mono track.
+        QCOMPARE(audioPieces(sequenceOf(model::AudioFormat::Adaptive, QStringLiteral("A1"), false, 1),
+                             [this](const QString&, const QString&) { return std::optional(clip_); }).size(),
+                 std::size_t{1});
+        const TrackInserts inserts = trackInserts(sequenceOf(model::AudioFormat::Adaptive, QStringLiteral("A1"), true, 3));
+        QCOMPARE(inserts.size(), std::size_t{3});
     }
 };
 

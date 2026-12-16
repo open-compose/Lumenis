@@ -65,6 +65,7 @@ std::vector<SpeakerGains> sequenceFold(model::AudioFormat format) {
             break;
         case model::AudioFormat::Mono:
         case model::AudioFormat::Stereo:
+        case model::AudioFormat::Adaptive: // never a sequence's mix format: as Stereo
             if (speaker == S::L || speaker == S::R) rows[static_cast<std::size_t>(s)] = stereoSide(speaker == S::L);
             break;
         }
@@ -233,6 +234,9 @@ QList<Speaker> trackSpeakers(model::AudioFormat format) {
     case model::AudioFormat::Stereo: return {S::L, S::R};
     case model::AudioFormat::Surround51: return {S::L, S::C, S::R, S::Lsr, S::Rsr, S::Lfe};
     case model::AudioFormat::Surround71: return {S::L, S::C, S::R, S::Lss, S::Rss, S::Lsr, S::Rsr, S::Lfe};
+    // "Adaptive tracks do not represent speaker-mapped audio" (What's New 2026.12 p.3): no speakers; their channels are
+    // panned as mono tracks are.
+    case model::AudioFormat::Adaptive: return {};
     }
     return {S::L};
 }
@@ -327,6 +331,8 @@ std::vector<SpeakerGains> trackMatrix(model::AudioFormat sequenceFormat, model::
     case model::AudioFormat::Stereo: return outputMatrix(sequenceFormat, MonitorMix::Stereo);
     case model::AudioFormat::Surround51: return outputMatrix(sequenceFormat, MonitorMix::ProTools51);
     case model::AudioFormat::Surround71: return outputMatrix(sequenceFormat, MonitorMix::ProTools71);
+    // Its channels mixed to one, as a mono track (Adaptive mixdowns come with 15.7d).
+    case model::AudioFormat::Adaptive: return outputMatrix(sequenceFormat, MonitorMix::Mono);
     }
     return outputMatrix(sequenceFormat, MonitorMix::Stereo);
 }

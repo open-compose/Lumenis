@@ -137,6 +137,8 @@
     {"id": "timeline.new.audio_track.stereo", "text": "Stereo"},
     {"id": "timeline.new.audio_track.5_1_surround", "text": "5.1 Surround"},
     {"id": "timeline.new.audio_track.7_1_surround", "text": "7.1 Surround"},
+    {"id": "timeline.new.audio_track.adaptive", "text": "Adaptive"},
+    {"id": "timeline.new.insert_track", "text": "Insert Track"},
     {"id": "timeline.new.data_track", "text": "Data Track"},
     {"id": "timeline.add_filler_at_start", "text": "Add Filler at Start"},
     {"id": "timeline.find_black_hole", "text": "Find Black Hole"},

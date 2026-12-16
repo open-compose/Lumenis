@@ -95,6 +95,47 @@ Monitor Mix Format buttons, panning, and 5.1/7.1 mixdown (p.685-689).
     even numbers) are ours to come: we stop at 99 tracks and do not move
     tracks to keep left channels on odd numbers.
 
+## Adaptive tracks (15.7a; 2026.12 guide p.672-675, What's New 2026.12 p.2-6)
+
+15.7 brings Media Composer 2026.12's Adaptive audio tracks in four parts (ROADMAP); 15.7a is the track and its clips.
+Code: `AudioFormat::Adaptive`, `Segment::channels`, `kMaxAdaptiveChannels` (`sequence.h`); `ChannelGroup::count`,
+`segmentChannels`, `trackChannels`, `sourceChannelCount`, `formatsFit` (`multichannel.*`); `Sequence::insertTrack`;
+`Timeline::insertTrack`/`askInsertTrack` and `InsertTrackDialog` (`src/ui/insert_track_dialog.*`); the Adaptive pieces in
+`multichannelPieces` (`src/media/playback.cpp`).
+
+* "Adaptive audio tracks allow a single Timeline audio track to contain clips with channel counts ranging from mono
+  through 16 channels" (p.672); "containers of discrete mono channels. Unlike formats such as stereo, 5.1, or 7.1,
+  Adaptive Audio Tracks do not represent speaker-mapped audio" (What's New p.3).
+  * Each segment on an Adaptive track keeps how many channels it holds (`channels`, 1 to 16), from its `sourceTrack`
+    on, so one track holds a stereo pair, a mono channel and an eight-channel recording side by side.
+* "To create an Adaptive track: Choose Timeline > New > Audio Track > Adaptive. Right-click in the Timeline and choose
+  New > Audio Track > Adaptive. A new Adaptive track is added to the sequence. The track initially appears as a
+  single-channel track and displays the channel configuration of the clips edited onto it" (p.673):
+  `channelCount(Adaptive)` is 1; the segments say the rest.
+* "To insert an Adaptive track at a specific position: Choose Timeline > New > Insert Track. In the Insert Track dialog
+  box, choose Adaptive from the Track Type menu. Choose a track number from the Track Num menu" (p.673).
+  * Ours, where the guide is silent: Insert Track is a command of its own on Timeline > New and the Timeline's New menu;
+    its Track Type menu lists every kind New adds (Video, Mono, Stereo, 5.1 Surround, 7.1 Surround, Adaptive, Data),
+    Adaptive first chosen; Track Num runs from 1 to the next free number, that one chosen. The tracks of that kind from
+    the number on move down one (A2 becomes A3), one undo step. The Track Selector's choices go by name, so after an
+    insert they stay with the numbers, not the tracks (ours).
+* "Adaptive tracks do not require clips to match a fixed track format" (p.673): any source track, of any format, is
+  patched and edited onto an Adaptive track, each segment holding that track's channels (`formatsFit`).
+  * A clip's channels can be one Adaptive group, "Adaptive A1A2...A8" in its Track Formats column (1 to 16 channels):
+    one source track carrying them all. Set Multichannel Audio offers it with 15.7d; the column takes it now.
+  * An Adaptive source track goes onto Adaptive tracks only (ours: as multichannel tracks patch only to their own
+    format, p.629). Patched to a track that does not exist yet, it makes an Adaptive track.
+  * Segments move only between tracks of one format, as before (ours: the guide does not say whether a stereo segment
+    may be dragged onto an Adaptive track).
+* Playback: each channel of a segment plays as a mono track would, in the middle (ours: the channels have no speaker
+  layout), the clip's gain and pan on all of them; in a 5.1 or 7.1 sequence, where a mono track's surround pan puts it.
+  Inserts run on each channel (15.7c limits them to mono effects).
+* The composition writes the track's format as "adaptive" and each segment's "channels". A build from before 15.7 reads
+  an Adaptive track as a mono track playing each segment's first channel (ours: "read by older projects as plain tracks").
+* Not yet: the channels under the clip and Step In (15.7b), the per channel controls and meters (15.7c), Set Multichannel
+  Audio's Adaptive and Adaptive mixdowns and exports (15.7d). Until then mixdowns take an Adaptive track as mono, and
+  exports write its segments' first channel.
+
 ## Later
 
 * Track Formats when linking and importing (Set Multichannel Audio in the
@@ -114,3 +155,6 @@ Monitor Mix Format buttons, panning, and 5.1/7.1 mixdown (p.685-689).
 * `tst_multichannel_ui`: the Modify dialog, Modify Clip on a bin's
   selection, and the copy Split All leaves.
 * Scenario `12-multichannel.json`.
+* Adaptive tracks: `tst_multichannel adaptive` (groups, edits, channel counts, the composition, Insert Track),
+  `tst_multichannel_audio adaptive` (each channel to the mix, inserts per channel), `tst_multichannel_ui adaptiveTracks`
+  (the commands, the Insert Track dialog, the New menu), scenario `57-adaptive-track.json`.

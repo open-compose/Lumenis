@@ -208,7 +208,9 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | New > Audio Track > Stereo |  | p.634 | works | ☐ | | |
 | New > Audio Track > 5.1 Surround |  | p.634 | works | ☐ | | |
 | New > Audio Track > 7.1 Surround |  | p.634 | works | ☐ | | |
+| New > Audio Track > Adaptive |  | p.673 | works | ☐ | | |
 | New > Data Track |  | p.634 | works | ☐ | | |
+| New > Insert Track |  | p.673 | works | ☐ | | |
 | New > Title |  | p.343 | works | ☐ | | |
 | Add Filler at Start |  | p.462 | works | ☐ | | |
 | Find Black Hole |  | p.645 | works | ☐ | | |
@@ -343,6 +345,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 239 menu commands, 217 of them working with a project open; the
+* 241 menu commands, 219 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

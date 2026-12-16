@@ -14,8 +14,23 @@ int channelCount(AudioFormat format) {
     case AudioFormat::Stereo: return 2;
     case AudioFormat::Surround51: return 6;
     case AudioFormat::Surround71: return 8;
+    case AudioFormat::Adaptive: return 1;
     }
     return 1;
+}
+
+int segmentChannels(const Track& track, const Segment& segment) {
+    if (track.format != AudioFormat::Adaptive) return channelCount(track.format);
+    return std::clamp(segment.channels, 1, kMaxAdaptiveChannels);
+}
+
+int trackChannels(const Track& track) {
+    if (track.format != AudioFormat::Adaptive) return channelCount(track.format);
+    int n = 1;
+    for (const Segment& s : track.segments) {
+        if (!s.isFiller()) n = std::max(n, segmentChannels(track, s));
+    }
+    return n;
 }
 
 QString formatName(AudioFormat format) {
@@ -24,12 +39,13 @@ QString formatName(AudioFormat format) {
     case AudioFormat::Stereo: return QStringLiteral("Stereo");
     case AudioFormat::Surround51: return QStringLiteral("5.1");
     case AudioFormat::Surround71: return QStringLiteral("7.1");
+    case AudioFormat::Adaptive: return QStringLiteral("Adaptive");
     }
     return {};
 }
 
 std::optional<AudioFormat> formatFromName(const QString& name) {
-    for (AudioFormat f : {AudioFormat::Mono, AudioFormat::Stereo, AudioFormat::Surround51, AudioFormat::Surround71}) {
+    for (AudioFormat f : {AudioFormat::Mono, AudioFormat::Stereo, AudioFormat::Surround51, AudioFormat::Surround71, AudioFormat::Adaptive}) {
         if (formatName(f).compare(name.trimmed(), Qt::CaseInsensitive) == 0) return f;
     }
     return std::nullopt;
@@ -39,7 +55,7 @@ QString trackFormatsText(const QList<ChannelGroup>& groups) {
     QStringList parts;
     for (const ChannelGroup& g : groups) {
         QString channels;
-        for (int k = 0; k < channelCount(g.format); ++k) channels += QStringLiteral("A%1").arg(g.first + k);
+        for (int k = 0; k < g.channels(); ++k) channels += QStringLiteral("A%1").arg(g.first + k);
         parts << formatName(g.format) + QLatin1Char(' ') + channels;
     }
     return parts.join(QStringLiteral("; "));
@@ -47,7 +63,7 @@ QString trackFormatsText(const QList<ChannelGroup>& groups) {
 
 std::optional<QList<ChannelGroup>> parseTrackFormats(const QString& text) {
     QList<ChannelGroup> out;
-    static const QRegularExpression group(QStringLiteral(R"(^\s*(Stereo|5\.1|7\.1)\s+((?:A\d+)+)\s*$)"),
+    static const QRegularExpression group(QStringLiteral(R"(^\s*(Stereo|5\.1|7\.1|Adaptive)\s+((?:A\d+)+)\s*$)"),
                                           QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression channel(QStringLiteral(R"(A(\d+))"), QRegularExpression::CaseInsensitiveOption);
     for (const QString& part : text.split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
@@ -58,7 +74,13 @@ std::optional<QList<ChannelGroup>> parseTrackFormats(const QString& text) {
         g.format = *formatFromName(m.captured(1));
         QList<int> numbers;
         for (auto it = channel.globalMatch(m.captured(2)); it.hasNext();) numbers << it.next().captured(1).toInt();
-        if (numbers.size() != channelCount(g.format)) return std::nullopt;
+        // An Adaptive group holds 1 to 16 channels (2026.12 guide p.672); the others their format's.
+        if (g.format == AudioFormat::Adaptive) {
+            if (numbers.isEmpty() || numbers.size() > kMaxAdaptiveChannels) return std::nullopt;
+            g.count = static_cast<int>(numbers.size());
+        } else if (numbers.size() != channelCount(g.format)) {
+            return std::nullopt;
+        }
         for (int k = 1; k < numbers.size(); ++k) {
             if (numbers.at(k) != numbers.at(0) + k) return std::nullopt;
         }
@@ -99,7 +121,10 @@ bool setTrackFormats(BinItem& clip, const QList<ChannelGroup>& groups, QString* 
     const int channels = audioChannelsOf(clip);
     int next = 1;
     for (const ChannelGroup& g : sorted) {
-        const int last = g.first + channelCount(g.format) - 1;
+        if (g.format == AudioFormat::Adaptive && (g.count < 1 || g.count > kMaxAdaptiveChannels)) {
+            return failed(QObject::tr("An Adaptive track holds 1 to %1 channels.").arg(kMaxAdaptiveChannels));
+        }
+        const int last = g.first + g.channels() - 1;
         if (g.first < next) return failed(QObject::tr("The track formats overlap."));
         if (g.first < 1 || last > channels) {
             return failed(QObject::tr("%1 has no A%2.").arg(clip.name).arg(std::max(last, g.first)));
@@ -122,7 +147,7 @@ QList<SourceAudioTrack> sourceAudioTracks(const BinItem& item) {
     if (item.kind == BinItemKind::Sequence) {
         const Sequence seq = Sequence::fromItem(item);
         for (const Track& t : seq.tracks()) {
-            if (t.kind == TrackKind::Audio) out.append({t.name(), t.format, t.number});
+            if (t.kind == TrackKind::Audio) out.append({t.name(), t.format, t.number, trackChannels(t)});
         }
         return out;
     }
@@ -132,11 +157,11 @@ QList<SourceAudioTrack> sourceAudioTracks(const BinItem& item) {
     const int channels = audioChannelsOf(item);
     while (channel <= channels) {
         const auto g = std::find_if(groups.begin(), groups.end(), [&](const ChannelGroup& x) { return x.first == channel; });
-        if (g != groups.end() && g->first + channelCount(g->format) - 1 <= channels) {
-            out.append({trackName(TrackKind::Audio, number), g->format, channel});
-            channel += channelCount(g->format);
+        if (g != groups.end() && g->first + g->channels() - 1 <= channels) {
+            out.append({trackName(TrackKind::Audio, number), g->format, channel, g->channels()});
+            channel += g->channels();
         } else {
-            out.append({trackName(TrackKind::Audio, number), AudioFormat::Mono, channel});
+            out.append({trackName(TrackKind::Audio, number), AudioFormat::Mono, channel, 1});
             ++channel;
         }
         ++number;
@@ -149,6 +174,17 @@ AudioFormat sourceFormat(const BinItem& item, const QString& sourceTrack) {
         if (t.name == sourceTrack) return t.format;
     }
     return AudioFormat::Mono;
+}
+
+int sourceChannelCount(const BinItem& item, const QString& sourceTrack) {
+    for (const SourceAudioTrack& t : sourceAudioTracks(item)) {
+        if (t.name == sourceTrack) return std::max(1, t.channels);
+    }
+    return 1;
+}
+
+bool formatsFit(AudioFormat source, AudioFormat record) {
+    return source == record || record == AudioFormat::Adaptive;
 }
 
 QString sourceChannel(const BinItem& item, const QString& sourceTrack) {

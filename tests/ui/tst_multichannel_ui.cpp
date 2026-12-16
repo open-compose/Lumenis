@@ -14,6 +14,7 @@
 #include "lumenis/ui/bin_view.h"
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/composer.h"
+#include "lumenis/ui/insert_track_dialog.h"
 #include "lumenis/ui/main_window.h"
 #include "lumenis/ui/mixdown_dialog.h"
 #include "lumenis/ui/modify_dialog.h"
@@ -266,6 +267,59 @@ private slots:
         QCOMPARE(window.modifySelection(), 1);
         QCOMPARE(static_cast<int>(bin->bin().items.size()), items + 1);
         QCOMPARE(bin->bin().item(seqItem.id)->fields.value(QStringLiteral("Format")), QStringLiteral("1080i/50"));
+    }
+
+    // Timeline > New > Audio Track > Adaptive and Insert Track (2026.12 guide p.673).
+    void adaptiveTracks() {
+        QTemporaryDir dir;
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Film"));
+        project.settings.name = QStringLiteral("Film");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        window.binContainer().openBin(window.binContainer().newBin());
+        commands.action(QStringLiteral("timeline.new.sequence"))->trigger();
+        QCoreApplication::processEvents();
+        QVERIFY(window.composer().state(MonitorId::Record).current());
+        auto record = [&] { return model::Sequence::fromItem(window.composer().state(MonitorId::Record).current()->item); };
+        const model::Sequence before = record();
+        const int audioBefore = static_cast<int>(std::count_if(before.tracks().cbegin(), before.tracks().cend(),
+                                                               [](const model::Track& t) { return t.kind == model::TrackKind::Audio; }));
+        commands.action(QStringLiteral("timeline.new.audio_track.adaptive"))->trigger();
+        const QString added = QStringLiteral("A%1").arg(audioBefore + 1);
+        QVERIFY(record().track(added));
+        QCOMPARE(record().track(added)->format, AudioFormat::Adaptive);
+
+        // The dialog: Adaptive chosen, the Track Num menu 1 to the next free number.
+        InsertTrackDialog dialog(record());
+        QCOMPARE(dialog.choice().kind, model::TrackKind::Audio);
+        QCOMPARE(dialog.choice().format, AudioFormat::Adaptive);
+        QCOMPARE(dialog.numberMenu()->count(), audioBefore + 2);
+        QCOMPARE(dialog.choice().number, audioBefore + 2);
+        dialog.typeMenu()->setCurrentIndex(dialog.typeMenu()->findText(QStringLiteral("Video")));
+        QCOMPARE(dialog.choice().kind, model::TrackKind::Video);
+        QCOMPARE(dialog.numberMenu()->count(), 2);
+        // Timeline > New > Insert Track through the dialog's answer: an Adaptive track at A1.
+        window.timeline().setInsertTrackAsk([](const model::Sequence&) {
+            return std::optional<InsertTrackChoice>(InsertTrackChoice{model::TrackKind::Audio, AudioFormat::Adaptive, 1});
+        });
+        commands.action(QStringLiteral("timeline.new.insert_track"))->trigger();
+        QCOMPARE(record().track(QStringLiteral("A1"))->format, AudioFormat::Adaptive);
+        QCOMPARE(record().track(QStringLiteral("A%1").arg(audioBefore + 2))->format, AudioFormat::Adaptive);
+        // The Timeline's right-click New menu has both.
+        std::unique_ptr<QMenu> menu(window.timeline().contextMenu({}, std::nullopt));
+        QStringList texts;
+        for (QMenu* m : menu->findChildren<QMenu*>())
+            for (QAction* a : m->actions()) texts << a->text();
+        QVERIFY(texts.contains(QStringLiteral("Adaptive")));
+        QVERIFY(texts.contains(QStringLiteral("Insert Track")));
     }
 
     void mixdownFormats() {

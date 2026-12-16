@@ -26,8 +26,13 @@ namespace lumenis::model {
 // Track types of a sequence (guide p.459, p.624-626). The timecode track
 // TC1 has no segments; a sequence just shows it or not.
 enum class TrackKind { Video, Audio, Data };
-// Audio track formats: Timeline > New > Audio Track (p.625).
-enum class AudioFormat { Mono, Stereo, Surround51, Surround71 };
+// Audio track formats: Timeline > New > Audio Track (p.625). Adaptive (2026.12 guide p.672-675; docs/spec/multichannel.md
+// "Adaptive tracks"): "Adaptive tracks allow a single Timeline audio track to contain clips with channel counts ranging
+// from mono through 16 channels", "containers of discrete mono channels" with no speaker layout; each segment says how
+// many channels it holds (Segment::channels).
+enum class AudioFormat { Mono, Stereo, Surround51, Surround71, Adaptive };
+// The most channels an Adaptive track's clip holds: "from mono through 16 channels" (2026.12 guide p.672).
+inline constexpr int kMaxAdaptiveChannels = 16;
 
 // "V1", "A2", "D1".
 // No range check: trackName(Video, 0) gives "V0".
@@ -247,6 +252,9 @@ struct Segment {
     MobId sourceMob;
     QString name;        // the clip's name when it was edited in
     QString sourceTrack; // the clip's track this came from, e.g. "A2"
+    // On an Adaptive track: how many of the clip's channels, from sourceTrack's on, the segment holds (1 to
+    // kMaxAdaptiveChannels); 0 elsewhere (the track's format says).
+    int channels = 0;
     std::int64_t sourceIn = 0; // first frame used, counted from the clip's start
     // Frames this segment lasts in the sequence (> 0 once a track is tidied).
     std::int64_t length = 0;
@@ -491,6 +499,10 @@ public:
     // Timeline > New > Video Track, Audio Track, Data Track (p.625): the next
     // free number, or nothing past the limit (one data track).
     std::optional<QString> addTrack(TrackKind kind, AudioFormat format = AudioFormat::Mono);
+    // Timeline > New > Insert Track (2026.12 guide p.673): a new track of `kind` and `format` numbered `number`, the
+    // tracks of that kind from `number` on moving one number down (V2 becomes V3). False, changing nothing, when the
+    // number is outside 1 to the next free one, or the kind would pass its limit (one data track).
+    bool insertTrack(TrackKind kind, int number, AudioFormat format = AudioFormat::Mono);
     // Adds the named track if it is missing; a new audio track gets `format`.
     Track* ensureTrack(const QString& name, AudioFormat format = AudioFormat::Mono);
     // Puts a whole track in, replacing any of the same name (Split Track to Mono rebuilds tracks so).

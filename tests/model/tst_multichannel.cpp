@@ -1,10 +1,13 @@
 // Multichannel audio tracks (model/multichannel.h; Editing Guide p.629, p.670-672, p.734-736;
 // docs/spec/multichannel.md): track formats on clips, the source tracks they make, editing them onto
-// tracks of their format, and Split Track to Mono.
+// tracks of their format, and Split Track to Mono. Adaptive tracks (2026.12 guide p.672-675): Adaptive groups on clips,
+// any source track edited onto an Adaptive track with its channel count, inserting tracks, the composition.
 #include "lumenis/model/bin.h"
 #include "lumenis/model/multichannel.h"
 #include "lumenis/model/sequence.h"
 
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QtTest>
 
 using namespace lumenis;
@@ -114,6 +117,88 @@ private slots:
         QCOMPARE(a3->format, AudioFormat::Stereo);
         QCOMPARE(a3->segments.first().sourceTrack, QStringLiteral("A1"));
         QVERIFY(editFormatMismatch(seq, c, patch).isEmpty());
+    }
+
+    // Adaptive tracks (2026.12 guide p.672-675; What's New 2026.12 p.2-6).
+    void adaptive() {
+        // A clip's Adaptive group: 1 to 16 channels.
+        const auto groups = parseTrackFormats(QStringLiteral("Adaptive A1A2A3A4A5A6A7A8"));
+        QVERIFY(groups);
+        QCOMPARE(groups->first().format, AudioFormat::Adaptive);
+        QCOMPARE(groups->first().channels(), 8);
+        QCOMPARE(trackFormatsText(*groups), QStringLiteral("Adaptive A1A2A3A4A5A6A7A8"));
+        QVERIFY(!parseTrackFormats(QStringLiteral("Adaptive A1A2A3A4A5A6A7A8A9A10A11A12A13A14A15A16A17")));
+        BinItem poly = clip("A1-10");
+        QVERIFY(setTrackFormats(poly, {ChannelGroup{AudioFormat::Adaptive, 1, 8}}));
+        QString error;
+        BinItem tooMany = clip("A1-4");
+        QVERIFY(!setTrackFormats(tooMany, {ChannelGroup{AudioFormat::Adaptive, 1, 8}}, &error));
+        // Its source tracks: the eight channels as A1, then A9 and A10 alone.
+        const QList<SourceAudioTrack> tracks = sourceAudioTracks(poly);
+        QCOMPARE(tracks.size(), 3);
+        QCOMPARE(tracks.at(0).format, AudioFormat::Adaptive);
+        QCOMPARE(tracks.at(0).channels, 8);
+        QCOMPARE(sourceChannelCount(poly, QStringLiteral("A1")), 8);
+        QCOMPARE(sourceChannel(poly, QStringLiteral("A2")), QStringLiteral("A9"));
+
+        // "Adaptive tracks do not require clips to match a fixed track format": any source onto an Adaptive track, an
+        // Adaptive source only onto one.
+        QVERIFY(formatsFit(AudioFormat::Stereo, AudioFormat::Adaptive));
+        QVERIFY(formatsFit(AudioFormat::Adaptive, AudioFormat::Adaptive));
+        QVERIFY(!formatsFit(AudioFormat::Adaptive, AudioFormat::Mono));
+        QCOMPARE(channelCount(AudioFormat::Adaptive), 1); // "initially appears as a single-channel track"
+        Sequence seq = Sequence::withDefaultTracks();
+        QVERIFY(seq.addTrack(TrackKind::Audio, AudioFormat::Adaptive));
+        QCOMPARE(seq.track(QStringLiteral("A3"))->format, AudioFormat::Adaptive);
+        EditPlan plan;
+        plan.length = 10;
+        TrackPatch patch;
+        patch.setSourceTracks(sourceTracksOf(poly));
+        for (const QString& t : sourceTracksOf(poly)) patch.setSourceSelected(t, t == QLatin1String("A1"));
+        // The Adaptive source onto mono A1 does not fit.
+        QVERIFY(!editFormatMismatch(seq, poly, patch).isEmpty());
+        QVERIFY(patch.patch(QStringLiteral("A1"), QStringLiteral("A3")));
+        QVERIFY(editFormatMismatch(seq, poly, patch).isEmpty());
+        QCOMPARE(applyEdit(seq, EditKind::Overwrite, plan, QStringLiteral("bin"), poly, patch), QStringList{QStringLiteral("A3")});
+        const Segment eight = seq.track(QStringLiteral("A3"))->segments.first();
+        QCOMPARE(eight.sourceTrack, QStringLiteral("A1"));
+        QCOMPARE(eight.channels, 8);
+        QCOMPARE(segmentChannels(*seq.track(QStringLiteral("A3")), eight), 8);
+        // A stereo clip after it on the same track: two channels.
+        const BinItem pair = clip("A1-2", "Stereo A1A2");
+        TrackPatch stereoPatch;
+        stereoPatch.setSourceTracks(sourceTracksOf(pair));
+        QVERIFY(stereoPatch.patch(QStringLiteral("A1"), QStringLiteral("A3")));
+        plan.recordStart = 10;
+        QCOMPARE(applyEdit(seq, EditKind::Overwrite, plan, QStringLiteral("bin"), pair, stereoPatch), QStringList{QStringLiteral("A3")});
+        QCOMPARE(seq.track(QStringLiteral("A3"))->segments.at(1).channels, 2);
+        QCOMPARE(trackChannels(*seq.track(QStringLiteral("A3"))), 8);
+        // Kept in the composition; a mono track's segments write no count.
+        const Sequence back = Sequence::fromJson(seq.toJson());
+        QCOMPARE(back.track(QStringLiteral("A3"))->format, AudioFormat::Adaptive);
+        QCOMPARE(back.track(QStringLiteral("A3"))->segments.at(0).channels, 8);
+        QVERIFY(!seq.toJson().value(QStringLiteral("tracks")).toArray().at(1).toObject().contains(QStringLiteral("channels")));
+        // A new Adaptive track's material from no Adaptive source made it Adaptive only when the record track is.
+        Sequence fresh = Sequence::withDefaultTracks();
+        TrackPatch toNew;
+        toNew.setSourceTracks(sourceTracksOf(poly));
+        for (const QString& t : sourceTracksOf(poly)) toNew.setSourceSelected(t, t == QLatin1String("A1"));
+        QVERIFY(toNew.patch(QStringLiteral("A1"), QStringLiteral("A5")));
+        applyEdit(fresh, EditKind::Overwrite, plan, QStringLiteral("bin"), poly, toNew);
+        QCOMPARE(fresh.track(QStringLiteral("A5"))->format, AudioFormat::Adaptive);
+
+        // Timeline > New > Insert Track: at A2, A2 and on move down.
+        Sequence ins = Sequence::withDefaultTracks(); // V1, A1, A2
+        ins.overwrite(QStringLiteral("A2"), 0, {material("A2")});
+        QVERIFY(ins.insertTrack(TrackKind::Audio, 2, AudioFormat::Adaptive));
+        QCOMPARE(ins.track(QStringLiteral("A2"))->format, AudioFormat::Adaptive);
+        QVERIFY(ins.track(QStringLiteral("A2"))->segments.isEmpty());
+        QCOMPARE(ins.track(QStringLiteral("A3"))->segments.first().sourceTrack, QStringLiteral("A2"));
+        QVERIFY(!ins.insertTrack(TrackKind::Audio, 5));     // past the next free number
+        QVERIFY(ins.insertTrack(TrackKind::Video, 1));      // V1 becomes V2
+        QVERIFY(ins.track(QStringLiteral("V2")));
+        QVERIFY(ins.insertTrack(TrackKind::Data, 1));
+        QVERIFY(!ins.insertTrack(TrackKind::Data, 1));      // one data track
     }
 
     // Split Track to Mono (p.734-736).

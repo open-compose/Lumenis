@@ -3903,7 +3903,7 @@ QStringList MainWindow::linkFiles(const QString& binId, const QStringList& paths
             const int channels = model::audioChannelsOf(item);
             QList<model::ChannelGroup> groups;
             for (const model::ChannelGroup& g : map.value_or(QList<model::ChannelGroup>{})) {
-                if (g.first + model::channelCount(g.format) - 1 <= channels) groups << g;
+                if (g.first + g.channels() - 1 <= channels) groups << g;
             }
             if (!groups.isEmpty()) model::setTrackFormats(item, groups);
         }

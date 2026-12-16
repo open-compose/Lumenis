@@ -71,6 +71,9 @@ const std::pair<AudioFormat, const char*> kFormats[] = {
     {AudioFormat::Stereo, "stereo"},
     {AudioFormat::Surround51, "5.1"},
     {AudioFormat::Surround71, "7.1"},
+    // An older build reads a format it does not know as a mono track: the Adaptive track's first channel ("read by
+    // older projects as plain tracks", ours).
+    {AudioFormat::Adaptive, "adaptive"},
 };
 
 const std::pair<TransitionAlignment, const char*> kAlignments[] = {
@@ -242,6 +245,7 @@ QJsonObject segmentToJson(const Segment& s) {
     o.insert(QStringLiteral("name"), s.name);
     o.insert(QStringLiteral("track"), s.sourceTrack);
     o.insert(QStringLiteral("in"), static_cast<qint64>(s.sourceIn));
+    if (s.channels > 0) o.insert(QStringLiteral("channels"), s.channels);
     if (!s.localColor.isEmpty()) o.insert(QStringLiteral("localColor"), s.localColor);
     if (!s.note.isEmpty()) o.insert(QStringLiteral("note"), s.note);
     if (!s.noteId.isEmpty()) o.insert(QStringLiteral("noteId"), s.noteId);
@@ -294,6 +298,7 @@ Segment segmentFromJson(const QJsonObject& o) {
     s.name = o.value(QStringLiteral("name")).toString();
     s.sourceTrack = o.value(QStringLiteral("track")).toString();
     s.sourceIn = o.value(QStringLiteral("in")).toInteger();
+    s.channels = std::clamp(o.value(QStringLiteral("channels")).toInt(), 0, kMaxAdaptiveChannels);
     s.nest = o.value(QStringLiteral("nest")).toObject();
     s.nestIn = s.nest.isEmpty() ? 0 : o.value(QStringLiteral("nestIn")).toInteger();
     if (!s.isFiller()) s.localColor = o.value(QStringLiteral("localColor")).toString();
@@ -652,6 +657,21 @@ std::optional<QString> Sequence::addTrack(TrackKind kind, AudioFormat format) {
         return trackName(kind, n);
     }
     return std::nullopt;
+}
+
+bool Sequence::insertTrack(TrackKind kind, int number, AudioFormat format) {
+    int highest = 0;
+    for (const Track& t : tracks_) {
+        if (t.kind == kind) highest = std::max(highest, t.number);
+    }
+    const int limit = kind == TrackKind::Data ? 1 : kMaxTracks;
+    if (number < 1 || number > highest + 1 || highest + 1 > limit) return false;
+    for (Track& t : tracks_) {
+        if (t.kind == kind && t.number >= number) ++t.number;
+    }
+    tracks_ << Track{kind, number, kind == TrackKind::Audio ? format : AudioFormat::Mono, {}};
+    sortTracks();
+    return true;
 }
 
 Track* Sequence::ensureTrack(const QString& name, AudioFormat format) {
@@ -1108,7 +1128,8 @@ QStringList applyEdit(Sequence& sequence, EditKind kind, const EditPlan& plan, c
         : composedSequence(source); // a sequence, a Title Effect clip or a synced subclip (sync_clips.h)
     for (const auto& [from, to] : patch.editPairs(sequence)) {
         const AudioFormat format = sourceFormat(source, from);
-        if (const Track* existing = sequence.track(to); existing && (existing->locked || (existing->kind == TrackKind::Audio && existing->format != format))) {
+        // Any format onto an Adaptive track (formatsFit); else only the same format (p.629).
+        if (const Track* existing = sequence.track(to); existing && (existing->locked || (existing->kind == TrackKind::Audio && !formatsFit(format, existing->format)))) {
             continue;
         }
         if (!createTracks && anyTracks && !sequence.track(to)) continue;
@@ -1165,6 +1186,14 @@ QStringList applyEdit(Sequence& sequence, EditKind kind, const EditPlan& plan, c
             }
             material << s;
         }
+        // On an Adaptive track each segment holds the source track's channels (2026.12 guide p.672-673): a clip's
+        // group or format, or a sequence track's; segments from another Adaptive track keep theirs.
+        if (const Track* record = sequence.track(to); record && record->format == AudioFormat::Adaptive) {
+            const int channels = std::clamp(sourceChannelCount(source, from), 1, kMaxAdaptiveChannels);
+            for (Segment& m : material) {
+                if (!m.isFiller() && m.channels <= 0) m.channels = format == AudioFormat::Adaptive ? channels : channelCount(format);
+            }
+        }
         if (kind == EditKind::SpliceIn) {
             sequence.splice(to, plan.recordStart, material);
         } else {
@@ -1193,7 +1222,7 @@ QString editFormatMismatch(const Sequence& sequence, const BinItem& source, cons
         const Track* existing = sequence.track(to);
         if (!existing || existing->kind != TrackKind::Audio) continue;
         const AudioFormat format = sourceFormat(source, from);
-        if (existing->format != format) {
+        if (!formatsFit(format, existing->format)) {
             return QObject::tr("%1 is %2 but %3 is %4.").arg(from, formatName(format).toLower(), to, formatName(existing->format).toLower());
         }
     }

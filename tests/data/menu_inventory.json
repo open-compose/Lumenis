@@ -745,12 +745,22 @@
                 {
                   "text": "7.1 Surround",
                   "page": 634
+                },
+                {
+                  "text": "Adaptive",
+                  "page": 673,
+                  "doc": "2026.12"
                 }
               ]
             },
             {
               "text": "Data Track",
               "page": 634
+            },
+            {
+              "text": "Insert Track",
+              "page": 673,
+              "doc": "2026.12"
             },
             {
               "text": "Title",

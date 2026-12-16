@@ -177,7 +177,7 @@ QStringList directOutChannels(const MixdownRequest& request) {
     const model::Sequence seq = model::Sequence::fromItem(request.sequence);
     for (const model::Track& t : seq.tracks()) {
         if (t.kind != model::TrackKind::Audio || !request.tracks.contains(t.name())) continue;
-        const int n = std::max(1, model::channelCount(t.format));
+        const int n = std::max(1, model::trackChannels(t));
         for (int c = 0; c < n && out.size() < kDirectOutChannels; ++c) out << channelTrackKey(t.name(), c);
     }
     return out;

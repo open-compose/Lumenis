@@ -24,9 +24,14 @@
 //   Rsr Lfe), the default the guide gives for surround (p.685).
 namespace lumenis::model {
 
-// Channels in a track of each format: 1, 2, 6 and 8.
+// Channels in a track of each format: 1, 2, 6 and 8; an Adaptive track 1 ("The track initially appears as a single-channel
+// track", 2026.12 guide p.673): its segments' counts are segmentChannels().
 int channelCount(AudioFormat format);
-// "Mono", "Stereo", "5.1", "7.1": the names the Track Formats column uses.
+// The channels a segment on `track` holds: its own count on an Adaptive track, else the track format's.
+int segmentChannels(const Track& track, const Segment& segment);
+// The most channels any of the track's segments holds (at least 1): the track's channels for direct outs and inserts.
+int trackChannels(const Track& track);
+// "Mono", "Stereo", "5.1", "7.1", "Adaptive": the names the Track Formats column uses.
 QString formatName(AudioFormat format);
 std::optional<AudioFormat> formatFromName(const QString& name);
 
@@ -34,6 +39,9 @@ std::optional<AudioFormat> formatFromName(const QString& name);
 struct ChannelGroup {
     AudioFormat format = AudioFormat::Stereo;
     int first = 1;
+    // An Adaptive group's channels (1 to kMaxAdaptiveChannels); 0 for the other formats, whose format says.
+    int count = 0;
+    int channels() const { return format == AudioFormat::Adaptive ? count : channelCount(format); }
     bool operator==(const ChannelGroup&) const = default;
 };
 // The Track Formats column (p.671): "Stereo A1A2", several groups separated by "; " (ours), in
@@ -56,6 +64,7 @@ struct SourceAudioTrack {
     QString name;
     AudioFormat format = AudioFormat::Mono;
     int first = 1;
+    int channels = 1; // how many channels from `first`
 };
 // A clip's audio source tracks, in order (see above). For a sequence, its audio tracks, each
 // standing for itself.
@@ -63,6 +72,12 @@ QList<SourceAudioTrack> sourceAudioTracks(const BinItem& item);
 // The format of a source track of `item` (a clip's group or a sequence's track); Mono for video, an
 // unknown track or a mono channel.
 AudioFormat sourceFormat(const BinItem& item, const QString& sourceTrack);
+// How many channels a source track of `item` carries (an Adaptive group's count, a format's channels; 1 when unknown).
+// A sequence's Adaptive track counts its widest segment.
+int sourceChannelCount(const BinItem& item, const QString& sourceTrack);
+// Whether a source track of `format` may be edited onto a record track of `record`: the same format, or any format onto
+// an Adaptive track ("Adaptive tracks do not require clips to match a fixed track format", 2026.12 guide p.673).
+bool formatsFit(AudioFormat source, AudioFormat record);
 // What a segment edited from `sourceTrack` of a clip names as its sourceTrack: the first channel
 // ("A3"); other tracks, and sequences, keep their name.
 QString sourceChannel(const BinItem& item, const QString& sourceTrack);

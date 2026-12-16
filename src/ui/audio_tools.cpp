@@ -696,7 +696,8 @@ QString AudioMixer::sequenceMixName(model::AudioFormat format) {
     case model::AudioFormat::Surround51: return tr("5.1 Sequence");
     case model::AudioFormat::Surround71: return tr("7.1 Sequence");
     case model::AudioFormat::Mono:
-    case model::AudioFormat::Stereo: break;
+    case model::AudioFormat::Stereo:
+    case model::AudioFormat::Adaptive: break; // never a sequence's mix format
     }
     return tr("Stereo Sequence");
 }

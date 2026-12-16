@@ -57,6 +57,7 @@ class CorrectionManageDialog;
 class SequenceMap;
 class SequenceMapWindow;
 class Timeline;
+struct InsertTrackChoice; // lumenis/ui/insert_track_dialog.h
 
 // The tracks area of the Timeline: the Track Selector panel on the left
 // (p.625-630) and, to its right, the timecode ruler, the tracks with their
@@ -691,6 +692,14 @@ public:
     bool addClipNote(const std::optional<model::SegmentRef>& segment = {});
     using NoteAsk = std::function<std::optional<model::ClipNote>(const model::ClipNote& current)>;
     void setNoteAsk(NoteAsk ask) { noteAsk_ = std::move(ask); }
+
+    // Timeline > New > Insert Track (2026.12 guide p.673): a track of `kind` and `format` at `number`, the tracks of that
+    // kind from there on moving down one, an undo step; false with a message when it cannot. askInsertTrack opens the
+    // Insert Track dialog (InsertTrackDialog; tests answer through setInsertTrackAsk, nothing for Cancel).
+    bool insertTrack(model::TrackKind kind, int number, model::AudioFormat format = model::AudioFormat::Mono);
+    void askInsertTrack();
+    using InsertTrackAsk = std::function<std::optional<InsertTrackChoice>(const model::Sequence& sequence)>;
+    void setInsertTrackAsk(InsertTrackAsk ask) { insertTrackAsk_ = std::move(ask); }
 
     // Timeline > Add Filler at Start (p.462): Start Filler Duration's filler before everything, an
     // undo step. Refused for an empty sequence or a locked track.
@@ -1695,6 +1704,7 @@ private:
     QStringList views_;
     QString currentView_;
     NoteAsk noteAsk_;
+    InsertTrackAsk insertTrackAsk_;
     RenameAsk renameAsk_;
     // Changes `tracks` of the record sequence and keeps them without an undo step (per track
     // settings, p.677). The tracks of the Audio Data menu for a click on `track`'s Track Control

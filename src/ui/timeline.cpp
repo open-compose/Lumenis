@@ -31,6 +31,7 @@
 #include "lumenis/ui/button_mapping.h"
 #include "lumenis/ui/clip_color_dialog.h"
 #include "lumenis/ui/clip_notes.h"
+#include "lumenis/ui/insert_track_dialog.h"
 #include "lumenis/ui/marker_dialogs.h"
 #include "lumenis/ui/media_frames.h"
 #include "lumenis/ui/sequence_map.h"
@@ -3285,7 +3286,7 @@ void Timeline::autoPatch() {
         for (const QString& record : records) {
             const model::Track* t = seq.track(record);
             if (!t || t->kind != ref->kind || taken.contains(record)) continue;
-            if (t->kind == model::TrackKind::Audio && t->format != format) continue;
+            if (t->kind == model::TrackKind::Audio && t->format != format) continue; // exact formats first (ours)
             taken.insert(record);
             if (patch_.recordFor(source) != record) movePatch(source, record);
             break;
@@ -3324,7 +3325,8 @@ bool Timeline::patchTracks(const QString& source, const QString& record) {
         const model::Sequence seq = model::Sequence::fromItem(rec->item);
         if (const model::Track* t = seq.track(record); t && t->kind == model::TrackKind::Audio) {
             const model::AudioFormat format = model::sourceFormat(src->item, source);
-            if (format != t->format) {
+            // An Adaptive track takes any source track (2026.12 guide p.673).
+            if (!model::formatsFit(format, t->format)) {
                 return fail(tr("%1 is %2 and cannot be patched to %3, which is %4.")
                                 .arg(source, model::formatName(format).toLower(), record, model::formatName(t->format).toLower()));
             }
@@ -3380,6 +3382,8 @@ bool Timeline::handles(const QString& id) {
         QStringLiteral("timeline.new.audio_track.stereo"),
         QStringLiteral("timeline.new.audio_track.5_1_surround"),
         QStringLiteral("timeline.new.audio_track.7_1_surround"),
+        QStringLiteral("timeline.new.audio_track.adaptive"),
+        QStringLiteral("timeline.new.insert_track"),
         QStringLiteral("timeline.new.data_track"),
         QStringLiteral("timeline.split_all_tracks"),
         QStringLiteral("clip.split_all_tracks"),
@@ -3590,6 +3594,12 @@ bool Timeline::perform(const QString& id) {
         addTrack(TrackKind::Audio, AudioFormat::Surround51);
     } else if (id == QLatin1String("timeline.new.audio_track.7_1_surround")) {
         addTrack(TrackKind::Audio, AudioFormat::Surround71);
+    } else if (id == QLatin1String("timeline.new.audio_track.adaptive")) {
+        // "A new Adaptive track is added to the sequence. The track initially appears as a single-channel track and
+        // displays the channel configuration of the clips edited onto it" (2026.12 guide p.673).
+        addTrack(TrackKind::Audio, AudioFormat::Adaptive);
+    } else if (id == QLatin1String("timeline.new.insert_track")) {
+        askInsertTrack();
     } else if (id == QLatin1String("timeline.new.data_track")) {
         addTrack(TrackKind::Data);
     } else if (id == QLatin1String("timeline.split_all_tracks") || id == QLatin1String("clip.split_all_tracks") ||
@@ -3996,6 +4006,36 @@ void Timeline::addTrack(model::TrackKind kind, model::AudioFormat format) {
     after.modified = QDateTime::currentDateTimeUtc();
     patch_.setRecordSelected(*name, true);
     commit(tr("Add Track"), before, after);
+}
+
+bool Timeline::insertTrack(model::TrackKind kind, int number, model::AudioFormat format) {
+    message_.clear();
+    const model::LoadedClip* rec = recordSequence();
+    if (!rec) return false;
+    model::Sequence seq = model::Sequence::fromItem(rec->item);
+    if (!seq.insertTrack(kind, number, format)) {
+        return fail(kind == model::TrackKind::Data ? tr("The sequence already has its data track.")
+                                                   : tr("There is no track number %1 to insert at.").arg(number));
+    }
+    const QString name = model::trackName(kind, number);
+    if (options_.defaultSyncLocks && kind != model::TrackKind::Data) seq.track(name)->syncLocked = true;
+    patch_.setRecordSelected(name, true);
+    return commitSequence(tr("Insert Track"), seq);
+}
+
+void Timeline::askInsertTrack() {
+    message_.clear();
+    const model::LoadedClip* rec = recordSequence();
+    if (!rec) return;
+    const model::Sequence seq = model::Sequence::fromItem(rec->item);
+    std::optional<InsertTrackChoice> choice;
+    if (insertTrackAsk_) {
+        choice = insertTrackAsk_(seq);
+    } else {
+        InsertTrackDialog dialog(seq, this);
+        if (dialog.exec() == QDialog::Accepted) choice = dialog.choice();
+    }
+    if (choice) insertTrack(choice->kind, choice->number, choice->format);
 }
 
 // Every undoable change ends here: an undo step for the Record monitor's bin, then the new item
@@ -4922,7 +4962,10 @@ QMenu* Timeline::contextMenu(const QString& track, const std::optional<model::Se
     run(audio, tr("Stereo"), QStringLiteral("timeline.new.audio_track.stereo"));
     run(audio, tr("5.1 Surround"), QStringLiteral("timeline.new.audio_track.5_1_surround"));
     run(audio, tr("7.1 Surround"), QStringLiteral("timeline.new.audio_track.7_1_surround"));
+    // "Right-click in the Timeline and choose New > Audio Track > Adaptive" (2026.12 guide p.673).
+    run(audio, tr("Adaptive"), QStringLiteral("timeline.new.audio_track.adaptive"));
     run(add, tr("Data Track"), QStringLiteral("timeline.new.data_track"));
+    run(add, tr("Insert Track"), QStringLiteral("timeline.new.insert_track"));
     // "Right-click in the Timeline, and select Split All Tracks to Mono" (p.637).
     run(menu, tr("Split All Tracks to Mono"), QStringLiteral("timeline.split_all_tracks"));
     menu->addSeparator();

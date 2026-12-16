@@ -152,6 +152,11 @@ void multichannelPieces(const model::Track& track, const model::Segment& s, std:
         places = {{-100, 0}, {0, 0}, {100, 0}, {-100, down}, {100, down}, {-100, down}, {100, down}, {0, 0}};
         break;
     case model::AudioFormat::Mono: places = {{0, 0}}; break;
+    case model::AudioFormat::Adaptive:
+        // "Containers of discrete mono channels ... not speaker-mapped" (What's New 2026.12 p.3): each channel as a mono
+        // track would play, in the middle (ours), with the clip's pan on all of them (p.4).
+        for (int k = 0; k < model::segmentChannels(track, s); ++k) places << Place{0, 0};
+        break;
     }
     const double perFrame = static_cast<double>(kPlaybackRate) * static_cast<double>(rate.den()) / static_cast<double>(rate.num());
     const bool surround = mix == model::AudioFormat::Surround51 || mix == model::AudioFormat::Surround71;
@@ -171,7 +176,12 @@ void multichannelPieces(const model::Track& track, const model::Segment& s, std:
         if (surround && k < speakers.size()) {
             // On its speaker at the segment's gain: no pan, and not the stereo placement's 3 dB. A
             // stereo track's channels follow their surround pans instead (p.704-706).
-            if (track.format == model::AudioFormat::Stereo) {
+            if (track.format == model::AudioFormat::Adaptive) {
+                // No speaker of its own: where a mono track's pan puts it.
+                p->surroundPan = model::surroundPansOf(s, model::AudioFormat::Mono, static_cast<int>(s.pan)).at(0);
+                p->surround = surroundGains(p->surroundPan, mix);
+                p->surroundMix = mix;
+            } else if (track.format == model::AudioFormat::Stereo) {
                 p->surroundPan = model::surroundPansOf(s, track.format, 0).at(k);
                 p->surround = surroundGains(p->surroundPan, mix);
                 p->surroundMix = mix;
@@ -263,11 +273,12 @@ std::vector<AudioPiece> audioPieces(const model::BinItem& item, const ClipLookup
         // (A clip's channels stay panned between L and R, whatever the monitor: "the monitor mix
         // respects the channel order used when you captured the audio", p.689.)
         std::int64_t at = 0;
-        const int channels = model::channelCount(track.format);
         for (const model::Segment& s : track.segments) {
             const std::int64_t start = at;
             at += s.length;
             if (s.isFiller() || !clips) continue;
+            // An Adaptive track's segments hold their own channel counts (multichannel.h).
+            const int channels = model::segmentChannels(track, s);
             if (channels > 1) {
                 multichannelPieces(track, s, start, rate, seq.mixFormat(), clips, out);
                 continue;
@@ -384,7 +395,7 @@ TrackInserts trackInserts(const model::BinItem& item, bool bypassAll) {
         }
         if (list.isEmpty()) continue;
         // A multichannel track runs each channel through its own copy of the effects.
-        for (int k = 0; k < model::channelCount(t.format); ++k) out[channelTrackKey(t.name(), k)] = list;
+        for (int k = 0; k < model::trackChannels(t); ++k) out[channelTrackKey(t.name(), k)] = list;
     }
     return out;
 }

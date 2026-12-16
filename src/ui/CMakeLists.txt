@@ -23,6 +23,7 @@ add_library(lumenis_ui STATIC
     sync_clips_dialog.cpp
     autosequence_dialogs.cpp
     custom_media_paths_dialog.cpp
+    insert_track_dialog.cpp
     clip_color_dialog.cpp
     target_settings_dialog.cpp
     surround_panner.cpp
@@ -165,6 +166,7 @@ add_library(lumenis_ui STATIC
     include/lumenis/ui/sync_clips_dialog.h
     include/lumenis/ui/autosequence_dialogs.h
     include/lumenis/ui/custom_media_paths_dialog.h
+    include/lumenis/ui/insert_track_dialog.h
     include/lumenis/ui/clip_color_dialog.h
     include/lumenis/ui/target_settings_dialog.h
     include/lumenis/ui/surround_panner.h

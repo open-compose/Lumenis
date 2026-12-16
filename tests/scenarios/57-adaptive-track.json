@@ -1,0 +1,42 @@
+[
+  {
+    "name": "an Adaptive track takes clips of any channel count: a stereo pair and a mono channel, each segment keeping its channels; an Adaptive clip only goes onto an Adaptive track",
+    "guide": "2026.12 guide p.672-673",
+    "clips": [{"name": "A"}, {"name": "S", "tracks": "A1-2", "formats": "Stereo A1A2"},
+              {"name": "P", "tracks": "A1-8", "formats": "Adaptive A1A2A3A4A5A6A7A8"}],
+    "sequence": {"tracks": {"A1": [["A", 0, 30]]}},
+    "steps": [
+      {"command": "timeline.new.audio_track.adaptive"},
+      {"load": "source", "clip": "S"},
+      {"patch": ["A1", "A3"]},
+      {"mark": "source", "in": 0, "out": 9},
+      {"mark": "record", "in": 0},
+      {"command": "edit.overwrite"},
+      {"load": "source", "clip": "P"},
+      {"patch": ["A1", "A1"], "refused": true},
+      {"patch": ["A1", "A3"]},
+      {"mark": "source", "in": 0, "out": 4},
+      {"mark": "record", "in": 10},
+      {"command": "edit.overwrite"},
+      {"command": "edit.undo"},
+      {"command": "edit.redo"}
+    ],
+    "expect": {"A1": [["A", 0, 30]], "A3": [["S", 0, 10, "A1"], ["P", 0, 5, "A1"]]},
+    "expect_formats": {"A1": "mono", "A3": "adaptive"},
+    "expect_channel_counts": {"A3": [2, 8]}
+  },
+  {
+    "name": "Insert Track puts an Adaptive track at A1, moving the audio tracks down",
+    "guide": "2026.12 guide p.673",
+    "clips": [{"name": "A"}],
+    "sequence": {"tracks": {"A1": [["A", 0, 30]], "A2": [["A", 0, 20]]}},
+    "steps": [
+      {"insert_track": ["A", 1, "Adaptive"]},
+      {"insert_track": ["A", 9, "Mono"], "refused": true},
+      {"command": "edit.undo"},
+      {"command": "edit.redo"}
+    ],
+    "expect": {"A1": [], "A2": [["A", 0, 30, "A1"]], "A3": [["A", 0, 20, "A2"]]},
+    "expect_formats": {"A1": "adaptive", "A2": "mono", "A3": "mono"}
+  }
+]

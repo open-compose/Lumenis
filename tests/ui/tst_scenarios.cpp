@@ -787,6 +787,20 @@ struct Run {
             timeline.setTracksLocked({o.value(QStringLiteral("lock")).toString()}, true);
             return true;
         }
+        if (o.contains(QStringLiteral("insert_track"))) {
+            // Timeline > New > Insert Track (2026.12 guide p.673): [kind "V"/"A"/"D", number, audio format name].
+            const QJsonArray a = o.value(QStringLiteral("insert_track")).toArray();
+            const QString kind = a.at(0).toString();
+            const model::TrackKind k = kind == QLatin1String("V") ? model::TrackKind::Video
+                                       : kind == QLatin1String("D") ? model::TrackKind::Data
+                                                                    : model::TrackKind::Audio;
+            const auto format = model::formatFromName(a.at(2).toString(QStringLiteral("Mono")));
+            const bool ok = timeline.insertTrack(k, a.at(1).toInt(), format.value_or(model::AudioFormat::Mono));
+            if (ok == o.value(QStringLiteral("refused")).toBool()) {
+                return fail(ok ? QStringLiteral("the track was not refused") : QStringLiteral("the track was refused: %1").arg(timeline.lastMessage()));
+            }
+            return true;
+        }
         if (o.contains(QStringLiteral("spot"))) {
             // Spot to Timecode (2026.12 guide p.497-498): the named clips, whole, at their Start timecode.
             const QJsonObject spot = o.value(QStringLiteral("spot")).toObject();
@@ -1104,6 +1118,17 @@ private slots:
                 const model::Track* t = s.track(it.key());
                 QVERIFY2(t, qPrintable(it.key()));
                 QCOMPARE(model::formatName(t->format).toLower(), it.value().toString());
+            }
+            // The channels each material segment of an Adaptive track holds (Segment::channels).
+            const QJsonObject counts = scenario.value(QStringLiteral("expect_channel_counts")).toObject();
+            for (auto it = counts.begin(); it != counts.end(); ++it) {
+                const model::Track* t = s.track(it.key());
+                QVERIFY2(t, qPrintable(it.key()));
+                QJsonArray got;
+                for (const model::Segment& g : t->segments) {
+                    if (!g.isFiller()) got.append(model::segmentChannels(*t, g));
+                }
+                QCOMPARE(got, it.value().toArray());
             }
             for (auto it = channels.begin(); it != channels.end(); ++it) {
                 const model::Track* t = s.track(it.key());

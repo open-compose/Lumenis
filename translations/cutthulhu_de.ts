@@ -1577,6 +1577,14 @@
         <source>Bin Left Lock</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>An Adaptive track holds 1 to %1 channels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -3895,6 +3903,14 @@
     </message>
     <message>
         <source>Set Custom Media Paths</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Insert Track</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -12486,6 +12502,49 @@ MCA-Sprache: %2</translation>
     </message>
 </context>
 <context>
+    <name>lumenis::ui::InsertTrackDialog</name>
+    <message>
+        <source>Video</source>
+        <translation type="unfinished">Video</translation>
+    </message>
+    <message>
+        <source>Mono</source>
+        <translation type="unfinished">Mono</translation>
+    </message>
+    <message>
+        <source>Stereo</source>
+        <translation type="unfinished">Stereo</translation>
+    </message>
+    <message>
+        <source>5.1 Surround</source>
+        <translation type="unfinished">5.1 Surround</translation>
+    </message>
+    <message>
+        <source>7.1 Surround</source>
+        <translation type="unfinished">7.1 Surround</translation>
+    </message>
+    <message>
+        <source>Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation type="unfinished">Daten</translation>
+    </message>
+    <message>
+        <source>Insert Track</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Track Type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Track Num</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::IntraframeTool</name>
     <message>
         <source>Reshape</source>
@@ -19920,6 +19979,22 @@ Mediendateien werden nicht gelöscht.</translation>
     </message>
     <message>
         <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The sequence already has its data track.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no track number %1 to insert at.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Insert Track</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Adaptive</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

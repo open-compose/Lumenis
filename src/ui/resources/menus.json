@@ -257,10 +257,12 @@
                 "timeline.new.audio_track.mono",
                 "timeline.new.audio_track.stereo",
                 "timeline.new.audio_track.5_1_surround",
-                "timeline.new.audio_track.7_1_surround"
+                "timeline.new.audio_track.7_1_surround",
+                "timeline.new.audio_track.adaptive"
               ]
             },
             "timeline.new.data_track",
+            "timeline.new.insert_track",
             "timeline.new.title"
           ]
         },

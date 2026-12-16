@@ -2390,7 +2390,12 @@ Edit, Rename, Duplicate and Delete, and drops on segments and empty tracks (`Eff
 Media Paths (docs/spec/custom-media-paths.md: `src/media/custom_media_paths.*` with the folders as media drives and their
 statuses and refusals, the window `custom_media_paths_dialog.*`, `main_window_media_paths.cpp` keeping the list in the
 project's Media Creation setting and removed folders' media offline; test `tst_managed_media customMediaPaths`); the
-owner's check of "Offline (other platform)" on Windows and the Mac waits. Next: 15.7, Adaptive audio tracks.
+owner's check of "Offline (other platform)" on Windows and the Mac waits. 15.7a is done: the Adaptive track format
+(`AudioFormat::Adaptive` with `Segment::channels`, Adaptive groups in Track Formats, any source track edited onto an
+Adaptive track, each channel played to the mix), Timeline > New > Audio Track > Adaptive and Insert Track with its dialog
+(`Sequence::insertTrack`, `insert_track_dialog.*`; docs/spec/multichannel.md "Adaptive tracks"; tests `tst_multichannel
+adaptive`, `tst_multichannel_audio adaptive`, `tst_multichannel_ui adaptiveTracks`, scenario `57-adaptive-track.json`).
+Next: 15.7b, the channels under the clip and Step In.
 
 ## 6. Immediate next steps
 
