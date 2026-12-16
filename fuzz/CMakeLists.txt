@@ -21,9 +21,12 @@ add_library(lumenis_fuzz_targets STATIC
     target_scc.cpp
     target_lut.cpp
     target_psd.cpp
+    target_lottie.cpp
     # The PICT, Photoshop and LUT readers are built in here rather than linked from lumenis_media, which would bring FFmpeg.
     ${PROJECT_SOURCE_DIR}/src/media/pict.cpp
     ${PROJECT_SOURCE_DIR}/src/media/psd.cpp
+    ${PROJECT_SOURCE_DIR}/src/media/lottie.cpp
+    ${PROJECT_SOURCE_DIR}/src/media/lottie_text.cpp
     ${PROJECT_SOURCE_DIR}/src/media/lut_file.cpp
     ${PROJECT_SOURCE_DIR}/src/media/color_transform.cpp
     ${PROJECT_SOURCE_DIR}/src/media/aces.cpp
@@ -33,6 +36,8 @@ add_library(lumenis_fuzz_targets STATIC
 target_include_directories(lumenis_fuzz_targets PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(lumenis_fuzz_targets PRIVATE ${PROJECT_SOURCE_DIR}/src/media/include)
 target_link_libraries(lumenis_fuzz_targets PUBLIC lumenis::interop lumenis::model Qt6::Core Qt6::Gui)
+# The Lottie reader is ThorVG's (third_party/thorvg).
+target_link_libraries(lumenis_fuzz_targets PRIVATE lumenis::thorvg)
 lumenis_set_warnings(lumenis_fuzz_targets)
 
 add_executable(lumenis_fuzz_replay replay_main.cpp)
@@ -44,7 +49,7 @@ if(LUMENIS_FUZZ)
         message(FATAL_ERROR "LUMENIS_FUZZ needs Clang (libFuzzer); use the fuzz preset")
     endif()
     # One executable per target; the function each calls is fuzz<Name> in fuzz_targets.h.
-    foreach(pair "cfb:fuzzCfb" "aaf:fuzzAaf" "avb:fuzzAvb" "avb_rewrite:fuzzAvbRewrite" "otio:fuzzOtio" "fcpxml:fuzzFcpXml" "pict:fuzzPict" "scc:fuzzScc" "lut:fuzzLut" "psd:fuzzPsd")
+    foreach(pair "cfb:fuzzCfb" "aaf:fuzzAaf" "avb:fuzzAvb" "avb_rewrite:fuzzAvbRewrite" "otio:fuzzOtio" "fcpxml:fuzzFcpXml" "pict:fuzzPict" "scc:fuzzScc" "lut:fuzzLut" "psd:fuzzPsd" "lottie:fuzzLottie")
         string(REPLACE ":" ";" pair "${pair}")
         list(GET pair 0 name)
         list(GET pair 1 function)

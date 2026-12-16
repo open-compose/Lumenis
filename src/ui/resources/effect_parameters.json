@@ -167,6 +167,32 @@
       {"name": "Stylesheets", "kind": "other", "keyframeable": false, "subcategory": "Stylesheets"},
       {"name": "Synchronize", "kind": "other", "keyframeable": false, "subcategory": "Synchronize"}
     ]},
+    {"name": "Lottie Effect", "page": 219, "doc": "fx-2026.12", "parameters": [
+      {"name": "Select Lottie File", "kind": "button", "keyframeable": false}
+    ]},
+    {"name": "Lottie Animation", "page": 219, "doc": "fx-2026.12", "parameters": [
+      {"name": "Start Frame", "kind": "slider", "default": 0, "ours": {"min": 0, "max": 1000}},
+      {"name": "Playback Speed (%)", "kind": "slider", "default": 100, "ours": {"min": 0, "max": 400}},
+      {"name": "Repeat Count", "kind": "slider", "default": 1, "ours": {"min": 1, "max": 100}},
+      {"name": "Edit Lottie", "kind": "button", "keyframeable": false}
+    ]},
+    {"name": "Transform", "page": 219, "doc": "fx-2026.12", "parameters": [
+      {"name": "Position X", "kind": "slider", "default": 0, "decimals": 2, "ours": {"min": -100, "max": 100}},
+      {"name": "Position Y", "kind": "slider", "default": 0, "decimals": 2, "ours": {"min": -100, "max": 100}},
+      {"name": "Center X", "kind": "slider", "default": 0, "decimals": 2, "ours": {"min": -100, "max": 100}},
+      {"name": "Center Y", "kind": "slider", "default": 0, "decimals": 2, "ours": {"min": -100, "max": 100}},
+      {"name": "Scale X %", "kind": "slider", "default": 100, "decimals": 2, "ours": {"min": 0, "max": 400}},
+      {"name": "Scale Y %", "kind": "slider", "default": 100, "decimals": 2, "ours": {"min": 0, "max": 400}},
+      {"name": "Uniform Scale", "kind": "checkbox", "default": true, "keyframeable": false},
+      {"name": "Rotation", "kind": "slider", "default": 0, "decimals": 1, "ours": {"min": -360, "max": 360}}
+    ]},
+    {"name": "Blend Mode", "page": 219, "doc": "fx-2026.12", "parameters": [
+      {"name": "Blend Mode", "kind": "menu", "keyframeable": false, "default": "Normal",
+       "options": ["Normal", "Multiply", "Screen", "Overlay", "Darken", "Lighten", "Add"]}
+    ]},
+    {"name": "Opacity", "page": 219, "doc": "fx-2026.12", "parameters": [
+      {"name": "Opacity", "kind": "slider", "default": 100, "ours": {"min": 0, "max": 100}}
+    ]},
     {"name": "Timecode Burn-In Effect Parameters", "page": 505, "parameters": [
       {"name": "Enable", "kind": "button", "keyframeable": false, "subcategory": "Display 1, Display 2, Display 3"},
       {"name": "Reader", "kind": "menu", "label": "Reader menu", "keyframeable": false, "options": ["Timecode", "Source Timecode", "Edgecode", "Source Edgecode", "Frames", "Source Clip Name", "Sequence Name", "Source Bin Column", "Sequence Bin Column", "Other Counters", "Timeline Clip Text"]},

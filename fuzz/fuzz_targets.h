@@ -46,8 +46,10 @@ int fuzzLut(const std::uint8_t* data, std::size_t size);
 // Photoshop files: media::readPsdData reads the bytes, and a file whose layers read is written with media::psdData and
 // its layers must read back the same (target_psd.cpp).
 int fuzzPsd(const std::uint8_t* data, std::size_t size);
+// Lottie animations: media::lottieInfo reads the JSON through ThorVG, and one that reads must draw (target_lottie.cpp).
+int fuzzLottie(const std::uint8_t* data, std::size_t size);
 
-// A target by its name ("cfb", "aaf", "avb", "avb_rewrite", "otio", "fcpxml", "pict", "scc", "lut", "psd"), as the directories in
+// A target by its name ("cfb", "aaf", "avb", "avb_rewrite", "otio", "fcpxml", "pict", "scc", "lut", "psd", "lottie"), as the directories in
 // fuzz/regressions and the executables fuzz_<name> are named.
 struct Target {
     const char* name;

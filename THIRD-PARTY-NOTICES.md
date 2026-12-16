@@ -13,6 +13,7 @@ commercial distribution.
 | [OpenFX](https://github.com/AcademySoftwareFoundation/openfx) | 1.5.1 | BSD 3-Clause (`packaging/licenses/openfx-LICENSE.txt`); headers built in from `third_party/openfx` | Hosting OpenFX image effect plug-ins in place of AVX (Phase 6.11) |
 | [OpenColorIO](https://opencolorio.org) | 2.1 or later, optional | BSD 3-Clause (`packaging/licenses/OpenColorIO-LICENSE.txt`), linked dynamically when the build finds it | Colour conversions for OFX plug-ins (Phase 6.11c3) |
 | [miniaudio](https://miniaud.io) | 0.11.25 | Public domain (Unlicense) or MIT-0, at the user's choice (`packaging/licenses/miniaudio-LICENSE.txt`); built in from `third_party/miniaudio` | Sound output for playback (Phase 2.3) |
+| [ThorVG](https://www.thorvg.org) | 1.1.4 | MIT, with RapidJSON (MIT), LodePNG (zlib) and jpgd (public domain) inside (`packaging/licenses/thorvg-LICENSE.txt`); built in from `third_party/thorvg` | Drawing Lottie animations for the Lottie effect (Phase 15.8) |
 
 Qt's source is available from https://download.qt.io. Because Qt is linked
 dynamically, users can replace the Qt libraries that ship with the
@@ -43,6 +44,10 @@ installs its licence with the application. Its own dependencies (yaml-cpp,
 pystring, expat, Imath, minizip-ng, all MIT, BSD or zlib licensed) come with
 the platform's library. Its source is available from
 https://github.com/AcademySoftwareFoundation/OpenColorIO.
+
+ThorVG's sources are a subset of its 1.1.4 release kept unchanged in `third_party/thorvg` (its README lists what was
+taken: the CPU renderer, the Lottie loader without its JavaScript expression engine, and the font, PNG, JPEG and raw
+image loaders), with its build configuration as `config.h` and a CMake target of our own in place of its meson.build.
 
 miniaudio is a single header kept unchanged in `third_party/miniaudio`
 (SHA-256 `ac7af4de748b7e26b777f37e01cee313a308a7296a3eb080e2906b320cc55c89`).

@@ -86,6 +86,8 @@
 #include "lumenis/ui/audio_punch_in.h"
 #include "lumenis/ui/modify_dialog.h"
 #include "lumenis/ui/set_multichannel_dialog.h"
+#include "lumenis/media/lottie.h"
+#include "lumenis/ui/lottie_dialogs.h"
 #include "lumenis/ui/audio_suite.h"
 #include "lumenis/ui/audio_track_effect.h"
 #include "lumenis/ui/audio_tools.h"
@@ -1963,6 +1965,7 @@ void MainWindow::createTools() {
     });
     connect(effectEditor_, &EffectEditor::editTitleRequested, this, [this](const model::SegmentRef& ref) { editTitleInSequence(ref); });
     connect(effectEditor_, &EffectEditor::subcapActionRequested, this, [this](const QString& action) { subcapAction(action); });
+    connect(effectEditor_, &EffectEditor::lottieActionRequested, this, [this](const QString& action) { lottieAction(action); });
     connect(timeline_, &Timeline::editTitleRequested, this, [this](const model::SegmentRef& ref) { editTitleInSequence(ref); });
     connect(timeline_, &Timeline::sourceSettingsRequested, this, [this](const model::SegmentRef& ref) { sourceSettingsForSegment(ref); });
     connect(composer_, &Composer::changed, this, [this] { checkTitleTemplate(); });
@@ -4219,6 +4222,49 @@ std::optional<model::BinItem> MainWindow::op1aMixdown() {
     }
     storeClip(doc->nodeId(), clip);
     return clip;
+}
+
+bool MainWindow::lottieAction(const QString& action) {
+    if (action == QLatin1String("edit")) {
+        // "Select Edit Lottie. The Lottie Editor opens ... Click Apply" (2026.12 FX Guide p.219-220).
+        const auto shown = effectEditor_->lottieShown();
+        if (!shown) return false;
+        LottieEditorContext context;
+        context.animation = shown->animation;
+        context.length = shown->length;
+        context.startFrame = shown->startFrame;
+        context.speed = shown->speed;
+        context.repeats = shown->repeats;
+        if (const model::LoadedClip* rec = composer_->state(MonitorId::Record).current()) {
+            context.rate = rec->item.editRate;
+            context.startTimecode = model::startFrameOf(rec->item) + shown->start;
+            context.dropFrame = model::isDropFrame(rec->item);
+        }
+        LottieEditor editor(context, this);
+        const bool ok = lottieEditorHook_ ? lottieEditorHook_(editor) : editor.exec() == QDialog::Accepted;
+        if (!ok) return false;
+        return effectEditor_->applyLottieEdit(editor.animation(), editor.speed(), editor.repeats());
+    }
+    if (action != QLatin1String("select")) return false;
+    if (!effectEditor_->lottieAnimation() && lottieFolder_.isEmpty()) lottieFolder_ = QDir::homePath();
+    const auto current = effectEditor_->lottieAnimation();
+    LottieBrowser browser(current && !current->file.isEmpty() ? QFileInfo(current->file).absolutePath()
+                                                              : lottieFolder_.isEmpty() ? QDir::homePath() : lottieFolder_,
+                          this);
+    if (current) browser.selectFile(QFileInfo(current->file).fileName());
+    const bool ok = lottieBrowserHook_ ? lottieBrowserHook_(browser) : browser.exec() == QDialog::Accepted;
+    lottieFolder_ = browser.folder();
+    if (!ok || browser.selectedFile().isEmpty()) return false;
+    QFile file(browser.selectedFile());
+    const QByteArray json = file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    const auto info = media::lottieInfo(json);
+    if (!info) {
+        reportFailure(this, tr("Lottie Effect: %1 is not a Lottie animation that can be read.").arg(QDir::toNativeSeparators(browser.selectedFile())));
+        return false;
+    }
+    const model::LottieAnimation animation{browser.selectedFile(), json,
+                                           info->name.isEmpty() ? QFileInfo(browser.selectedFile()).completeBaseName() : info->name};
+    return effectEditor_->setLottieAnimation(animation);
 }
 
 int MainWindow::setMultichannel() {
@@ -7531,6 +7577,8 @@ QStringList MainWindow::importFiles(const QString& binId, const QStringList& all
 // with a progress dialog, the new clip into its bin (after the premix copy, when asked for) and the
 // clip overwritten into the targets, new tracks added when there are none.
 void MainWindow::fillComposition(media::Composition& c, const model::LoadedClip& loaded) {
+    // The Lottie effect plays its animation at its own rate against the sequence's (15.8b).
+    c.rate = loaded.item.editRate;
     c.source = [this](const model::Segment& segment, std::int64_t clipFrame, QSize want) -> std::optional<QImage> {
         auto clip = composer_->resolve(segment.binId, segment.clipId);
         if (clip) {

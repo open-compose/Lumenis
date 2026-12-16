@@ -68,7 +68,9 @@
     ]},
     {"name": "Generator", "page": 463, "effects": [
       {"name": "SubCap", "page": 463, "segment": true, "parameters": ["SubCap Effect Parameters", "SubCap Effect Global Properties"]},
-      {"name": "Timecode Burn-In", "page": 463, "segment": true, "parameters": ["Timecode Burn-In Effect Parameters"]}
+      {"name": "Timecode Burn-In", "page": 463, "segment": true, "parameters": ["Timecode Burn-In Effect Parameters"]},
+      {"name": "Lottie Effect", "page": 219, "doc": "fx-2026.12", "segment": true,
+       "parameters": ["Lottie Effect", "Lottie Animation", "Transform", "Blend Mode", "Opacity"]}
     ]},
     {"name": "Illusion FX", "page": 463, "effects": [
       {"name": "Color Mix", "page": 464, "segment": true, "parameters": ["Color Mix Effect Input Parameters", "Grid"]},

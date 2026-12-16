@@ -2408,7 +2408,12 @@ multichannel.md "The controls"). 15.7c2 is done: AudioSuite on Adaptive clips ch
 Audio for master clips and subclips (`SetMultichannelDialog`, Clip > Audio > Set Multichannel) with "Only 2 of 5 ...",
 Adaptive mixdowns in Audio Mixdown and the Multi-Mix Tool, the OP1a MXF Mixdown made (`MainWindow::op1aMixdown`), and
 exports writing Adaptive channels as mono tracks (`model::adaptiveAsMono`; docs/spec/multichannel.md). So 15.7 is done
-but the owner's eight-channel polyWAV. Next: 15.8, Lottie.
+but the owner's eight-channel polyWAV. 15.8a is done: ThorVG 1.1.4's subset in `third_party/thorvg` and the Lottie
+renderer (`src/media/lottie.*`, `media::lottieInfo`/`lottieFrame`; fuzz target `lottie`; docs/spec/lottie.md). 15.8b is done: the Lottie
+effect (`src/model/lottie_effect.*`, `media::lottiePicture` in the compositor) and the Select Lottie Animation window
+(`LottieBrowser` in `src/ui/lottie_dialogs.*`, `MainWindow::lottieAction`). 15.8c is done: the Lottie Editor
+(`LottieEditor`, text layers and fonts in `src/media/lottie_text.cpp`, `EffectEditor::applyLottieEdit`), so 15.8 and
+Phase 15 are, but the owner's eight-channel polyWAV and licensed Lottie animations with text layers.
 
 ## 6. Immediate next steps
 
@@ -2443,7 +2448,7 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Phase 15, Media Composer 2026.12's additions (planned 2026-12-15: bin options, AutoSequence and Spot to Timecode, clip note fields, the Script window, Titler+ templates in the Effect Palette, Custom Media Paths, Adaptive audio tracks, Lottie). Phase 14, speaker identification in transcripts, is done but the owner's interviews. Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
+11. Phase 15, Media Composer 2026.12's additions, is done (planned 2026-12-15: bin options, AutoSequence and Spot to Timecode, clip note fields, the Script window, Titler+ templates in the Effect Palette, Custom Media Paths, Adaptive audio tracks, Lottie). Phase 14, speaker identification in transcripts, is done but the owner's interviews. Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
 12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 

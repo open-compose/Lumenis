@@ -228,6 +228,24 @@ std::vector<Seed> seeds(const QString& target) {
         square.image.fill(QColor(255, 255, 0, 160));
         file.layers = {background, square};
         add(QStringLiteral("layers.psd"), media::psdData(file));
+    } else if (target == QLatin1String("lottie")) {
+        // Our own: a square crossing the frame, as tests/data/lottie/box.json, and a still shape with a stroke.
+        add(QStringLiteral("box.json"),
+            QByteArrayLiteral("{\"v\":\"5.7.4\",\"fr\":25,\"ip\":0,\"op\":10,\"w\":40,\"h\":20,\"layers\":[{\"ty\":4,\"ind\":1,"
+                              "\"ks\":{\"p\":{\"a\":1,\"k\":[{\"t\":0,\"s\":[10,10]},{\"t\":9,\"s\":[30,10]}]}},\"shapes\":[{\"ty\":"
+                              "\"rc\",\"s\":{\"a\":0,\"k\":[8,8]},\"p\":{\"a\":0,\"k\":[0,0]},\"r\":{\"a\":0,\"k\":0}},{\"ty\":\"fl\","
+                              "\"c\":{\"a\":0,\"k\":[1,0,0,1]},\"o\":{\"a\":0,\"k\":100}}],\"ip\":0,\"op\":10,\"st\":0}]}"));
+        add(QStringLiteral("ellipse.json"),
+            QByteArrayLiteral("{\"v\":\"5.7.4\",\"fr\":30,\"ip\":0,\"op\":30,\"w\":64,\"h\":64,\"layers\":[{\"ty\":4,\"ind\":1,"
+                              "\"ks\":{},\"shapes\":[{\"ty\":\"el\",\"s\":{\"a\":0,\"k\":[30,20]},\"p\":{\"a\":0,\"k\":[32,32]}},"
+                              "{\"ty\":\"st\",\"c\":{\"a\":0,\"k\":[0,0,1,1]},\"o\":{\"a\":0,\"k\":100},\"w\":{\"a\":0,\"k\":3}}],"
+                              "\"ip\":0,\"op\":30,\"st\":0}]}"));
+        // A text layer, as the Lottie Editor changes (tests/data/lottie/title.json).
+        add(QStringLiteral("text.json"),
+            QByteArrayLiteral("{\"v\":\"5.7.4\",\"fr\":30,\"ip\":0,\"op\":10,\"w\":64,\"h\":32,\"fonts\":{\"list\":[{\"fName\":"
+                              "\"Sans\",\"fFamily\":\"Sans\",\"fStyle\":\"Regular\"}]},\"layers\":[{\"ty\":5,\"ind\":1,\"nm\":\"T\","
+                              "\"ks\":{},\"t\":{\"d\":{\"k\":[{\"s\":{\"s\":12,\"f\":\"Sans\",\"t\":\"Hi\",\"j\":0,\"fc\":[1,1,1]},"
+                              "\"t\":0}]},\"p\":{},\"m\":{},\"a\":[]},\"ip\":0,\"op\":10,\"st\":0}]}"));
     } else if (target == QLatin1String("lut")) {
         // A 1D and a 3D .cube, a Kodak KDM grid and an Autodesk table, each the smallest of its kind.
         add(QStringLiteral("ramp.cube"), QByteArrayLiteral("TITLE \"Ramp\"\nLUT_1D_SIZE 2\n0 0 0\n1 1 1\n"));

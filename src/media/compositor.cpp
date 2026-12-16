@@ -1,5 +1,6 @@
 #include "lumenis/media/compositor.h"
 
+#include "lumenis/model/lottie_effect.h"
 #include "lumenis/model/subcap.h"
 #include "lumenis/media/graphic_import.h"
 #include "lumenis/media/ofx_host.h"
@@ -943,6 +944,15 @@ Picture composeOnProcessor(const Composition& c, std::int64_t frame, bool* missi
             if (model::isTitlerEffect(e)) {
                 // Avid Titler+ (p.302-324): the title over the segment, filler's empty picture included.
                 layer = titlePicture(e, layer, time, model::EffectSpan(std::max<std::int64_t>(length, 1)));
+                layer.quantize(c.precision);
+                result = over(layer, std::move(below()));
+                result.quantize(c.precision);
+                continue;
+            }
+            if (model::isLottieEffect(e)) {
+                // The Lottie effect's animation over the segment's own picture, filler's empty picture included (15.8b).
+                layer = lottiePicture(e, layer, tf->offset, time, model::EffectSpan(std::max<std::int64_t>(length, 1)), c.rate,
+                                      c.interpolation);
                 layer.quantize(c.precision);
                 result = over(layer, std::move(below()));
                 result.quantize(c.precision);

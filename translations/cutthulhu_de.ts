@@ -6932,6 +6932,86 @@
         <source>Title Templates</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Lottie Effect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select Lottie File</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lottie Animation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start Frame</source>
+        <translation type="unfinished">Startframe</translation>
+    </message>
+    <message>
+        <source>Playback Speed (%)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Repeat Count</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit Lottie</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transform</source>
+        <translation type="unfinished">Transformieren</translation>
+    </message>
+    <message>
+        <source>Position X</source>
+        <translation type="unfinished">Position X</translation>
+    </message>
+    <message>
+        <source>Position Y</source>
+        <translation type="unfinished">Position Y</translation>
+    </message>
+    <message>
+        <source>Center X</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Center Y</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scale X %</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scale Y %</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Uniform Scale</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Blend Mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation type="unfinished">Normal</translation>
+    </message>
+    <message>
+        <source>Multiply</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Overlay</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui</name>
@@ -11628,6 +11708,14 @@ The list is saved with the project via the Media Creation Settings.</source>
         <source>Paste Trackers</source>
         <translation type="unfinished">Tracker einfügen</translation>
     </message>
+    <message>
+        <source>No Lottie file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lottie Effect</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::EffectPalette</name>
@@ -13182,6 +13270,202 @@ MCA-Sprache: %2</translation>
     <message>
         <source>Starting TC</source>
         <translation type="unfinished">Start-TC</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::LottieBrowser</name>
+    <message>
+        <source>%1s · %2 fr · %3 fps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select Lottie Animation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Filter Lottie files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation type="unfinished">Suchen</translation>
+    </message>
+    <message>
+        <source>Path</source>
+        <translation type="unfinished">Pfad</translation>
+    </message>
+    <message>
+        <source>Thumbnail size</source>
+        <translation type="unfinished">Miniaturgröße</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation type="unfinished">Größe</translation>
+    </message>
+    <message>
+        <source>Scrub</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation type="unfinished">Wiedergabe</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Load</source>
+        <translation type="unfinished">Laden</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Abbrechen</translation>
+    </message>
+    <message>
+        <source>Select a Folder of Lottie Animations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No Lottie animations in this folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::LottieEditor</name>
+    <message>
+        <source>Lottie Editor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Viewer</source>
+        <translation type="unfinished">Viewer</translation>
+    </message>
+    <message>
+        <source>Go to Start</source>
+        <translation type="unfinished">Zum Anfang</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation type="unfinished">Wiedergabe</translation>
+    </message>
+    <message>
+        <source>Go to End</source>
+        <translation type="unfinished">Zum Ende</translation>
+    </message>
+    <message numerus="yes">
+        <source>Forward %n frame(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Back %n frame(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation type="unfinished">Geschwindigkeit</translation>
+    </message>
+    <message>
+        <source>Back to 100%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation type="unfinished">Füllung</translation>
+    </message>
+    <message>
+        <source>Fill the Viewer with the frame</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loop</source>
+        <translation type="unfinished">Schleife</translation>
+    </message>
+    <message>
+        <source>Text Layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation type="unfinished">Text</translation>
+    </message>
+    <message>
+        <source>No text layers to edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation type="unfinished">Suchen</translation>
+    </message>
+    <message>
+        <source>Search fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font styles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation type="unfinished">Größe</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished">Zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Save As...</source>
+        <translation type="unfinished">Speichern unter...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Abbrechen</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation type="unfinished">Anwenden</translation>
+    </message>
+    <message>
+        <source>Save Lottie Animation As</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lottie animations (*.json)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>TC1 %1  Frame %2  Lottie TC %3  Lottie Frame %4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lottie Duration %1  Frame %2  Effect Duration %3  Frame %4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lottie Editor: %1 could not be written.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -15723,6 +16007,10 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
     </message>
     <message>
         <source>Don&apos;t warn again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lottie Effect: %1 is not a Lottie animation that can be read.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

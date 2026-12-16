@@ -1288,7 +1288,15 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   `tst_multichannel_ui adaptiveControls`, scenario `59-adaptive-channel-audiosuite.json`), is done. 15.7d, Set Multichannel
   Audio for several clips (`SetMultichannelDialog`, `model::channelLayout`/`setGroupAt`/`toggleChannel`/`layoutForClip`,
   `MainWindow::setMultichannel`), Adaptive mixdowns (`media::MixdownFormat::Adaptive`), the OP1a MXF Mixdown
-  (`MainWindow::op1aMixdown`) and exports writing Adaptive channels as mono (`model::adaptiveAsMono`), is done, so 15.7 is. Every GPU operation returns nothing
+  (`MainWindow::op1aMixdown`) and exports writing Adaptive channels as mono (`model::adaptiveAsMono`), is done, so 15.7 is.
+  15.8a, Lottie's renderer (docs/spec/lottie.md: ThorVG 1.1.4's subset in `third_party/thorvg`, target `lumenis::thorvg`;
+  `src/media/lottie.*` with `media::lottieInfo`/`lottieFrame`; fuzz target `lottie`; test `tst_lottie`), is done. 15.8b, the
+  Lottie effect (`src/model/lottie_effect.*` keeping the JSON in the effect, `model::lottieFrameAt`, `media::lottiePicture`
+  from the compositor with `Composition::rate`; the Select Lottie Animation window `LottieBrowser` in `src/ui/lottie_dialogs.*`
+  through `MainWindow::lottieAction`; tests `tst_lottie`, `tst_lottie_ui`), is done. 15.8c, the Lottie Editor
+  (`LottieEditor` in `lottie_dialogs.*`; text layers, keyframe times and the system's fonts loaded into ThorVG by name in
+  `src/media/lottie_text.cpp`; `EffectEditor::lottieShown`/`applyLottieEdit`; tests `tst_lottie textLayers`,
+  `tst_lottie_ui lottieEditor`/`applyEdits`), is done, so 15.8 and Phase 15 are. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

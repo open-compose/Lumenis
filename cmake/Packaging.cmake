@@ -14,6 +14,7 @@ set(LUMENIS_LICENSE_FILES
     ${PROJECT_SOURCE_DIR}/packaging/licenses/openfx-LICENSE.txt
     ${PROJECT_SOURCE_DIR}/packaging/licenses/FFmpeg-LGPL-2.1.txt
     ${PROJECT_SOURCE_DIR}/packaging/licenses/miniaudio-LICENSE.txt
+    ${PROJECT_SOURCE_DIR}/packaging/licenses/thorvg-LICENSE.txt
     ${PROJECT_SOURCE_DIR}/packaging/licenses/pyaaf2-LICENSE.txt
     ${PROJECT_SOURCE_DIR}/packaging/licenses/pyavb-LICENSE.txt
     ${PROJECT_SOURCE_DIR}/packaging/licenses/whisper.cpp-LICENSE.txt

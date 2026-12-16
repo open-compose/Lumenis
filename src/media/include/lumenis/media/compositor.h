@@ -296,6 +296,9 @@ struct Composition {
     model::CorrectionShapeView shapeView = model::CorrectionShapeView::Result;
     // How source frames and renders are resized to `size` (the Render setting).
     ImageInterpolation interpolation = ImageInterpolation::Advanced;
+    // The sequence's frame rate, for effects that play material of a rate of their own (the Lottie effect); unset (0)
+    // they take one of its frames a sequence frame.
+    Rational rate;
     // The project's scan, the formats a Timewarp has until its Source and Output are set (model::sourceFormat),
     // and whether a segment's clip has its first field on the even lines (the media's field order; true
     // without one). Timewarps whose formats are not both Progressive are made field by field
@@ -348,6 +351,15 @@ Picture burnInPicture(const model::Effect& effect, const Picture& layer, const C
 Picture subcapPicture(const model::Effect& effect, const Picture& layer);
 // A SubCap parameter's value until set (ours, docs/spec/subcap.md); the Effect Editor shows the same.
 QJsonValue subcapDefault(const QString& name);
+
+// The Lottie effect (ROADMAP 15.8b; docs/spec/lottie.md; lottie_effect.cpp): its animation's frame at `offset` frames
+// into the segment (model::lottieFrameAt at the composition's `rate`) drawn over `layer` (the clip), fitted inside the
+// frame and placed by the Transform parameters, with its Blend Mode and Opacity; the layer as it is without an
+// animation. `time` (0 to 1) and `span` read keyframed values.
+Picture lottiePicture(const model::Effect& effect, const Picture& layer, std::int64_t offset, double time, const model::EffectSpan& span,
+                      const Rational& rate, ImageInterpolation interpolation = ImageInterpolation::Advanced);
+// A Lottie effect parameter's value until set (ours, docs/spec/lottie.md); the Effect Editor shows the same.
+QJsonValue lottieDefault(const QString& category, const QString& name);
 
 // The Intraframe effects (ROADMAP 6.9; FX Guide ch.15; docs/spec/intraframe.md, intraframe.cpp): the Paint Effect, Blur
 // Effect, Mosaic Effect, Scratch Removal and AniMatte with their objects (model/intraframe.h).

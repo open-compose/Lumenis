@@ -2,6 +2,7 @@
 #include "lumenis/media/gpu.h"
 #include "lumenis/media/ofx_host.h"
 #include "lumenis/media/plasma_wipe.h"
+#include "lumenis/model/lottie_effect.h"
 #include "lumenis/model/subcap.h"
 
 #include <algorithm>
@@ -88,6 +89,7 @@ QJsonValue parameterDefault(const model::Effect& e, const QString& category, con
     if (const QJsonValue v = ofxParameterDefault(e, category, name); !v.isUndefined() && !v.isNull()) return v;
     if (e.category == QLatin1String("Illusion FX")) return detail::illusionDefault(e, category, name);
     if (model::isSubCap(e) && category == QLatin1String(model::kSubCapCategory)) return subcapDefault(name);
+    if (model::isLottieEffect(e)) return lottieDefault(category, name);
     // PlasmaWipe defaults (ours; "Frame effects have different default values ... crisp edges", FX Guide p.453).
     if (const PlasmaWipe* wipe = plasmaWipeOf(e)) {
         if (category == QLatin1String("Border") && name == QLatin1String("Soft")) return wipe->frame ? 0 : 40;

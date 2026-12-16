@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lumenis/model/lottie_effect.h"
 #include "lumenis/model/safe_color_limiter.h"
 #include "lumenis/media/effect_handles.h"
 #include "lumenis/model/effect_keyframes.h"
@@ -577,10 +578,30 @@ public:
     // effect takes the template's values, one undo step. False when blank, when the template's effect has
     // no such group or nothing changes.
     bool applyTemplateGroup(const QString& category, const model::EffectTemplate& t);
+    // The Lottie effect (15.8; docs/spec/lottie.md): the shown effect's animation, and a new one for it (the Select
+    // Lottie Animation window's Load, the Lottie Editor's Apply), one undo step ("Lottie Effect"). False when the
+    // shown effect is not a Lottie effect.
+    std::optional<model::LottieAnimation> lottieAnimation() const;
+    bool setLottieAnimation(const model::LottieAnimation& animation);
+    // What the Lottie Editor edits (15.8c): the animation, the effect's first Record frame and length, and its Start
+    // Frame, Playback Speed (%) and Repeat Count; and its Apply, one undo step: the changed animation with its Speed and
+    // Repeat Count (their values; keyframes on them stay as they are).
+    struct LottieShown {
+        model::LottieAnimation animation;
+        std::int64_t start = 0;
+        std::int64_t length = 1;
+        double startFrame = 0;
+        double speed = 100;
+        int repeats = 1;
+    };
+    std::optional<LottieShown> lottieShown() const;
+    bool applyLottieEdit(const model::LottieAnimation& animation, double speed, int repeats);
 
 signals:
     // A SubCap button (7.4a; FX Guide p.501-504): "import", "export", "masterList" or "globalProperties".
     void subcapActionRequested(const QString& action);
+    // The Lottie effect's Select Lottie File ("select") or Edit Lottie ("edit") button (FX Guide 2026.12 p.219-220).
+    void lottieActionRequested(const QString& action);
     // An eyedropper started picking a colour from a Color Preview window (FX Guide p.89), for the Color Info tool.
     void colorPickingStarted();
     // The Effect Editor shortcut menu changed options().

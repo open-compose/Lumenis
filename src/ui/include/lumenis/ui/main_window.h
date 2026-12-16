@@ -136,6 +136,8 @@ class AudioEqTool;
 class ModifyDialog;
 class SetMultichannelDialog;
 class Op1aMixdownDialog;
+class LottieBrowser;
+class LottieEditor;
 class AudioPunchInTool;
 class DigitalCutTool;
 class VideoOutputTool;
@@ -779,6 +781,14 @@ public:
     // stands in for the dialog's exec() in tests. Nothing, with a message, when it could not be made.
     std::optional<model::BinItem> op1aMixdown();
     void setOp1aMixdownHook(std::function<bool(Op1aMixdownDialog&)> hook) { op1aMixdownHook_ = std::move(hook); }
+    // The Lottie effect's buttons (2026.12 FX Guide p.219-220; docs/spec/lottie.md): "select" opens the Select Lottie
+    // Animation window on the folder last used (the user's home at first, ours), and its Load puts the file's animation
+    // in the Effect Editor's effect (EffectEditor::setLottieAnimation); "edit" opens the Lottie Editor (15.8c) on the shown
+    // effect, and its Apply changes the effect (EffectEditor::applyLottieEdit). The hooks stand in for the windows'
+    // exec() in tests. False when nothing was loaded or applied.
+    bool lottieAction(const QString& action);
+    void setLottieBrowserHook(std::function<bool(LottieBrowser&)> hook) { lottieBrowserHook_ = std::move(hook); }
+    void setLottieEditorHook(std::function<bool(LottieEditor&)> hook) { lottieEditorHook_ = std::move(hook); }
     void setSetMultichannelHook(std::function<bool(SetMultichannelDialog&)> hook) { setMultichannelHook_ = std::move(hook); }
     void setMultichannelWarningHook(std::function<bool(const QString&)> hook) { multichannelWarningHook_ = std::move(hook); }
     // The Clip menu's audio commands on the active bin's selection (docs/spec/clip-audio.md):
@@ -1778,6 +1788,9 @@ private:
     std::function<bool(ModifyDialog&)> modifyHook_;
     std::function<bool(SetMultichannelDialog&)> setMultichannelHook_;
     std::function<bool(Op1aMixdownDialog&)> op1aMixdownHook_;
+    std::function<bool(LottieBrowser&)> lottieBrowserHook_;
+    std::function<bool(LottieEditor&)> lottieEditorHook_;
+    QString lottieFolder_; // the Select Lottie Animation window's last folder
     std::function<bool(const QString&)> multichannelWarningHook_;
     std::function<std::optional<std::pair<model::GroupSync, int>>()> groupClipsHook_;
     std::function<std::optional<model::SyncClipsOptions>()> syncClipsHook_;

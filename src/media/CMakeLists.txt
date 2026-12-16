@@ -32,6 +32,9 @@ add_library(lumenis_media STATIC
     pict.cpp
     cineon.cpp
     psd.cpp
+    lottie.cpp
+    lottie_effect.cpp
+    lottie_text.cpp
     plasma_wipe.cpp
     auto_correct.cpp
     color_correction.cpp
@@ -85,6 +88,7 @@ add_library(lumenis_media STATIC
     include/lumenis/media/compositor.h
     include/lumenis/media/pict.h
     include/lumenis/media/psd.h
+    include/lumenis/media/lottie.h
     include/lumenis/media/plasma_wipe.h
     include/lumenis/media/auto_correct.h
     include/lumenis/media/color_correction.h
@@ -129,7 +133,7 @@ add_library(lumenis::media ALIAS lumenis_media)
 target_include_directories(lumenis_media PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(lumenis_media
     PUBLIC lumenis::core lumenis::ext lumenis::model Qt6::Gui
-    PRIVATE lumenis::miniaudio lumenis::clap lumenis::openfx FFmpeg::avformat FFmpeg::avcodec FFmpeg::swscale FFmpeg::swresample FFmpeg::avutil)
+    PRIVATE lumenis::miniaudio lumenis::thorvg lumenis::clap lumenis::openfx FFmpeg::avformat FFmpeg::avcodec FFmpeg::swscale FFmpeg::swresample FFmpeg::avutil)
 target_compile_definitions(lumenis_media PRIVATE LUMENIS_PATENT_CODECS=$<BOOL:${LUMENIS_PATENT_CODECS}>)
 # The OFX host's colour conversions (ocio_colour.cpp) use OpenColorIO when it was found; ocio_colour.h is the same either way.
 if(TARGET OpenColorIO::OpenColorIO)

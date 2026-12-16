@@ -1226,6 +1226,28 @@ void EffectEditor::rebuild(const model::Effect* effect) {
                     file->setObjectName(QStringLiteral("panZoomFile"));
                     row->addWidget(import);
                     row->addWidget(file, 1);
+                } else if ((category == QLatin1String(model::kLottieCategory) || category == QLatin1String(model::kLottieAnimationCategory)) &&
+                           p.kind == QLatin1String("button")) {
+                    // "Click Select Lottie File. The Select Lottie Animation window opens"; "Select Edit Lottie. The
+                    // Lottie Editor opens" (2026.12 FX Guide p.219): MainWindow opens them. The file loaded is named
+                    // beside Select Lottie File (ours, as Avid Pan & Zoom's image).
+                    auto* press = new QToolButton(box);
+                    press->setObjectName(QStringLiteral("param:") + k);
+                    press->setText(model::shownName(p.text));
+                    const bool select = p.name == QLatin1String("Select Lottie File");
+                    connect(press, &QToolButton::clicked, this, [this, select] {
+                        emit lottieActionRequested(select ? QStringLiteral("select") : QStringLiteral("edit"));
+                    });
+                    row->addWidget(press);
+                    if (select) {
+                        const auto animation = current_ ? model::lottieAnimationOf(*current_) : std::nullopt;
+                        auto* file = new QLabel(animation ? QFileInfo(animation->file).fileName() : tr("No Lottie file"), box);
+                        file->setObjectName(QStringLiteral("lottieFile"));
+                        row->addWidget(file, 1);
+                    } else {
+                        press->setEnabled(current_ && model::lottieAnimationOf(*current_));
+                        row->addStretch(1);
+                    }
                 } else if (category == QLatin1String(model::kPanScanCategory) && p.kind == QLatin1String("button")) {
                     // Establish Origin, Subdivide Effect and Reset to Origin (p.564).
                     auto* press = new QToolButton(box);
@@ -1556,6 +1578,12 @@ void EffectEditor::setBurnIn(int display, const QString& name, const QJsonValue&
 void EffectEditor::syncValues(const model::Effect& effect) {
     syncing_ = true;
     if (auto* file = findChild<QLabel*>(QStringLiteral("panZoomFile"))) file->setText(QFileInfo(media::panZoomImagePath(effect)).fileName());
+    if (model::isLottieEffect(effect)) {
+        const auto animation = model::lottieAnimationOf(effect);
+        if (auto* file = findChild<QLabel*>(QStringLiteral("lottieFile")))
+            file->setText(animation ? QFileInfo(animation->file).fileName() : tr("No Lottie file"));
+        if (auto* edit = findChild<QToolButton*>(QStringLiteral("param:Lottie Animation/Edit Lottie"))) edit->setEnabled(animation.has_value());
+    }
     syncTracking(effect);
     for (auto it = controls_.cbegin(); it != controls_.cend(); ++it) {
         const QString category = it.key().section(QLatin1Char('/'), 0, 0);
@@ -1656,6 +1684,45 @@ void EffectEditor::setCustomGrid(int columns, int rows) {
     // "The minimum number of rows and columns is 2 x 2" (p.494).
     setValue(QStringLiteral("Custom Grid"), QStringLiteral("Columns"), std::max(columns, 2));
     setValue(QStringLiteral("Custom Grid"), QStringLiteral("Rows"), std::max(rows, 2));
+}
+
+std::optional<model::LottieAnimation> EffectEditor::lottieAnimation() const {
+    return current_ ? model::lottieAnimationOf(*current_) : std::nullopt;
+}
+
+bool EffectEditor::setLottieAnimation(const model::LottieAnimation& animation) {
+    if (!current_ || !model::isLottieEffect(*current_)) return false;
+    return changeShown(tr("Lottie Effect"), [&](model::Effect& e) { model::setLottieAnimation(e, animation); });
+}
+
+std::optional<EffectEditor::LottieShown> EffectEditor::lottieShown() const {
+    const auto animation = lottieAnimation();
+    if (!animation || !model::isLottieEffect(*current_)) return std::nullopt;
+    const auto value = [&](const char* name) {
+        const QString category = QString::fromLatin1(model::kLottieAnimationCategory);
+        const QJsonValue v = current_->parameters.value(category).toObject().value(QString::fromLatin1(name));
+        return (v.isUndefined() ? media::lottieDefault(category, QString::fromLatin1(name)) : v).toDouble();
+    };
+    LottieShown shown;
+    shown.animation = *animation;
+    shown.start = effectStart_;
+    shown.length = std::max<std::int64_t>(span_.length, 1);
+    shown.startFrame = value("Start Frame");
+    shown.speed = value("Playback Speed (%)");
+    shown.repeats = std::max(1, static_cast<int>(std::lround(value("Repeat Count"))));
+    return shown;
+}
+
+bool EffectEditor::applyLottieEdit(const model::LottieAnimation& animation, double speed, int repeats) {
+    if (!current_ || !model::isLottieEffect(*current_)) return false;
+    return changeShown(tr("Lottie Effect"), [&](model::Effect& e) {
+        model::setLottieAnimation(e, animation);
+        const QString category = QString::fromLatin1(model::kLottieAnimationCategory);
+        QJsonObject o = e.parameters.value(category).toObject();
+        o.insert(QStringLiteral("Playback Speed (%)"), speed);
+        o.insert(QStringLiteral("Repeat Count"), std::max(repeats, 1));
+        e.parameters.insert(category, o);
+    });
 }
 
 void EffectEditor::setValue(const QString& category, const QString& parameter, const QJsonValue& value) {

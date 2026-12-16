@@ -66,6 +66,9 @@ lumenis_add_test(tst_copy_media SOURCES tst_copy_media.cpp LIBS lumenis::media)
 # MultiRez and Dynamic Relink (docs/spec/dynamic-relink.md).
 lumenis_add_test(tst_dynamic_relink SOURCES tst_dynamic_relink.cpp LIBS lumenis::media)
 lumenis_add_test(tst_tone SOURCES tst_tone.cpp LIBS lumenis::media)
+# Lottie animations through ThorVG (ROADMAP 15.8a; docs/spec/lottie.md).
+lumenis_add_test(tst_lottie SOURCES tst_lottie.cpp LIBS lumenis::media)
+target_compile_definitions(tst_lottie PRIVATE LUMENIS_TEST_DATA="${PROJECT_SOURCE_DIR}/tests/data")
 lumenis_add_test(tst_time_stretch SOURCES tst_time_stretch.cpp LIBS lumenis::media)
 lumenis_add_test(tst_waveform SOURCES tst_waveform.cpp LIBS lumenis::media)
 # Syncing clips by their sound (Editing Guide p.1124, p.1126).
