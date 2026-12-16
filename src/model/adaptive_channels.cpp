@@ -20,6 +20,18 @@ Segment channelSegment(const Segment& segment, int channel) {
     out.channels = 0;
     out.gain = channelGain(segment, channel);
     out.channelGains.clear();
+    // Its AudioSuite effect: its own (with its render), else the clip's without a render (a render is one channel's).
+    out.channelAudioSuites.clear();
+    if (const auto own = segment.channelAudioSuites.value(channel)) {
+        out.audioSuite = own;
+        if (own->effect.isEmpty()) out.audioSuite.reset();
+        if (!out.audioSuite) out.nestedAudioSuites.clear();
+    } else if (out.audioSuite) {
+        out.audioSuite->rendered.clear();
+        out.audioSuite->renderedStream = 0;
+        out.audioSuite->renderedChannel = 0;
+        out.audioSuite->renderedKey.clear();
+    }
     return out;
 }
 
@@ -109,11 +121,32 @@ int findClip(const Track& track, const ChannelExpansion& e, std::int64_t* at) {
     return found;
 }
 
-// A channel's own clip gain set on its channel track (2026.12 guide p.674: "Double-click the clip or step into the
-// Adaptive track, and adjust the gain on the desired channel") goes into the clip's channelGains: each clip shown, still
-// in its place and length, takes the gains its channel tracks changed from what they showed. A gain set on the clip
-// itself in the meantime stays for the channels left alone.
-void takeChannelGains(Sequence& expanded, const ChannelExpansion& e) {
+// A channel's own AudioSuite effect that says no more than the clip's does (the clip's effect, unrendered; none where the
+// clip has none) goes back to following the clip, and an empty list stays empty: one sequence, however it was made.
+void tidyChannelAudioSuites(Segment& g) {
+    for (qsizetype k = 0; k < g.channelAudioSuites.size(); ++k) {
+        auto& own = g.channelAudioSuites[k];
+        if (!own) continue;
+        std::optional<AudioSuiteEffect> clip = g.audioSuite;
+        if (clip) {
+            clip->rendered.clear();
+            clip->renderedStream = 0;
+            clip->renderedChannel = 0;
+            clip->renderedKey.clear();
+        }
+        if ((own->effect.isEmpty() && !g.audioSuite) || (clip && *own == *clip)) own.reset();
+    }
+    if (std::all_of(g.channelAudioSuites.cbegin(), g.channelAudioSuites.cend(), [](const auto& e) { return !e; })) {
+        g.channelAudioSuites.clear();
+    }
+}
+
+// A channel's own clip gain or AudioSuite effect set on its channel track (2026.12 guide p.674: "Double-click the clip
+// or step into the Adaptive track, and adjust the gain on the desired channel"; What's New 2026.12 p.4) goes into the
+// clip's channelGains and channelAudioSuites: each clip shown, still in its place and length, takes what its channel
+// tracks changed from what they showed. A gain or effect set on the clip itself in the meantime stays for the channels
+// left alone.
+void takeChannelSettings(Sequence& expanded, const ChannelExpansion& e) {
     Track* t = expanded.track(e.track);
     if (!t) return;
     // What was shown for the clip at `pos`.
@@ -141,6 +174,14 @@ void takeChannelGains(Sequence& expanded, const ChannelExpansion& e) {
             const Segment& r = row->segments.at(i);
             if (r.isFiller() || r.length != g.length || r.clipId != g.clipId) continue;
             if (r.gain != channelGain(*shown, k)) setChannelGain(g, k, channels, r.gain);
+            // An AudioSuite effect set, changed, removed or rendered on the channel's track is the channel's own (What's
+            // New 2026.12 p.4: "added to individual channels inside an Adaptive clip by expanding or stepping-in").
+            if (r.audioSuite != channelSegment(*shown, k).audioSuite) {
+                g.channelAudioSuites.resize(channels);
+                AudioSuiteEffect none;
+                g.channelAudioSuites[k] = r.audioSuite ? *r.audioSuite : none;
+                tidyChannelAudioSuites(g);
+            }
         }
     }
 }
@@ -204,7 +245,7 @@ Sequence collapseChannels(const Sequence& expanded, std::optional<ChannelExpansi
         return expanded;
     }
     Sequence out = expanded;
-    takeChannelGains(out, e);
+    takeChannelSettings(out, e);
     for (int k = 1; k <= e.channels; ++k) out.removeTrack(e.channelTrack(k));
     for (const QString& name : e.named) {
         if (Track* o = out.track(name)) o->customName.clear();

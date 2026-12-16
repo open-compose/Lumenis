@@ -5,6 +5,17 @@ docs/spec/ui-inventory.md, its automation in docs/spec/automation.md and its
 surround panning in docs/spec/surround.md. 5.7a adds the controls that were
 still dimmed. Pages are the Editing Guide's.
 
+## Meters (15.7c2)
+
+* Each track's strip has a level meter beside its fader (`StripMeter`, `AudioMixer::setTrackLevels`), a bar for each
+  of the track's channels, on the Audio Tool's scale and colours. The guide names the mixer's meters only through
+  Adaptive tracks ("In the Audio Mixer, each Adaptive track is shown with a single, wider meter that combines the
+  levels of all of its channels", What's New 2026.12 p.4): an Adaptive track has one wider bar, the highest of its
+  channels. The bars and their width are ours. The Master strip has none (ours: the Audio Tool meters the output).
+* The level is what the track plays at its clip gain and pan (automation aside), or after its Audio Track Effects:
+  `media::AudioMix` keeps each track key's highest sample from the blocks it renders (`takeTrackPeaks`), and MainWindow
+  passes them on 20 times a second through `AudioPlayer::takeTrackPeaks`; the bars drop when playback stops.
+
 ## Audio Loop Play (p.692, p.712)
 
 * The Loop button in the Audio Mixer, Audio EQ and AudioSuite tools ("appears

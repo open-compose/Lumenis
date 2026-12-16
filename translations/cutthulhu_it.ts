@@ -16194,6 +16194,10 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
         <source>Gang %1</source>
         <translation type="unfinished">Gang %1</translation>
     </message>
+    <message>
+        <source>Level meter</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ModifyDialog</name>

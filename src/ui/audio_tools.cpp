@@ -287,6 +287,12 @@ MixerStrip::MixerStrip(const QString& track, bool master, QWidget* parent) : QWi
     scale_->setObjectName(QStringLiteral("legend"));
     faderRow->addWidget(scale_);
     faderRow->addWidget(fader_);
+    if (!master) {
+        meter_ = new StripMeter(this);
+        meter_->setObjectName(QStringLiteral("meter"));
+        meter_->setAccessibleName(tr("Level meter")); // screen readers (10.3)
+        faderRow->addWidget(meter_);
+    }
     v->addLayout(faderRow, 1);
     v->addWidget(level_, 0, Qt::AlignHCenter);
     v->addWidget(trackButton_, 0, Qt::AlignHCenter);
@@ -850,6 +856,11 @@ void AudioMixer::syncValues() {
         MixerStrip* s = strips_.value(t);
         if (!s) continue;
         s->trackButton()->setChecked(timeline_.patch().isRecordSelected(t));
+        // A bar a channel; an Adaptive track's one wide bar (What's New 2026.12 p.4).
+        if (const model::Track* shape = seq.track(t); shape && s->meter()) {
+            const bool adaptive = shape->format == model::AudioFormat::Adaptive;
+            s->meter()->setShape(adaptive ? 1 : model::channelCount(shape->format), adaptive);
+        }
         // Surround panning: mono and stereo tracks of a 5.1 or 7.1 sequence (p.706). In Auto mode the grids show the
         // automation at the position; in Live mode the track's Live Mix pans once moved, else what plays there.
         // An Adaptive clip's channel tracks set clip gain only (What's New 2026.12 p.4): no pan; stepped in, no strip
@@ -924,6 +935,29 @@ void AudioMixer::syncValues() {
     }
     master_->setLive(mode_ == Mode::Live);
     master_->show(masterGain_, 0);
+}
+
+void AudioMixer::setTrackLevels(const std::map<QString, float>& peaks) {
+    const auto db = [](float v) { return v > 0 ? std::max(20.0 * std::log10(static_cast<double>(v)), -90.0) : -90.0; };
+    const auto level = [&peaks](const QString& key) {
+        const auto it = peaks.find(key);
+        return it == peaks.end() ? 0.0f : it->second;
+    };
+    for (const QString& t : order_) {
+        MixerStrip* s = strips_.value(t);
+        StripMeter* m = s ? s->meter() : nullptr;
+        if (!m) continue;
+        QList<double> levels;
+        if (m->isWide()) {
+            // "A single, wider meter that combines the levels of all of its channels": the highest.
+            float high = 0.0f;
+            for (int k = 0; k < model::kMaxAdaptiveChannels; ++k) high = std::max(high, level(media::channelTrackKey(t, k)));
+            levels << db(high);
+        } else {
+            for (int k = 0; k < m->bars(); ++k) levels << db(level(media::channelTrackKey(t, k)));
+        }
+        m->setLevels(levels);
+    }
 }
 
 void AudioMixer::setStereoLink(model::StereoLink link) {
@@ -1563,6 +1597,51 @@ bool CreateToneMediaDialog::isValid() const {
 
 void CreateToneMediaDialog::update() {
     ok_->setEnabled(isValid());
+}
+
+// ---------------------------------------------------------------- StripMeter
+
+StripMeter::StripMeter(QWidget* parent) : QWidget(parent) {
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+}
+
+void StripMeter::setShape(int bars, bool wide) {
+    bars = std::clamp(bars, 1, 8);
+    if (bars == this->bars() && wide == wide_) return;
+    levels_ = QList<double>(bars, -90.0);
+    wide_ = wide;
+    updateGeometry();
+    update();
+}
+
+void StripMeter::setLevels(const QList<double>& db) {
+    QList<double> next(levels_.size(), -90.0);
+    for (qsizetype k = 0; k < next.size() && k < db.size(); ++k) next[k] = std::clamp(db.at(k), -90.0, 0.0);
+    if (next == levels_) return;
+    levels_ = next;
+    update();
+}
+
+QSize StripMeter::sizeHint() const {
+    // Ours: 5 pixels a bar and 1 between; the wide one as wide as three.
+    const int width = wide_ ? 17 : bars() * 6 + 1;
+    return QSize(width, 120);
+}
+
+void StripMeter::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    const int top = 2;
+    const int span = std::max(height() - 4, 1);
+    const int barWidth = wide_ ? width() - 2 : 5;
+    for (int c = 0; c < bars(); ++c) {
+        const int x = 1 + c * 6;
+        p.fillRect(QRect(x, top, barWidth, span), palette().color(QPalette::Base));
+        const int levelY = top + static_cast<int>(AudioMeters::scalePosition(levels_.at(c)) * span);
+        for (int yy = levelY; yy < top + span; ++yy) {
+            p.setPen(AudioMeters::colourFor(AudioMeters::levelAt(static_cast<double>(yy - top) / span), -20));
+            p.drawLine(x, yy, x + barWidth - 1, yy);
+        }
+    }
 }
 
 // ---------------------------------------------------------------- AudioMeters

@@ -16194,6 +16194,10 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>Gang %1</source>
         <translation type="unfinished">Couplage %1</translation>
     </message>
+    <message>
+        <source>Level meter</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ModifyDialog</name>

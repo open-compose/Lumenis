@@ -16194,6 +16194,10 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
         <source>Gang %1</source>
         <translation type="unfinished">Kopplung %1</translation>
     </message>
+    <message>
+        <source>Level meter</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ModifyDialog</name>

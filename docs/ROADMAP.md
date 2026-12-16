@@ -2402,7 +2402,9 @@ Timelines) or across the track (Step In), changes to them alone refused, and Wav
 Adaptive (`src/model/adaptive_channels.*`; docs/spec/multichannel.md "The channels"). 15.7c1 is done: a clip gain of
 each channel's own (`Segment::channelGains`) with "-- dB", Clip Gain only on the channel tracks, the Audio Mixer in Clip
 mode without pans when stepped in, and mono inserts only on Adaptive tracks (`AudioEffectInfo::mono`; docs/spec/
-multichannel.md "The controls"). Next: 15.7c2, AudioSuite per channel and the mixer's meters.
+multichannel.md "The controls"). 15.7c2 is done: AudioSuite on Adaptive clips channel by channel
+(`Segment::channelAudioSuites`) and the Audio Mixer's meters, one wide bar for an Adaptive track (`StripMeter`,
+`AudioMix::takeTrackPeaks`; docs/spec/audio-mixer.md "Meters"). Next: 15.7d, Set Multichannel Audio and mixdowns.
 
 ## 6. Immediate next steps
 

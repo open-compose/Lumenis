@@ -154,8 +154,17 @@ public:
     // `count` samples of each output channel from output sample `start` into `out`
     // (channels() * count floats, interleaved), silence where nothing plays.
     void render(std::int64_t start, int count, float* out);
+    // The highest level each track key (AudioPiece::track: "A1", or channelTrackKey()'s "A1#2") reached in what render()
+    // made since the last call, as a linear gain: the piece after its clip gain and pan, or a track's sound after its
+    // inserts. The Audio Mixer's meters (p.693) read it on the GUI thread while the player renders on its own.
+    std::map<QString, float> takeTrackPeaks();
 
 private:
+    // A level a track key reached in this render() (renderPeaks_), kept for takeTrackPeaks() as the block ends.
+    void notePeak(const QString& track, float peak);
+    std::map<QString, float> renderPeaks_;
+    std::mutex peaksLock_;
+    std::map<QString, float> peaks_; // under peaksLock_
     // The reader of a piece's file, stream and channel; null if it cannot be opened.
     AudioReader* reader(const AudioPiece& piece);
     // `count` samples of a piece's channel from `offset` output samples into the piece, at the
@@ -291,6 +300,8 @@ public:
     // (the Audio Tool's meters, p.157); resets them to 0. Up to kMeteredChannels channels.
     static constexpr int kMeteredChannels = 8;
     std::array<float, kMeteredChannels> takePeaks();
+    // The tracks' levels in what plays (AudioMix::takeTrackPeaks); empty when nothing plays. GUI thread.
+    std::map<QString, float> takeTrackPeaks();
 
 private:
     struct Device;

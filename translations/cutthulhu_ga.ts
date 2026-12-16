@@ -16248,6 +16248,10 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>Gang %1</source>
         <translation type="unfinished">Nasc %1 le Chéile</translation>
     </message>
+    <message>
+        <source>Level meter</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ModifyDialog</name>

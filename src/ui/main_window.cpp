@@ -8545,6 +8545,8 @@ void MainWindow::stopCalibrationTone() {
 }
 
 void MainWindow::updateMeters() {
+    // The Audio Mixer's strips (p.693): each track's level in what plays.
+    if (audioMixer_) audioMixer_->setTrackLevels(audio_->isPlaying() ? audio_->takeTrackPeaks() : std::map<QString, float>{});
     if (!audioTool_) return;
     AudioMeters* meters = audioTool_->meters();
     if (!audio_->isPlaying()) {

@@ -4,6 +4,7 @@
 #include "lumenis/media/audio_input.h"
 #include "lumenis/media/link.h"
 #include "lumenis/media/media.h"
+#include "lumenis/model/adaptive_channels.h"
 #include "lumenis/model/audio_suite.h"
 #include "lumenis/model/clip_audio.h"
 #include "lumenis/model/group_clip.h"
@@ -128,7 +129,8 @@ namespace {
 // speaker instead (AudioPiece::speaker, trackSpeakers()), without a pan: the bus's folds place what
 // the sequence or the speakers lack (lumenis/media/surround.h). Its volume automation applies to
 // every channel, and its pan automation is not used. Each channel is mixed through its track's
-// inserts on its own (channelTrackKey()). AudioSuite effects are not used on multichannel tracks yet.
+// inserts on its own (channelTrackKey()). AudioSuite effects are not used on stereo, 5.1 and 7.1 tracks yet; an Adaptive
+// clip's channels play their renders.
 void multichannelPieces(const model::Track& track, const model::Segment& s, std::int64_t start, const Rational& rate,
                         model::AudioFormat mix, const ClipLookup& clips, std::vector<AudioPiece>& out) {
     auto clip = clips(s.binId, s.clipId);
@@ -162,14 +164,27 @@ void multichannelPieces(const model::Track& track, const model::Segment& s, std:
     const bool surround = mix == model::AudioFormat::Surround51 || mix == model::AudioFormat::Surround71;
     const QList<Speaker> speakers = trackSpeakers(track.format);
     for (int k = 0; k < places.size(); ++k) {
-        auto p = pieceFor(*clip, ref->number - 1 + k);
-        if (!p) continue;
-        p->sourceStart += framesToSamples(s.sourceIn, clip->editRate);
+        const bool adaptive = track.format == model::AudioFormat::Adaptive;
+        // An Adaptive clip's channel with a rendered AudioSuite effect plays its render, which has the channel's clip gain
+        // in it, as a mono segment's does (What's New 2026.12 p.4).
+        const model::Segment channel = adaptive ? model::channelSegment(s, k) : model::Segment{};
+        const bool rendered = adaptive && model::isRendered(channel) && QFileInfo::exists(channel.audioSuite->rendered);
+        std::optional<AudioPiece> p;
+        if (rendered) {
+            p = AudioPiece{};
+            p->path = channel.audioSuite->rendered;
+            p->stream = channel.audioSuite->renderedStream;
+            p->channel = channel.audioSuite->renderedChannel;
+        } else {
+            p = pieceFor(*clip, ref->number - 1 + k);
+            if (!p) continue;
+            p->sourceStart += framesToSamples(s.sourceIn, clip->editRate);
+        }
         p->at = framesToSamples(start, rate);
         p->length = framesToSamples(start + s.length, rate) - p->at;
         const double pan = std::clamp(places.at(k).pan + s.pan, -100.0, 100.0);
         // An Adaptive clip's channels may each have a clip gain of their own (2026.12 guide p.674).
-        const double clipGain = track.format == model::AudioFormat::Adaptive ? model::channelGain(s, k) : s.gain;
+        const double clipGain = rendered ? 0.0 : adaptive ? model::channelGain(s, k) : s.gain;
         const double gainDb = clipGain <= model::kGainOff ? model::kGainOff : clipGain + places.at(k).db;
         panGains(pan, gainDb, &p->left, &p->right);
         p->gain = gainDb <= model::kGainOff ? 0.0f : static_cast<float>(std::pow(10.0, gainDb / 20.0));
@@ -494,6 +509,13 @@ void AudioMix::render(std::int64_t start, int count, float* out) {
         if (src.empty()) continue;
         if (piece.equalised()) equalise(index, from - piece.at, src);
         float* dest = bus + kSpeakers * (from - start);
+        {
+            // The meters' level: the piece at its gain and pan (automation aside).
+            const float g = piece.surround || piece.speaker >= 0 ? piece.left : std::sqrt(piece.left * piece.left + piece.right * piece.right);
+            float high = 0.0f;
+            for (int i = 0; i < n; ++i) high = std::max(high, std::abs(src[static_cast<std::size_t>(i)]));
+            notePeak(piece.track, high * g);
+        }
         // A surround-panned piece spreads its volume (left) over the speakers.
         if (piece.surround) {
             SpeakerGains automated{};
@@ -534,6 +556,14 @@ void AudioMix::render(std::int64_t start, int count, float* out) {
             if (panned) dest[kSpeakers * i + second] += src[static_cast<std::size_t>(i)] * r;
         }
     }
+    if (!renderPeaks_.empty()) {
+        const std::lock_guard<std::mutex> lock(peaksLock_);
+        for (const auto& [track, peak] : renderPeaks_) {
+            float& kept = peaks_[track];
+            kept = std::max(kept, peak);
+        }
+        renderPeaks_.clear();
+    }
     // The bus through the matrix, skipping the speakers a channel takes nothing from.
     for (int c = 0; c < outs; ++c) {
         const SpeakerGains& row = matrix_[static_cast<std::size_t>(c)];
@@ -543,6 +573,18 @@ void AudioMix::render(std::int64_t start, int count, float* out) {
             for (int i = 0; i < count; ++i) out[outs * i + c] += bus[kSpeakers * i + sp] * g;
         }
     }
+}
+
+void AudioMix::notePeak(const QString& track, float peak) {
+    float& kept = renderPeaks_[track];
+    kept = std::max(kept, peak);
+}
+
+std::map<QString, float> AudioMix::takeTrackPeaks() {
+    const std::lock_guard<std::mutex> lock(peaksLock_);
+    std::map<QString, float> out;
+    out.swap(peaks_);
+    return out;
 }
 
 // A piece's stereo gains (l, r) are a gain g = sqrt(l^2 + r^2) and a pan (l/g, r/g): the gain goes on
@@ -620,6 +662,9 @@ void AudioMix::renderChain(Chain& chain, std::int64_t start, int count, float* b
     }
     trackInput(chain, start, count, sum, left, right, surround);
     for (auto& fx : chain.effects) fx->process(sum.data(), count);
+    float high = 0.0f;
+    for (float v : sum) high = std::max(high, std::abs(v));
+    notePeak(chain.track, high);
     for (int i = 0; i < count; ++i) {
         const auto k = static_cast<std::size_t>(i);
         if (const SpeakerGains* g = surround[k]) {
@@ -982,6 +1027,11 @@ int AudioPlayer::pull(float* out, int count) {
                     std::chrono::steady_clock::now().time_since_epoch())
                     .count();
     return n;
+}
+
+std::map<QString, float> AudioPlayer::takeTrackPeaks() {
+    // mix_ is set and released on this (the GUI) thread; the feeder holds its own reference.
+    return mix_ ? mix_->takeTrackPeaks() : std::map<QString, float>{};
 }
 
 std::array<float, AudioPlayer::kMeteredChannels> AudioPlayer::takePeaks() {

@@ -21,17 +21,24 @@ namespace lumenis::model {
 // length), its clip gain (changing it unrenders the effect, p.700; volume automation does not), the
 // process and its parameter values. Empty for a segment without an effect.
 QString audioSuiteKey(const Segment& segment);
-// Whether the segment's effect has been rendered for the segment as it is now.
+// Whether the segment's effect has been rendered for the segment as it is now. A segment of an Adaptive track
+// (Segment::channels) is rendered channel by channel (channelSegment): rendered when every channel with an effect is.
 bool isRendered(const Segment& segment);
-// Whether the segment has an effect that is not rendered (or whose render is out of date).
+// Whether the segment has an effect that is not rendered (or whose render is out of date); on an Adaptive track, whether
+// any channel has.
 bool needsRender(const Segment& segment);
+// An Adaptive clip's channel `channel` rendered: the effect channelSegment gave it, with its render, kept in the clip's
+// channelAudioSuites.
+void setChannelRender(Segment& segment, int channel, const AudioSuiteEffect& rendered);
 
 // The AudioSuite effect at Nested Level Selection level `level` (1 for the segment's audioSuite, 2 and up for
 // nestedAudioSuites; p.800) on audio track `track`'s segments that overlap record frames [from, to): `effect` (its
 // render forgotten), or without one the effect removed, the levels after it moving up one. A level past the next free
 // one is left alone, as is a level above 1 on a segment without one at level 1. A segment that already has this effect
-// with these values at that level keeps its render. Filler, a locked track and multichannel tracks (later) are left
-// alone. Returns how many segments changed.
+// with these values at that level keeps its render. Filler, a locked track and stereo, 5.1 and 7.1 tracks are left
+// alone. On an Adaptive track the effect is every channel's ("When adding an AudioSuite effect to an Adaptive clip,
+// that effect is applied to the channels inside the Adaptive clip", What's New 2026.12 p.4): a change at level 1 forgets
+// the channels' own. Returns how many segments changed.
 int setAudioSuite(Sequence& sequence, const QString& track, std::int64_t from, std::int64_t to,
                   const std::optional<AudioSuiteEffect>& effect, int level = 1);
 // The segment's AudioSuite effects by level, level 1 first; empty without one.

@@ -7625,6 +7625,23 @@ std::optional<int> Timeline::renderAudioSuite(const QStringList& tracks, std::in
             const std::int64_t start = at;
             at += g.length;
             if (start + g.length <= from || start >= to || !model::needsRender(g)) continue;
+            // An Adaptive clip renders channel by channel, each as the mono segment its channel is (What's New 2026.12
+            // p.4: "that effect is applied to the channels inside the Adaptive clip").
+            if (g.channels > 0) {
+                for (int k = 0; k < g.channels && error.isEmpty(); ++k) {
+                    const model::Segment channel = model::channelSegment(g, k);
+                    if (!model::needsRender(channel)) continue;
+                    const auto made = render(channel, &error);
+                    if (!made) {
+                        if (error.isEmpty()) error = tr("The Audio Processing effect could not be rendered.");
+                        break;
+                    }
+                    model::setChannelRender(g, k, *made);
+                    ++rendered;
+                }
+                if (!error.isEmpty()) break;
+                continue;
+            }
             const auto made = render(g, &error);
             if (!made) {
                 if (error.isEmpty()) error = tr("The Audio Processing effect could not be rendered.");

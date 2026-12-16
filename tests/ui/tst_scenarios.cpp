@@ -5,6 +5,7 @@
 // After the last step every scenario is undone step by step back to its starting sequence and
 // redone to its end, and each state is compared by hash with the one recorded on the way (gate 2).
 #include "lumenis/core/project_format.h"
+#include "lumenis/model/adaptive_channels.h"
 #include "lumenis/model/frame_flex.h"
 #include "lumenis/model/audio_eq.h"
 #include "lumenis/model/automation.h"
@@ -1145,6 +1146,23 @@ private slots:
                     if (g.isFiller()) continue;
                     QJsonArray one;
                     for (double d : g.channelGains) one.append(d);
+                    got.append(one);
+                }
+                QCOMPARE(got, it.value().toArray());
+            }
+            // An Adaptive clip's AudioSuite effect on each channel (model::channelSegment), null for none.
+            const QJsonObject channelSuites = scenario.value(QStringLiteral("expect_channel_audiosuites")).toObject();
+            for (auto it = channelSuites.begin(); it != channelSuites.end(); ++it) {
+                const model::Track* t = s.track(it.key());
+                QVERIFY2(t, qPrintable(it.key()));
+                QJsonArray got;
+                for (const model::Segment& g : t->segments) {
+                    if (g.isFiller()) continue;
+                    QJsonArray one;
+                    for (int k = 0; k < g.channels; ++k) {
+                        const model::Segment c = model::channelSegment(g, k);
+                        one.append(c.audioSuite ? QJsonValue(c.audioSuite->effect) : QJsonValue());
+                    }
                     got.append(one);
                 }
                 QCOMPARE(got, it.value().toArray());

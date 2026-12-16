@@ -132,8 +132,7 @@ Code: `AudioFormat::Adaptive`, `Segment::channels`, `kMaxAdaptiveChannels` (`seq
   Inserts run on each channel (15.7c limits them to mono effects).
 * The composition writes the track's format as "adaptive" and each segment's "channels". A build from before 15.7 reads
   an Adaptive track as a mono track playing each segment's first channel (ours: "read by older projects as plain tracks").
-* Not yet: AudioSuite per channel and the Audio Mixer's meters (15.7c2), Set Multichannel Audio's Adaptive and Adaptive
-  mixdowns and exports (15.7d). Until then mixdowns take an Adaptive track as mono, and exports write its segments' first channel.
+* Not yet: Set Multichannel Audio's Adaptive and Adaptive mixdowns and exports (15.7d). Until then mixdowns take an Adaptive track as mono, and exports write its segments' first channel.
 
 ### The channels (15.7b)
 
@@ -206,6 +205,18 @@ back from the channel tracks by `collapseChannels`; the channel gains in `multic
   input and output are (`AudioEffectInfo::mono`). The Audio Track Effects menus and the Audio Track Effect tool list
   only those for an Adaptive track; others, dropped or moved there, are refused with that message. Inserts move between
   mono and Adaptive tracks. A channel track takes none (ours: they are the Adaptive track's).
+* (15.7c2) "You can apply AudioSuite plug-ins to an Adaptive clip. When adding an AudioSuite effect to an Adaptive clip,
+  that effect is applied to the channels inside the Adaptive clip. AudioSuite effects can also be added to individual
+  channels inside an Adaptive clip by expanding or stepping-in" (What's New p.4; p.674). The AudioSuite tool sets the
+  clip's effect on an Adaptive track as on a mono one (`model::setAudioSuite`); it is every channel's, and a new one at
+  level 1 forgets the channels' own. Each channel renders as the mono segment it is (`channelSegment`: its own source
+  channel and clip gain), its render kept in the clip's `Segment::channelAudioSuites` (`setChannelRender`, through
+  `Timeline::renderAudioSuite`), and plays it (`multichannelPieces`). An effect set, changed, removed or rendered on a
+  channel track is that channel's own (`collapseChannels`); one that says no more than the clip's goes back to it. The
+  clip is rendered when every channel with an effect is (`isRendered`, `needsRender`). The nested levels (p.800) are the
+  clip's, on every channel (ours).
+* (15.7c2) "In the Audio Mixer, each Adaptive track is shown with a single, wider meter that combines the levels of all
+  of its channels" (What's New p.4): the mixer's meters, docs/spec/audio-mixer.md "Meters".
 * "You can choose whether an Adaptive track displays a single mixed waveform or the waveforms of its individual
   channels ... Click the Timeline Fast Menu, choose Waveform Options, and select either Show Mix for Adaptive or Show Track
   for Adaptive" (What's New p.3-4, p.673-674): `Display::adaptiveChannelWaveforms`, kept with the Timeline View. Show Mix,
@@ -240,3 +251,6 @@ back from the channel tracks by `collapseChannels`; the channel gains in `multic
 * The controls: `tst_multichannel channelGains`, `tst_multichannel_audio adaptive` (a channel at its own gain),
   `tst_multichannel_ui adaptiveControls` (a channel's gain, "-- dB", the mixer stepped in, the Track Control menu, mono
   inserts), scenario `58-adaptive-channel-gain.json`.
+* AudioSuite and meters: `tst_multichannel channelAudioSuites`, `tst_multichannel_audio adaptive` (the track peaks),
+  `tst_multichannel_ui adaptiveControls` (rendering channel by channel, the meters), scenario
+  `59-adaptive-channel-audiosuite.json`.

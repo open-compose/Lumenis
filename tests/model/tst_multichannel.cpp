@@ -4,6 +4,7 @@
 // any source track edited onto an Adaptive track with its channel count, inserting tracks, the composition; the channels
 // as tracks of their own under a clip or the whole track (adaptiveChannels, 15.7b).
 #include "lumenis/model/adaptive_channels.h"
+#include "lumenis/model/audio_suite.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/multichannel.h"
 #include "lumenis/model/sequence.h"
@@ -349,6 +350,53 @@ private slots:
         Sequence panned = x->first;
         setClipAudio(panned, QStringLiteral("A2"), 0, 10, std::nullopt, 50);
         QVERIFY(!keepsChannels(x->first, panned, x->second));
+    }
+
+    // "You can apply AudioSuite plug-ins to an Adaptive clip ... applied to the channels inside the Adaptive clip.
+    // AudioSuite effects can also be added to individual channels" (What's New 2026.12 p.4).
+    void channelAudioSuites() {
+        Sequence seq;
+        Segment clip = material("A1", 10);
+        clip.channels = 2;
+        seq.ensureTrack(QStringLiteral("A1"), AudioFormat::Adaptive)->segments = {clip};
+        AudioSuiteEffect gain{QStringLiteral("builtin.gain"), QStringLiteral("Gain"), {}, {}, 0, 0, {}};
+        QCOMPARE(setAudioSuite(seq, QStringLiteral("A1"), 0, 10, gain), 1);
+        Segment& s = seq.track(QStringLiteral("A1"))->segments[0];
+        // Each channel needs its own render.
+        QVERIFY(needsRender(s));
+        QCOMPARE(channelSegment(s, 1).audioSuite->effect, QStringLiteral("builtin.gain"));
+        QCOMPARE(channelSegment(s, 1).sourceTrack, QStringLiteral("A2"));
+        for (int k = 0; k < 2; ++k) {
+            AudioSuiteEffect done = *channelSegment(s, k).audioSuite;
+            done.rendered = QStringLiteral("/media/ch%1.wav").arg(k);
+            done.renderedKey = audioSuiteKey(channelSegment(s, k));
+            setChannelRender(s, k, done);
+            QCOMPARE(needsRender(s), k == 0);
+        }
+        QVERIFY(isRendered(s));
+        QCOMPARE(channelSegment(s, 1).audioSuite->rendered, QStringLiteral("/media/ch1.wav"));
+        // A channel's gain changed: its render is out of date.
+        setChannelGain(s, 1, 2, -6);
+        QVERIFY(needsRender(s));
+        QVERIFY(!needsRender(channelSegment(s, 0)));
+        // Kept in the composition.
+        QCOMPARE(Sequence::fromJson(seq.toJson()).track(QStringLiteral("A1"))->segments.first().channelAudioSuites,
+                 s.channelAudioSuites);
+        // Setting the clip's effect again is every channel's: their own are gone.
+        AudioSuiteEffect other{QStringLiteral("builtin.invert"), QStringLiteral("Invert"), {}, {}, 0, 0, {}};
+        QCOMPARE(setAudioSuite(seq, QStringLiteral("A1"), 0, 10, other), 1);
+        QVERIFY(seq.track(QStringLiteral("A1"))->segments[0].channelAudioSuites.isEmpty());
+
+        // A channel's own effect from its channel track; one removed there is none for that channel only.
+        auto x = expandChannels(seq, QStringLiteral("A1"), 0);
+        QVERIFY(x);
+        Sequence edited = x->first;
+        QCOMPARE(setAudioSuite(edited, QStringLiteral("A3"), 0, 10, std::nullopt), 1); // channel 2
+        QVERIFY(keepsChannels(x->first, edited, x->second));
+        std::optional<ChannelExpansion> e = x->second;
+        const Segment back = collapseChannels(edited, e).track(QStringLiteral("A1"))->segments.first();
+        QVERIFY(channelSegment(back, 0).audioSuite);
+        QVERIFY(!channelSegment(back, 1).audioSuite);
     }
 
     // Split Track to Mono (p.734-736).

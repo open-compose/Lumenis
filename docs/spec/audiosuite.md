@@ -183,7 +183,8 @@ The controls follow the picture on p.797:
 * Several clips rendered at once, and stereo processing of track pairs
   (p.803-805).
 * Preview, Bypass, Find Level, Plug-In Settings and Compare (p.798-799).
-* AudioSuite effects on multichannel tracks (docs/spec/multichannel.md).
+* AudioSuite effects on stereo, 5.1 and 7.1 tracks (docs/spec/multichannel.md); Adaptive tracks take them channel by
+  channel (15.7c2, docs/spec/multichannel.md "The controls").
 * Cancelling a render (p.805), and a progress bar while it runs.
 * Rendered files belong to no clip: the Media Tool lists them with the
   other media files, and Delete Media can delete them (the segment then

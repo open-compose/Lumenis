@@ -1,0 +1,29 @@
+[
+  {
+    "name": "an AudioSuite plug-in on an Adaptive clip is each channel's; removed on one channel's track, the others keep it",
+    "guide": "What's New 2026.12 p.4",
+    "clips": [{"name": "A"}, {"name": "P", "tracks": "A1-3", "formats": "Adaptive A1A2A3"}],
+    "sequence": {"tracks": {"A1": [["A", 0, 30]]}},
+    "steps": [
+      {"command": "timeline.new.audio_track.adaptive"},
+      {"load": "source", "clip": "P"},
+      {"patch": ["A1", "A3"]},
+      {"mark": "source", "in": 0, "out": 9},
+      {"mark": "record", "in": 0},
+      {"command": "edit.overwrite"},
+      {"record_tracks": ["A3"]},
+      {"position": "record", "frame": 2},
+      {"audiosuite": "suite.gain", "params": {"gain": -6}},
+      {"expand_channels": ["A3", 2]},
+      {"record_tracks": ["A5"]},
+      {"position": "record", "frame": 2},
+      {"audiosuite": null},
+      {"expand_channels": []},
+      {"command": "edit.undo"},
+      {"command": "edit.redo"}
+    ],
+    "expect": {"A1": [["A", 0, 30]], "A3": [["P", 0, 10, "A1", {"audiosuite": ["suite.gain", {"gain": -6}]}]]},
+    "expect_formats": {"A1": "mono", "A3": "adaptive"},
+    "expect_channel_audiosuites": {"A3": [["suite.gain", null, "suite.gain"]]}
+  }
+]

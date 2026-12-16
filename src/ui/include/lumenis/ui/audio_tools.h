@@ -71,6 +71,31 @@ struct MixerDisplay {
     bool operator==(const MixerDisplay&) const = default;
 };
 
+// A strip's level meter (the Audio Mixer's meters, p.693): a bar for each channel of the track, levels in dB from -90
+// (nothing) to 0 on the same scale as the Audio Tool's (AudioMeters::scalePosition), coloured as it is. An Adaptive track
+// has one wider bar for all its channels ("each Adaptive track is shown with a single, wider meter that combines the
+// levels of all of its channels", What's New 2026.12 p.4).
+class StripMeter : public QWidget {
+public:
+    explicit StripMeter(QWidget* parent = nullptr);
+    // `bars` bars (1 to 8), `wide` for an Adaptive track's one bar; levels back to -90.
+    void setShape(int bars, bool wide);
+    int bars() const { return static_cast<int>(levels_.size()); }
+    bool isWide() const { return wide_; }
+    // One a bar; extra values are ignored, missing ones are -90.
+    void setLevels(const QList<double>& db);
+    const QList<double>& levels() const { return levels_; }
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override { return sizeHint(); }
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    QList<double> levels_{-90.0};
+    bool wide_ = false;
+};
+
 class MixerStrip : public QWidget {
     Q_OBJECT
 
@@ -91,6 +116,8 @@ public:
     // The Audio Track Effects button (p.790): "+" without inserts, else the letters of the filled
     // ones ("ac"). Its menu is the mixer's to fill.
     QToolButton* insertButton() const { return insert_; }
+    // The track's level meter beside the fader (none on the Master strip).
+    StripMeter* meter() const { return meter_; }
     void setInserts(const QString& letters);
     void setDisplay(const MixerDisplay& display);
     const MixerDisplay& display() const { return display_; }
@@ -150,6 +177,7 @@ private:
     QToolButton* gang_ = nullptr;
     QToolButton* trackButton_ = nullptr;
     QToolButton* insert_ = nullptr;
+    StripMeter* meter_ = nullptr;
     QWidget* scale_ = nullptr;
     bool master_ = false;
     MixerDisplay display_;
@@ -279,6 +307,10 @@ public:
 
     // Remakes the strips if the sequence's audio tracks changed, then shows the values.
     void refresh();
+    // The meters: each track's level from what plays (media::AudioPlayer::takeTrackPeaks, linear, by track key as
+    // media::channelTrackKey makes them); an empty map when nothing plays drops them to the bottom. A track's bars are
+    // its channels; an Adaptive track's one wide bar takes the highest of its channels.
+    void setTrackLevels(const std::map<QString, float>& peaks);
 
     // Surround panning (p.704-710). Stereo Link and Stereo Mirror for stereo tracks' two pans (the
     // control at the bottom of the mixer, p.693, and the Advanced Panner's buttons, p.705).

@@ -1282,7 +1282,10 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   the controls (`Segment::channelGains` through `model::channelGain`/`setChannelGain`, taken back from the channel tracks
   by `collapseChannels`; "-- dB"; the mixer in Clip mode when stepped in; mono inserts only through
   `media::AudioEffectInfo::mono`; tests `tst_multichannel channelGains`, `tst_multichannel_ui adaptiveControls`, scenario
-  `58-adaptive-channel-gain.json`), is done. Every GPU operation returns nothing
+  `58-adaptive-channel-gain.json`), is done. 15.7c2, AudioSuite on Adaptive clips channel by channel
+  (`Segment::channelAudioSuites`, `model::setChannelRender`) and the Audio Mixer's meters (`StripMeter`,
+  `AudioMixer::setTrackLevels` from `AudioMix::takeTrackPeaks`; tests `tst_multichannel channelAudioSuites`,
+  `tst_multichannel_ui adaptiveControls`, scenario `59-adaptive-channel-audiosuite.json`), is done. Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

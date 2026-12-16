@@ -298,6 +298,11 @@ struct Segment {
     // The effects at levels 2 and up, run in turn after audioSuite's ("To add another effect, select the Nested level
     // selection menu", p.800); empty without audioSuite. Their own render fields are unused.
     QList<AudioSuiteEffect> nestedAudioSuites;
+    // On an Adaptive track, each channel's own AudioSuite effect at level 1 with its own render ("AudioSuite effects can
+    // also be added to individual channels inside an Adaptive clip", What's New 2026.12 p.4; lumenis/model/
+    // adaptive_channels.h, channelSegment): empty, or one a channel, where nothing means the clip's audioSuite and an
+    // effect without an id means none. Renders of the clip's effect go here too, one a channel.
+    QList<std::optional<AudioSuiteEffect>> channelAudioSuites;
     // Surround pans (p.704-710), one for each channel of a mono or stereo segment; empty for the
     // default (lumenis/model/surround_pan.h: surroundPansOf). Used in 5.1 and 7.1 sequences only.
     QList<SurroundPan> surround;

@@ -164,7 +164,9 @@ Each file is a JSON list of scenarios:
   mark). **expect_formats** gives tracks' audio formats ("mono", "stereo",
   "5.1", "7.1") and **expect_channels** the channels a track's segments
   come from; with them, **expect_channel_gains** gives each material segment's
-  channel gains on an Adaptive track (`[]` when the clip has one gain).
+  channel gains on an Adaptive track (`[]` when the clip has one gain), and
+  **expect_channel_audiosuites** each channel's AudioSuite plug-in (`null`
+  for none).
 
 The test records a SHA-256 of the sequence (`Sequence::toJson()`) at each
 undo level as the steps run; an Undo or Redo among the steps must give back

@@ -7,6 +7,7 @@
 // tests/media/tst_surround.cpp.
 #include "lumenis/ext/provider.h"
 #include "lumenis/media/audio_fx.h"
+#include "lumenis/model/audio_suite.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/multichannel.h"
 #include "lumenis/model/sequence.h"
@@ -551,6 +552,40 @@ private slots:
         QStringList categories;
         for (QMenu* m : fx.findChildren<QMenu*>()) categories << m->title();
         QVERIFY(!categories.contains(QStringLiteral("Test")));
+
+        // AudioSuite on the Adaptive clip renders channel by channel (What's New 2026.12 p.4).
+        QVERIFY(timeline.changeRecordSequence(QStringLiteral("AudioSuite"), [](model::Sequence& s) {
+            return model::setAudioSuite(s, QStringLiteral("A1"), 0, 20,
+                                        model::AudioSuiteEffect{QStringLiteral("builtin.gain"), QStringLiteral("Gain"), {}, {}, 0, 0, {}}) > 0;
+        }));
+        QStringList renderedTracks;
+        const auto done = timeline.renderAudioSuite({QStringLiteral("A1")}, 0, 20, [&](const model::Segment& s, QString*) {
+            renderedTracks << s.sourceTrack;
+            model::AudioSuiteEffect e = *s.audioSuite;
+            e.rendered = QStringLiteral("render-%1.wav").arg(s.sourceTrack);
+            e.renderedKey = model::audioSuiteKey(s);
+            return std::optional(e);
+        });
+        QCOMPARE(done, std::optional<int>(3));
+        QCOMPARE(renderedTracks, (QStringList{"A1", "A2", "A3"}));
+        QVERIFY(model::isRendered(stored().track(QStringLiteral("A1"))->segments.first()));
+
+        // The meters: one wide bar for the Adaptive track, a bar a channel elsewhere (What's New 2026.12 p.4; p.693).
+        QVERIFY(timeline.changeRecordSequence(QStringLiteral("Stereo"), [](model::Sequence& s) {
+            s.ensureTrack(QStringLiteral("A2"), AudioFormat::Stereo);
+            return true;
+        }));
+        mixer.refresh();
+        StripMeter* wide = mixer.strip(QStringLiteral("A1"))->meter();
+        QVERIFY(wide->isWide());
+        QCOMPARE(wide->bars(), 1);
+        QCOMPARE(mixer.strip(QStringLiteral("A2"))->meter()->bars(), 2);
+        QVERIFY(!mixer.master()->meter());
+        mixer.setTrackLevels({{QStringLiteral("A1"), 0.1f}, {QStringLiteral("A1#3"), 0.5f}, {QStringLiteral("A2#2"), 1.0f}});
+        QVERIFY(std::abs(wide->levels().first() - 20.0 * std::log10(0.5)) < 1e-6);
+        QCOMPARE(mixer.strip(QStringLiteral("A2"))->meter()->levels(), (QList<double>{-90.0, 0.0}));
+        mixer.setTrackLevels({});
+        QCOMPARE(wide->levels().first(), -90.0);
     }
 
     void mixdownFormats() {

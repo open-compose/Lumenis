@@ -140,6 +140,16 @@ private slots:
                  std::size_t{1});
         const TrackInserts inserts = trackInserts(sequenceOf(model::AudioFormat::Adaptive, QStringLiteral("A1"), true, 3));
         QCOMPARE(inserts.size(), std::size_t{3});
+        // The Audio Mixer's meters: each channel's level under its own key (What's New 2026.12 p.4).
+        {
+            AudioMix mix(audioPieces(item, [this](const QString&, const QString&) { return std::optional(clip_); }), {});
+            std::vector<float> out(2 * 2000);
+            mix.render(0, 2000, out.data());
+            const std::map<QString, float> peaks = mix.takeTrackPeaks();
+            QCOMPARE(peaks.size(), std::size_t{3});
+            QVERIFY(std::abs(peaks.at(channelTrackKey(QStringLiteral("A1"), 2)) - static_cast<float>(value(3))) < 1e-4f);
+            QVERIFY(mix.takeTrackPeaks().empty()); // taken
+        }
         // Each channel at its own clip gain (2026.12 guide p.674): the second channel off.
         model::BinItem quiet = sequenceOf(model::AudioFormat::Adaptive, QStringLiteral("A2"), false, 3);
         model::Sequence seq = model::Sequence::fromItem(quiet);

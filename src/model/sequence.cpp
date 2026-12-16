@@ -220,6 +220,11 @@ void effectsToJson(const Segment& s, QJsonObject& o) {
         for (const AudioSuiteEffect& e : s.nestedAudioSuites) levels.append(audioSuiteToJson(e));
         o.insert(QStringLiteral("audioSuiteLevels"), levels);
     }
+    if (!s.channelAudioSuites.isEmpty()) {
+        QJsonArray channels;
+        for (const auto& e : s.channelAudioSuites) channels.append(e ? QJsonValue(audioSuiteToJson(*e)) : QJsonValue());
+        o.insert(QStringLiteral("channelAudioSuites"), channels);
+    }
     if (s.effect) o.insert(QStringLiteral("effect"), s.effect->toJson());
     if (s.effect && s.render) o.insert(QStringLiteral("render"), renderToJson(*s.render));
     if (s.transition) o.insert(QStringLiteral("transition"), transitionToJson(*s.transition));
@@ -371,6 +376,10 @@ Segment segmentFromJson(const QJsonObject& o) {
         for (const QJsonValue& v : o.value(QStringLiteral("audioSuiteLevels")).toArray()) {
             s.nestedAudioSuites.append(audioSuiteFromJson(v.toObject()));
         }
+    }
+    for (const QJsonValue& v : o.value(QStringLiteral("channelAudioSuites")).toArray()) {
+        if (s.channelAudioSuites.size() >= kMaxAdaptiveChannels) break;
+        s.channelAudioSuites << (v.isObject() ? std::optional(audioSuiteFromJson(v.toObject())) : std::nullopt);
     }
     if (o.contains(QStringLiteral("effect"))) s.effect = Effect::fromJson(o.value(QStringLiteral("effect")).toObject());
     if (s.effect) s.render = renderFromJson(o.value(QStringLiteral("render")));

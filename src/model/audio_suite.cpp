@@ -1,5 +1,7 @@
 #include "lumenis/model/audio_suite.h"
 
+#include "lumenis/model/adaptive_channels.h"
+
 #include <QJsonArray>
 #include <QJsonObject>
 
@@ -30,18 +32,43 @@ QList<AudioSuiteEffect> audioSuiteLevels(const Segment& s) {
 }
 
 bool isRendered(const Segment& s) {
+    if (s.channels > 0) {
+        bool any = false;
+        for (int k = 0; k < s.channels; ++k) {
+            const Segment c = channelSegment(s, k);
+            if (!c.audioSuite) continue;
+            if (!isRendered(c)) return false;
+            any = true;
+        }
+        return any;
+    }
     return s.audioSuite && !s.audioSuite->rendered.isEmpty() && s.audioSuite->renderedKey == audioSuiteKey(s);
 }
 
 bool needsRender(const Segment& s) {
-    return s.audioSuite && !s.isFiller() && !isRendered(s);
+    if (s.isFiller()) return false;
+    if (s.channels > 0) {
+        for (int k = 0; k < s.channels; ++k) {
+            if (needsRender(channelSegment(s, k))) return true;
+        }
+        return false;
+    }
+    return s.audioSuite && !isRendered(s);
+}
+
+void setChannelRender(Segment& segment, int channel, const AudioSuiteEffect& rendered) {
+    if (channel < 0 || channel >= segment.channels) return;
+    segment.channelAudioSuites.resize(segment.channels);
+    segment.channelAudioSuites[channel] = rendered;
 }
 
 int setAudioSuite(Sequence& sequence, const QString& name, std::int64_t from, std::int64_t to,
                   const std::optional<AudioSuiteEffect>& effect, int level) {
     Track* t = sequence.track(name);
-    // Multichannel tracks take no AudioSuite effects yet (docs/spec/audiosuite.md).
-    if (!t || t->locked || t->kind != TrackKind::Audio || t->format != AudioFormat::Mono || level < 1) return 0;
+    // Stereo, 5.1 and 7.1 tracks take no AudioSuite effects yet (docs/spec/audiosuite.md); Adaptive ones do, channel by
+    // channel.
+    const bool adaptive = t && t->format == AudioFormat::Adaptive;
+    if (!t || t->locked || t->kind != TrackKind::Audio || (t->format != AudioFormat::Mono && !adaptive) || level < 1) return 0;
     int changed = 0;
     std::int64_t at = 0;
     for (Segment& s : t->segments) {
@@ -83,9 +110,12 @@ int setAudioSuite(Sequence& sequence, const QString& name, std::int64_t from, st
                 first->renderedKey = s.audioSuite->renderedKey;
             }
         }
-        if (s.audioSuite != first || s.nestedAudioSuites != levels) {
+        // The clip's effect is every channel's again.
+        const bool channelsGo = adaptive && index == 0 && !s.channelAudioSuites.isEmpty();
+        if (s.audioSuite != first || s.nestedAudioSuites != levels || channelsGo) {
             s.audioSuite = first;
             s.nestedAudioSuites = levels;
+            if (channelsGo) s.channelAudioSuites.clear();
             ++changed;
         }
     }
