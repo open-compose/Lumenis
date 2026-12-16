@@ -132,7 +132,7 @@ Code: `AudioFormat::Adaptive`, `Segment::channels`, `kMaxAdaptiveChannels` (`seq
   Inserts run on each channel (15.7c limits them to mono effects).
 * The composition writes the track's format as "adaptive" and each segment's "channels". A build from before 15.7 reads
   an Adaptive track as a mono track playing each segment's first channel (ours: "read by older projects as plain tracks").
-* Not yet: Set Multichannel Audio's Adaptive and Adaptive mixdowns and exports (15.7d). Until then mixdowns take an Adaptive track as mono, and exports write its segments' first channel.
+* Set Multichannel Audio, mixdowns and exports came with 15.7d (below). Until then mixdowns take an Adaptive track as mono, and exports write its segments' first channel.
 
 ### The channels (15.7b)
 
@@ -217,6 +217,63 @@ back from the channel tracks by `collapseChannels`; the channel gains in `multic
   clip's, on every channel (ours).
 * (15.7c2) "In the Audio Mixer, each Adaptive track is shown with a single, wider meter that combines the levels of all
   of its channels" (What's New p.4): the mixer's meters, docs/spec/audio-mixer.md "Meters".
+
+### Set Multichannel Audio (15.7d)
+
+Code: `SetMultichannelDialog` (`src/ui/set_multichannel_dialog.*`), `model::channelLayout`/`setGroupAt`/`toggleChannel`/
+`layoutForClip` (`multichannel.*`), `MainWindow::setMultichannel`, commands `clip.audio.set_multichannel` and
+`bin.set_multichannel`.
+
+* "The Set Multichannel Audio dialog has been redesigned to support Adaptive audio. You can now change the multichannel
+  format of several master clips and subclips at the same time, including converting them to the Adaptive format. To
+  set the multichannel audio format of clips: Select one or more master clips or subclips in a bin. Do one of the
+  following: Choose Clip > Audio > Set Multichannel, Or right-click the selected clips and choose Audio > Set
+  Multichannel. In the Set Multichannel Audio dialog, choose the format for the selected clips. Click OK" (What's New
+  p.5; 2026.12 guide p.674-675). Clip > Modify > Modify Clip's Set Multichannel Audio stays as 2025.12 described it
+  (p.670-672), master clips only.
+* The window as pictured on What's New p.6: "1 Clip" and the clip's name, Show all channels, and the table Track (A1),
+  Format ("Adaptive - 8"), Channel (Ch1 ...) and Actions (a power button a channel).
+  * Ours where the guide is silent: a row for each group of the layout over the widest clip's channels, starting from
+    the first clip's Track Formats; the Format menu lists Mono, Stereo (from an odd channel), 5.1, 7.1 and Adaptive - 1 to
+    16 as far as they fit from the group's first channel, and a choice gives the channels of the groups it overlaps back as
+    mono. The track's S and M buttons in the picture are left out (the clips do not play here).
+  * Show all channels lists every channel of a group; without it each group shows its first (ours: the picture shows a
+    group's channels, and the guide does not say what the button hides).
+  * The Actions button takes a channel out of an Adaptive group, which splits around it (the picture's Ch6 is missing
+    from an eight-channel group), and puts a mono channel after an Adaptive group back into it (ours).
+* "If some of the selected clips cannot use the chosen format, Media Composer displays a message such as 'Only 2 of 5
+  selected clips support this edit.' and applies the change to the supported clips. Select 'Don't warn again' to stop
+  showing this message" (What's New p.6): master clips and subclips with audio take the layout as far as their channels
+  go (an Adaptive group across a clip's end is cut to it; another format across it does not fit); sequences, groups and
+  clips without audio are not supported. Don't warn again turns off the Audio setting's "Warn when Set Multichannel
+  cannot change every selected clip" (ours: where the choice is kept).
+
+### Mixdowns (15.7d)
+
+Code: `media::MixdownFormat::Adaptive`, `adaptiveMixdownTracks`, `mixdownChannels(request)` (`src/media/mixdown.*`);
+`AudioMixdownDialog`'s Adaptive and Target Adaptive Track, the Multi-Mix Tool's Adaptive, `Op1aMixdownDialog` and
+`MainWindow::op1aMixdown` (`bin.op1a_mixdown`).
+
+* "The Audio Mixdown, Multi-mix, and OP1a MXF mixdown dialogs now include an Adaptive option, so you can mix down to a
+  single Adaptive mix of 1 to 16 channels. Use the Target Adaptive Track menu to choose the destination track" (What's
+  New p.6); "Select Adaptive as the output format. Select a destination Adaptive track" (p.675).
+  * Ours, as the guide does not say what goes in each channel: a channel for each source track, in track order, up to
+    16, each the track's channels summed at their clip gains and automation, through its inserts, without pans (as Mono
+    mixes everything; Direct Out's way, track by track). The Master fader applies when included. The clip's channels are
+    one Adaptive group, edited onto an empty Adaptive track or a new one.
+* The OP1a MXF Mixdown itself (p.506-507), not made before: "Select the sequence in your bin. (Optional) Mark an IN and
+  OUT. Right click and select Mixdown > Op1a-MXF Mixdown. Select the video and audio resolution. Click OK. An MXF master
+  clip is written to the bin. The clip includes the audio, video and data." Ours: Target Bin and Drive, the Export
+  setting's MXF OP1a Video Compression, the audio's format (Mono, Stereo, 5.1, 7.1, Adaptive) and bit depth; the sequence
+  between its marks goes out through the MXF OP1a export to "OP1a Mixdowns" on the drive and is linked as "<sequence>
+  Mixdown", its sound one track of the chosen format.
+
+### Exports (15.7d)
+
+* "Exports (AAF, OTIO, EDL) write each channel as a mono track" (ROADMAP 15.7d, ours: the guide does not say):
+  `model::adaptiveAsMono` before AAF, OTIO (and so FCP 7 XML), EDL and `.avb` exports lay out a sequence, through Split
+  Track to Mono on each Adaptive track (`splitToMono`, which now takes Adaptive tracks: a mono track a channel, each the
+  channel's own segment with its gain, pans, renders and the track's inserts).
 * "You can choose whether an Adaptive track displays a single mixed waveform or the waveforms of its individual
   channels ... Click the Timeline Fast Menu, choose Waveform Options, and select either Show Mix for Adaptive or Show Track
   for Adaptive" (What's New p.3-4, p.673-674): `Display::adaptiveChannelWaveforms`, kept with the Timeline View. Show Mix,
@@ -254,3 +311,6 @@ back from the channel tracks by `collapseChannels`; the channel gains in `multic
 * AudioSuite and meters: `tst_multichannel channelAudioSuites`, `tst_multichannel_audio adaptive` (the track peaks),
   `tst_multichannel_ui adaptiveControls` (rendering channel by channel, the meters), scenario
   `59-adaptive-channel-audiosuite.json`.
+* Set Multichannel Audio, mixdowns and exports: `tst_multichannel multichannelLayouts`/`adaptiveToMono`/`setFormats`,
+  `tst_mixdown adaptiveMixdown`, `tst_edl adaptiveAsMono`, `tst_multichannel_ui setMultichannelAndMixdowns`. No edit
+  scenario: the mixdowns' edits are the Audio Mixdown's, which the harness does not run.

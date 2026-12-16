@@ -38,8 +38,10 @@ std::optional<MixOutput> askEditMix(const MixOutput& output, QWidget* parent) {
     dialog.setWindowTitle(QObject::tr("Edit Mix"));
     auto* name = new QLineEdit(output.name, &dialog);
     auto* format = new QComboBox(&dialog);
+    // Adaptive: "The Audio Mixdown, Multi-mix, and OP1a MXF mixdown dialogs now include an Adaptive option" (What's New
+    // 2026.12 p.6).
     for (MixdownFormat f : {MixdownFormat::Mono, MixdownFormat::Stereo, MixdownFormat::DualMono, MixdownFormat::Surround51,
-                            MixdownFormat::Surround71}) {
+                            MixdownFormat::Surround71, MixdownFormat::Adaptive}) {
         format->addItem(media::mixdownFormatName(f), static_cast<int>(f));
     }
     format->setCurrentIndex(format->findData(static_cast<int>(output.format)));
@@ -315,7 +317,8 @@ void MultiMixDialog::fillOutputMenu(QMenu* menu, int output) {
                                                          {MixdownFormat::Stereo, tr("Set to Stereo")},
                                                          {MixdownFormat::DualMono, tr("Set to Dual Mono")},
                                                          {MixdownFormat::Surround51, tr("Set to Surround 5.1")},
-                                                         {MixdownFormat::Surround71, tr("Set to Surround 7.1")}};
+                                                         {MixdownFormat::Surround71, tr("Set to Surround 7.1")},
+                                                         {MixdownFormat::Adaptive, tr("Set to Adaptive")}};
     for (const auto& [format, text] : formats) {
         QAction* a = menu->addAction(text, this, [this, output, f = format] { setFormat(output, f); });
         a->setCheckable(true);

@@ -48,6 +48,11 @@ The Audio Mixdown dialog box (p.732; its layout is ours):
   panned left and right, as one undo step (Undo leaves the clip and its
   media in the bin, as undo covers only the sequence).
 
+## Adaptive (15.7d)
+
+Audio Mixdown and the Multi-Mix Tool take an Adaptive format (What's New 2026.12 p.6): a channel for each source track,
+docs/spec/multichannel.md "Mixdowns".
+
 ## Checks
 
 * `tst_mixdown` (gate 1, the null test): two sine-wave clips, with gains,

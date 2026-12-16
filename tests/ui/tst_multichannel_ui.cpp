@@ -7,6 +7,7 @@
 // tests/media/tst_surround.cpp.
 #include "lumenis/ext/provider.h"
 #include "lumenis/media/audio_fx.h"
+#include "lumenis/media/managed.h"
 #include "lumenis/model/audio_suite.h"
 #include "lumenis/model/bin.h"
 #include "lumenis/model/multichannel.h"
@@ -21,6 +22,7 @@
 #include "lumenis/ui/mixdown_dialog.h"
 #include "lumenis/ui/modify_dialog.h"
 #include "lumenis/ui/settings.h"
+#include "lumenis/ui/set_multichannel_dialog.h"
 #include "lumenis/ui/theme.h"
 #include "lumenis/ui/timeline.h"
 
@@ -28,6 +30,8 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDial>
+#include <QLabel>
+#include <QTableWidget>
 #include <QLineEdit>
 #include <QDir>
 #include <QRadioButton>
@@ -586,6 +590,130 @@ private slots:
         QCOMPARE(mixer.strip(QStringLiteral("A2"))->meter()->levels(), (QList<double>{-90.0, 0.0}));
         mixer.setTrackLevels({});
         QCOMPARE(wide->levels().first(), -90.0);
+    }
+
+    // Clip > Audio > Set Multichannel's redesigned dialog for several clips at once, its warning, and the Adaptive
+    // mixdowns (2026.12 guide p.674-675; What's New 2026.12 p.5-6).
+    void setMultichannelAndMixdowns() {
+        QTemporaryDir dir;
+        const QString drive = dir.filePath(QStringLiteral("Drive"));
+        QDir().mkpath(drive);
+        media::setExtraMediaDrives({drive});
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Film"));
+        project.settings.name = QStringLiteral("Film");
+        project.settings.format.editRate = Rational(25);
+        project.settings.format.width = 320;
+        project.settings.format.height = 180;
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        auto clipOf = [](const QString& id, const QString& tracks) {
+            BinItem c;
+            c.id = id;
+            c.name = id;
+            c.kind = BinItemKind::MasterClip;
+            c.editRate = Rational(25);
+            c.durationFrames = 50;
+            c.fields.insert(QStringLiteral("Tracks"), tracks);
+            return c;
+        };
+        bin->addItem(clipOf(QStringLiteral("eight"), QStringLiteral("A1-8")));
+        bin->addItem(clipOf(QStringLiteral("four"), QStringLiteral("A1-4")));
+        BinItem sub = clipOf(QStringLiteral("sub"), QStringLiteral("A1-2"));
+        sub.kind = BinItemKind::Subclip;
+        bin->addItem(sub);
+
+        // The dialog: the layout over the widest clip's channels, mono at first; formats and the Actions buttons.
+        {
+            SetMultichannelDialog dialog({*bin->bin().item(QStringLiteral("eight")), *bin->bin().item(QStringLiteral("four"))});
+            QCOMPARE(dialog.channels(), 8);
+            QCOMPARE(dialog.groups().size(), 8);
+            QVERIFY(dialog.clipsLabel()->text().startsWith(QStringLiteral("2")));
+            QVERIFY(dialog.formatMenu(0)->findText(QStringLiteral("Adaptive - 8")) >= 0);
+            QVERIFY(dialog.formatMenu(1)->findText(QStringLiteral("Stereo")) < 0); // A2 starts no pair
+            QVERIFY(dialog.setGroupFormat(0, AudioFormat::Adaptive, 8));
+            QCOMPARE(dialog.groups().size(), 1);
+            QCOMPARE(dialog.table()->rowCount(), 1);
+            dialog.setShowAllChannels(true);
+            QCOMPARE(dialog.table()->rowCount(), 8);
+            QVERIFY(dialog.channelButton(6)->isChecked());
+            dialog.channelButton(6)->click(); // Ch6 out, as pictured on p.6
+            QCOMPARE(dialog.groups(), (QList<model::ChannelGroup>{{AudioFormat::Adaptive, 1, 5}, {AudioFormat::Mono, 6, 0},
+                                                                   {AudioFormat::Adaptive, 7, 2}}));
+            int supported = 0;
+            const QList<BinItem> changed = dialog.apply({*bin->bin().item(QStringLiteral("eight")), *bin->bin().item(QStringLiteral("four"))}, &supported);
+            QCOMPARE(supported, 2);
+            QCOMPARE(changed.at(1).fields.value(QStringLiteral("Track Formats")), QStringLiteral("Adaptive A1A2A3A4"));
+        }
+
+        // Through the command, on three clips: 5.1 from A1 fits only the eight-channel clip. "Only 1 of 3 selected
+        // clips support this edit." Don't warn again: no message the next time.
+        window.binContainer().activeView()->selectIds({QStringLiteral("eight"), QStringLiteral("four"), QStringLiteral("sub")});
+        window.setSetMultichannelHook([](SetMultichannelDialog& d) { return d.setGroupFormat(0, AudioFormat::Surround51); });
+        QStringList warnings;
+        window.setMultichannelWarningHook([&](const QString& text) {
+            warnings << text;
+            return true;
+        });
+        commands.action(QStringLiteral("clip.audio.set_multichannel"))->trigger();
+        QCOMPARE(bin->bin().item(QStringLiteral("eight"))->fields.value(QStringLiteral("Track Formats")), QStringLiteral("5.1 A1A2A3A4A5A6"));
+        QVERIFY(!bin->bin().item(QStringLiteral("four"))->fields.contains(QStringLiteral("Track Formats")));
+        QCOMPARE(warnings, QStringList{QStringLiteral("Only 1 of 3 selected clips support this edit.")});
+        QVERIFY(!window.settings().flag(QStringLiteral("Audio"), QStringLiteral("warnMultichannelEdit")));
+        commands.action(QStringLiteral("clip.audio.set_multichannel"))->trigger();
+        QCOMPARE(warnings.size(), 1);
+        // Adaptive on the subclip too ("master clips and subclips").
+        window.binContainer().activeView()->selectIds({QStringLiteral("sub")});
+        window.setSetMultichannelHook([](SetMultichannelDialog& d) { return d.setGroupFormat(0, AudioFormat::Adaptive, 2); });
+        QCOMPARE(window.setMultichannel(), 1);
+        QCOMPARE(bin->bin().item(QStringLiteral("sub"))->fields.value(QStringLiteral("Track Formats")), QStringLiteral("Adaptive A1A2"));
+
+        // The Audio Mixdown dialog's Adaptive and its Target Adaptive Track menu.
+        AudioMixdownDialog::Setup setup;
+        setup.sourceTracks = {QStringLiteral("A1"), QStringLiteral("A2")};
+        setup.emptyTracks = {QStringLiteral("A3"), QStringLiteral("A4")};
+        setup.formats = {{QStringLiteral("A4"), AudioFormat::Adaptive}};
+        setup.bins = {{QStringLiteral("b"), QStringLiteral("Bin")}};
+        AudioMixdownDialog mixdown(setup);
+        mixdown.findChild<QRadioButton*>(QStringLiteral("mixdownFormat:Adaptive"))->click();
+        QCOMPARE(mixdown.format(), media::MixdownFormat::Adaptive);
+        QCOMPARE(mixdown.targetLabel()->text(), QStringLiteral("Target Adaptive Track"));
+        QCOMPARE(mixdown.targetTracks(), QStringList{QStringLiteral("A4")});
+
+        // Mixdown > Op1a-MXF Mixdown with Adaptive sound: an MXF OP1a master clip, its channels one Adaptive track.
+        commands.action(QStringLiteral("timeline.new.sequence"))->trigger();
+        QCoreApplication::processEvents();
+        Timeline& timeline = window.timeline();
+        const QString sequenceId = window.composer().state(MonitorId::Record).current()->item.id;
+        QVERIFY(timeline.changeRecordSequence(QStringLiteral("Setup"), [](model::Sequence& seq) {
+            model::Segment s;
+            s.clipId = QStringLiteral("four");
+            s.name = QStringLiteral("four");
+            s.sourceTrack = QStringLiteral("A1");
+            s.length = 10;
+            seq.ensureTrack(QStringLiteral("A1"))->segments = {s};
+            s.sourceTrack = QStringLiteral("A2");
+            seq.ensureTrack(QStringLiteral("A2"))->segments = {s};
+            seq.ensureTrack(QStringLiteral("A3"))->segments = {s};
+            return true;
+        }));
+        window.binContainer().activeView()->selectIds({sequenceId});
+        window.setOp1aMixdownHook([](Op1aMixdownDialog& d) {
+            d.setAudioFormat(media::MixdownFormat::Adaptive);
+            return true;
+        });
+        const auto made = window.op1aMixdown();
+        QVERIFY(made);
+        QCOMPARE(made->fields.value(QStringLiteral("Track Formats")), QStringLiteral("Adaptive A1A2A3"));
+        QVERIFY(made->name.endsWith(QStringLiteral("Mixdown")));
     }
 
     void mixdownFormats() {

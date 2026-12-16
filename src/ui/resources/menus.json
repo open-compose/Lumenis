@@ -181,6 +181,7 @@
             "clip.audio.apply_gain",
             "clip.audio.center_pan",
             "clip.audio.change_sample_rate",
+            "clip.audio.set_multichannel",
             "clip.audio.split_all_tracks"
           ]
         },

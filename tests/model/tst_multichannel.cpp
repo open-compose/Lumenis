@@ -77,10 +77,14 @@ private slots:
         // All mono: the column goes.
         QVERIFY(setTrackFormats(c, {}, &error));
         QVERIFY(!c.fields.contains(QStringLiteral("Track Formats")));
-        // "Track formats for sequences, group clips, or subclips cannot be modified" (p.672).
+        // "Track formats for sequences, group clips, or subclips cannot be modified" (p.672); 2026.12's Set Multichannel
+        // takes "master clips and subclips" (2026.12 guide p.674).
         BinItem sub = clip("A1-2");
         sub.kind = BinItemKind::Subclip;
-        QVERIFY(!setTrackFormats(sub, {{AudioFormat::Stereo, 1}}, &error));
+        QVERIFY(setTrackFormats(sub, {{AudioFormat::Stereo, 1}}, &error));
+        BinItem seqItem = clip("A1-2");
+        seqItem.kind = BinItemKind::Sequence;
+        QVERIFY(!setTrackFormats(seqItem, {{AudioFormat::Stereo, 1}}, &error));
     }
 
     void sourceTracks() {
@@ -397,6 +401,62 @@ private slots:
         const Segment back = collapseChannels(edited, e).track(QStringLiteral("A1"))->segments.first();
         QVERIFY(channelSegment(back, 0).audioSuite);
         QVERIFY(!channelSegment(back, 1).audioSuite);
+    }
+
+    // The Set Multichannel Audio dialog's layouts (2026.12 guide p.674-675; What's New 2026.12 p.5-6).
+    void multichannelLayouts() {
+        // Every channel in a group, mono where none is given.
+        QList<ChannelGroup> layout = channelLayout({ChannelGroup{AudioFormat::Stereo, 3, 0}}, 5);
+        QCOMPARE(layout.size(), 4);
+        QCOMPARE(layout.at(2).format, AudioFormat::Stereo);
+        QCOMPARE(layout.at(3).first, 5);
+        // An Adaptive group of 4 from A2: the stereo pair it overlaps gives back A5 as mono... it has none left here.
+        auto eight = setGroupAt(layout, 5, 2, AudioFormat::Adaptive, 4);
+        QVERIFY(eight);
+        QCOMPARE(*eight, (QList<ChannelGroup>{{AudioFormat::Mono, 1, 0}, {AudioFormat::Adaptive, 2, 4}}));
+        QVERIFY(!setGroupAt(layout, 5, 2, AudioFormat::Adaptive, 5)); // past the end
+        QVERIFY(!setGroupAt(layout, 5, 2, AudioFormat::Stereo));      // an even channel
+        const auto stereo = setGroupAt(*eight, 5, 3, AudioFormat::Stereo);
+        QCOMPARE(*stereo, (QList<ChannelGroup>{{AudioFormat::Mono, 1, 0}, {AudioFormat::Mono, 2, 0}, {AudioFormat::Stereo, 3, 0},
+                                               {AudioFormat::Mono, 5, 0}}));
+        // The Actions button: a channel leaves its Adaptive group, splitting it; a mono channel after one joins it.
+        const QList<ChannelGroup> split = toggleChannel({ChannelGroup{AudioFormat::Adaptive, 1, 5}}, 5, 3);
+        QCOMPARE(split, (QList<ChannelGroup>{{AudioFormat::Adaptive, 1, 2}, {AudioFormat::Mono, 3, 0}, {AudioFormat::Adaptive, 4, 2}}));
+        QCOMPARE(toggleChannel(split, 5, 3), (QList<ChannelGroup>{{AudioFormat::Adaptive, 1, 3}, {AudioFormat::Adaptive, 4, 2}}));
+        // For a clip with fewer channels: an Adaptive group is cut to it, another format across the end does not fit.
+        QCOMPARE(*layoutForClip({ChannelGroup{AudioFormat::Adaptive, 1, 8}}, 4), (QList<ChannelGroup>{{AudioFormat::Adaptive, 1, 4}}));
+        QVERIFY(!layoutForClip({ChannelGroup{AudioFormat::Surround51, 1, 0}}, 4));
+        // "master clips and subclips" (2026.12 guide p.674).
+        BinItem sub = clip("A1-4");
+        sub.kind = BinItemKind::Subclip;
+        QVERIFY(setTrackFormats(sub, {ChannelGroup{AudioFormat::Adaptive, 1, 4}}));
+    }
+
+    // Exports write each Adaptive channel as a mono track (ROADMAP 15.7d): Split Track to Mono on an Adaptive track.
+    void adaptiveToMono() {
+        Sequence seq;
+        Track* t = seq.ensureTrack(QStringLiteral("A1"), AudioFormat::Adaptive);
+        Segment three = material("A2", 10);
+        three.channels = 3;
+        three.pan = 30;
+        setChannelGain(three, 2, 3, -9);
+        Segment one = material("A1", 5);
+        one.channels = 1;
+        t->segments = {three, one};
+        t->inserts[0] = TrackInsert{QStringLiteral("builtin.trim"), QStringLiteral("Trim"), {}, false};
+        seq.ensureTrack(QStringLiteral("A2"))->segments = {material("A9")};
+        const Sequence mono = adaptiveAsMono(seq);
+        QCOMPARE(mono.trackNames(), (QStringList{"A1", "A2", "A3", "A4"}));
+        for (const QString& n : {QStringLiteral("A1"), QStringLiteral("A2"), QStringLiteral("A3")}) {
+            QCOMPARE(mono.track(n)->format, AudioFormat::Mono);
+            QVERIFY(mono.track(n)->inserts[0].has_value());
+        }
+        QCOMPARE(mono.track(QStringLiteral("A3"))->segments.first().sourceTrack, QStringLiteral("A4"));
+        QCOMPARE(mono.track(QStringLiteral("A3"))->segments.first().gain, -9.0);
+        QCOMPARE(mono.track(QStringLiteral("A3"))->segments.first().pan, 30);
+        QVERIFY(mono.track(QStringLiteral("A3"))->segments.at(1).isFiller()); // the one-channel clip has no third
+        QCOMPARE(mono.track(QStringLiteral("A4"))->segments.first().sourceTrack, QStringLiteral("A9"));
+        QCOMPARE(adaptiveAsMono(mono).toJson(), mono.toJson()); // nothing Adaptive left
     }
 
     // Split Track to Mono (p.734-736).

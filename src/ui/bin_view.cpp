@@ -2660,6 +2660,11 @@ QMenu* BinView::contextMenu(const QPoint& viewportPos, QWidget* view) {
         if (sequences) {
             QAction* report = menu->addAction(tr("Sequence Report"), this, [this] { emit commandRequested(QStringLiteral("bin.sequence_report")); });
             report->setObjectName(QStringLiteral("sequenceReport"));
+            // "Select the sequence in your bin ... Right click and select Mixdown > Op1a-MXF Mixdown" (p.506-507).
+            QMenu* mixdown = menu->addMenu(tr("Mixdown"));
+            mixdown->setObjectName(QStringLiteral("binMixdownMenu"));
+            QAction* op1a = mixdown->addAction(tr("Op1a-MXF Mixdown"), this, [this] { emit commandRequested(QStringLiteral("bin.op1a_mixdown")); });
+            op1a->setObjectName(QStringLiteral("op1aMixdown"));
         }
     }
     // "Select clips in a bin ... right-click the clips and choose AutoSequence" and "Spot to Timecode" (What's New 2026.12
@@ -2696,6 +2701,12 @@ QMenu* BinView::contextMenu(const QPoint& viewportPos, QWidget* view) {
             QAction* settings = menu->addAction(tr("Source Settings"), this, [this] { emit commandRequested(QStringLiteral("bin.source_settings")); });
             settings->setObjectName(QStringLiteral("sourceSettings"));
             settings->setEnabled(!document_.isReadOnly());
+            // "Right-click the selected clips and choose Audio > Set Multichannel" (What's New 2026.12 p.5).
+            QMenu* audio = menu->addMenu(tr("Audio"));
+            audio->setObjectName(QStringLiteral("binAudioMenu"));
+            QAction* multichannel = audio->addAction(tr("Set Multichannel"), this, [this] { emit commandRequested(QStringLiteral("bin.set_multichannel")); });
+            multichannel->setObjectName(QStringLiteral("setMultichannel"));
+            multichannel->setEnabled(!document_.isReadOnly());
         }
     }
     // "Right-click on the asset(s) and select Create Proxies" (p.508).

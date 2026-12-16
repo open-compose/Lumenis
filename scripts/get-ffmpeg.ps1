@@ -46,17 +46,17 @@ function Get-Cached {
         Select-Object -First 1
 }
 
-# Tries a web request up to four times, waiting 5, 15 and 45 seconds between them. GitHub answers 403 or 429 when
-# the hosted runners' shared addresses are over the anonymous API limit, and downloads are sometimes cut off
-# (BUILDING.md, "get-ffmpeg: (403) Forbidden in CI").
-function Invoke-WithRetry([scriptblock]$Request) {
+# Tries a web request up to $Tries times (four by default), waiting 5, 15, 45 seconds and so on between them, at most
+# five minutes. GitHub answers 403 or 429 when the hosted runners' shared addresses are over the anonymous API limit,
+# and downloads are sometimes cut off (BUILDING.md, "get-ffmpeg: (403) Forbidden in CI").
+function Invoke-WithRetry([scriptblock]$Request, [int]$Tries = 4) {
     $wait = 5
     for ($try = 1; ; $try++) {
         try { return & $Request } catch {
-            if ($try -ge 4) { throw }
-            Write-Host "== $($_.Exception.Message) (try $try of 4); trying again in $wait seconds"
+            if ($try -ge $Tries) { throw }
+            Write-Host "== $($_.Exception.Message) (try $try of $Tries); trying again in $wait seconds"
             Start-Sleep -Seconds $wait
-            $wait *= 3
+            $wait = [Math]::Min($wait * 3, 300)
         }
     }
 }
@@ -65,7 +65,9 @@ function Get-Latest {
     # In CI the workflow's token lifts the anonymous limit, which runners sharing an address run into.
     $headers = @{ 'User-Agent' = 'cutthulhu-get-ffmpeg' }
     if ($env:GITHUB_TOKEN) { $headers['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
-    $release = Invoke-WithRetry {
+    # BtbN makes its "latest" release again every day, and while it does the tag answers 404 for some minutes
+    # (BUILDING.md, "get-ffmpeg: (404) Not Found in CI"): seven tries, about 14 minutes in all.
+    $release = Invoke-WithRetry -Tries 7 {
         Invoke-RestMethod -UseBasicParsing -Headers $headers `
             'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest'
     }

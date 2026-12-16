@@ -2404,7 +2404,11 @@ each channel's own (`Segment::channelGains`) with "-- dB", Clip Gain only on the
 mode without pans when stepped in, and mono inserts only on Adaptive tracks (`AudioEffectInfo::mono`; docs/spec/
 multichannel.md "The controls"). 15.7c2 is done: AudioSuite on Adaptive clips channel by channel
 (`Segment::channelAudioSuites`) and the Audio Mixer's meters, one wide bar for an Adaptive track (`StripMeter`,
-`AudioMix::takeTrackPeaks`; docs/spec/audio-mixer.md "Meters"). Next: 15.7d, Set Multichannel Audio and mixdowns.
+`AudioMix::takeTrackPeaks`; docs/spec/audio-mixer.md "Meters"). 15.7d is done: the redesigned Set Multichannel
+Audio for master clips and subclips (`SetMultichannelDialog`, Clip > Audio > Set Multichannel) with "Only 2 of 5 ...",
+Adaptive mixdowns in Audio Mixdown and the Multi-Mix Tool, the OP1a MXF Mixdown made (`MainWindow::op1aMixdown`), and
+exports writing Adaptive channels as mono tracks (`model::adaptiveAsMono`; docs/spec/multichannel.md). So 15.7 is done
+but the owner's eight-channel polyWAV. Next: 15.8, Lottie.
 
 ## 6. Immediate next steps
 

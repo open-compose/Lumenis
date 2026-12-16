@@ -529,6 +529,14 @@ used up. Now `scripts\get-ffmpeg.ps1` sends the workflow's token (`GITHUB_TOKEN`
 FFmpeg steps), and it tries each request four times, 5, 15 and 45 seconds apart (`Invoke-WithRetry`). On your own PC a
 403 means the same limit: wait an hour, or set `GITHUB_TOKEN` to a personal access token with no scopes.
 
+### get-ffmpeg: (404) Not Found in CI
+
+The Windows job stopped at its FFmpeg step with "get-ffmpeg: The remote server returned an error: (404) Not Found"
+after four tries in about a minute (2026-12-16, on both branches of one commit). BtbN deletes its `latest` release and
+makes it again with each day's builds, and while it does, `releases/tags/latest` is not found. Now
+`scripts\get-ffmpeg.ps1` asks for the release seven times, 5, 15, 45, 135 and then 300 seconds apart (about 14
+minutes). Downloads keep four tries. On your own PC, a 404 there means the same: wait a few minutes and run it again.
+
 ### Export says H.264 is not available on Windows
 
 The 2026.1 release candidate on Windows 11 refused H.264 in Export to File: "H.264 is not available in this build"

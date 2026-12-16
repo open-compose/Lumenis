@@ -252,6 +252,65 @@ private slots:
     }
 
     // Without tracks, or without frames between the marks, nothing is made.
+    // "A single Adaptive mix of 1 to 16 channels" (What's New 2026.12 p.6): ours, a channel for each source track, its
+    // sound at its clip gain without its pan, the Master fader on all.
+    void adaptiveMixdown() {
+        QTemporaryDir dir;
+        const QString one = dir.filePath(QStringLiteral("one.wav"));
+        const QString two = dir.filePath(QStringLiteral("two.wav"));
+        QVERIFY(writeTone(one, tone1, 2 * kRate));
+        QVERIFY(writeTone(two, tone2, 2 * kRate));
+        LinkOptions o;
+        o.editRate = kEditRate;
+        const QList<model::BinItem> linked = linkFiles({one, two}, o);
+        QCOMPARE(linked.size(), 2);
+        model::Sequence seq = model::Sequence::withDefaultTracks();
+        for (int k = 0; k < 2; ++k) {
+            model::Segment s;
+            s.clipId = linked.at(k).id;
+            s.binId = QStringLiteral("bin");
+            s.sourceTrack = QStringLiteral("A1");
+            s.length = 20;
+            s.gain = k == 0 ? -6.0 : 3.0;
+            s.pan = k == 0 ? -50 : 70; // not heard: no pans in an Adaptive mix
+            seq.splice(k == 0 ? QStringLiteral("A1") : QStringLiteral("A2"), 0, {s});
+        }
+        MixdownRequest r;
+        r.sequence.kind = model::BinItemKind::Sequence;
+        r.sequence.editRate = kEditRate;
+        seq.storeIn(r.sequence);
+        r.tracks = {QStringLiteral("A2"), QStringLiteral("A1")}; // track order, whatever the order asked
+        r.start = 0;
+        r.end = 20;
+        r.format = MixdownFormat::Adaptive;
+        r.includeMaster = true;
+        r.masterGainDb = -1.5;
+        r.clips = [&](const QString&, const QString& id) -> std::optional<model::BinItem> {
+            for (const model::BinItem& c : linked) {
+                if (c.id == id) return c;
+            }
+            return std::nullopt;
+        };
+        QCOMPARE(adaptiveMixdownTracks(r), (QStringList{"A1", "A2"}));
+        QCOMPARE(mixdownChannels(r), 2);
+        QCOMPARE(mixdownTrackFormat(MixdownFormat::Adaptive), model::AudioFormat::Adaptive);
+        MixdownRenderer renderer(r);
+        QCOMPARE(renderer.channels(), 2);
+        std::vector<std::vector<float>> out;
+        renderer.render(0, 4000, out);
+        QCOMPARE(out.size(), std::size_t{2});
+        std::vector<double> want1(4000);
+        std::vector<double> want2(4000);
+        const double master = std::pow(10.0, -1.5 / 20.0);
+        for (std::size_t n = 0; n < want1.size(); ++n) {
+            want1[n] = tone1(static_cast<std::int64_t>(n)) * std::pow(10.0, -6.0 / 20.0) * master;
+            want2[n] = tone2(static_cast<std::int64_t>(n)) * std::pow(10.0, 3.0 / 20.0) * master;
+        }
+        QVERIFY2(residualDb(want1, out[0]) < -90, qPrintable(QString::number(residualDb(want1, out[0]))));
+        QVERIFY(residualDb(want2, out[1]) < -90);
+        QCOMPARE(mixdownFormatFromName(QStringLiteral("Adaptive")), std::optional(MixdownFormat::Adaptive));
+    }
+
     void refusals() {
         MixdownRequest r;
         r.sequence.kind = model::BinItemKind::Sequence;

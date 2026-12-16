@@ -160,6 +160,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Audio > Apply Gain |  | p.216 | works | ☐ | | |
 | Audio > Center Pan |  | p.714 | works | ☐ | | |
 | Audio > Change Sample Rate |  | p.731 | works | ☐ | | |
+| Audio > Set Multichannel |  | p.674 | works | ☐ | | |
 | Audio > Split All Tracks |  | p.736 | works | ☐ | | |
 | Auto VO |  | p.754 | works | ☐ | | |
 | AutoSequence |  | p.499 | works | ☐ | | |
@@ -345,6 +346,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 241 menu commands, 219 of them working with a project open; the
+* 242 menu commands, 220 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

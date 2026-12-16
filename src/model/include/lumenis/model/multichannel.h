@@ -66,6 +66,22 @@ int audioChannelsOf(const BinItem& item);
 // only" (p.670): master clips and audio clips. False with `error` otherwise, the clip unchanged.
 bool setTrackFormats(BinItem& clip, const QList<ChannelGroup>& groups, QString* error = nullptr);
 
+// The Set Multichannel Audio dialog's layout (2026.12 guide p.674-675; What's New 2026.12 p.5-6): every channel 1 to
+// `channels` in a group, in order, mono where `groups` (sorted, overlaps and groups past the end left out) has none.
+QList<ChannelGroup> channelLayout(QList<ChannelGroup> groups, int channels);
+// The layout with a group of `format` (`count` channels for Adaptive) from channel `first`; the groups it overlaps give
+// their other channels back as mono. Nothing when it does not fit: past `channels`, an Adaptive count outside 1 to 16,
+// or a stereo pair from an even channel.
+std::optional<QList<ChannelGroup>> setGroupAt(const QList<ChannelGroup>& layout, int channels, int first, AudioFormat format,
+                                              int count = 0);
+// A channel's Actions button (What's New p.6's picture): in an Adaptive group, the channel leaves it (mono), the group
+// splitting around it; a mono channel just after an Adaptive group joins it. Others are left as they are (ours: the
+// guide shows only the button).
+QList<ChannelGroup> toggleChannel(const QList<ChannelGroup>& layout, int channels, int channel);
+// The layout for a clip of `clipChannels` channels: groups past its end left out, an Adaptive group across its end cut
+// to it; nothing when another group crosses the end (the clip does not "support this edit", What's New p.6).
+std::optional<QList<ChannelGroup>> layoutForClip(const QList<ChannelGroup>& layout, int clipChannels);
+
 // One source track a clip offers: its name, format and first channel (1 for A1).
 struct SourceAudioTrack {
     QString name;
@@ -94,11 +110,16 @@ QString sourceChannel(const BinItem& item, const QString& sourceTrack);
 // renumbered. Each new track's segments name their own channel. As the guide lists: the track's
 // Audio Track Effects are removed; AudioSuite effects stay but lose their renders; volume
 // automation stays; the tracks are panned odd left, even right (their pan automation is dropped,
-// ours). Locks are kept. False with `error` for a mono track, or when the tracks would pass the
-// limit.
+// ours). Locks are kept. An Adaptive track splits into as many mono tracks as its widest clip has channels, each the
+// channel's own segment (channelSegment, lumenis/model/adaptive_channels.h) with its pans, renders and inserts kept
+// (ours). False with `error` for a mono track, or when the tracks would pass the limit.
 bool splitToMono(Sequence& sequence, const QString& track, QString* error = nullptr);
 // Split All Tracks to Mono (p.736): every multichannel track, top to bottom. Returns how many were
 // split; on failure nothing changes and `error` says why.
 int splitAllToMono(Sequence& sequence, QString* error = nullptr);
+// The sequence with every Adaptive track as mono tracks, one for each channel (splitToMono): what AAF, OTIO, FCP 7 XML,
+// EDL and bin exports write ("Exports write each channel as a mono track", ROADMAP 15.7d, ours; the guide does not say).
+// An Adaptive track the limit leaves no room for stays.
+Sequence adaptiveAsMono(Sequence sequence);
 
 } // namespace lumenis::model

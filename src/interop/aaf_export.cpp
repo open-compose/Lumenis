@@ -6,6 +6,7 @@
 #include "lumenis/core/timecode.h"
 #include "lumenis/interop/aaf_writer.h"
 #include "lumenis/model/sequence.h"
+#include "lumenis/model/multichannel.h"
 
 #include <QTimeZone>
 #include <QUrl>
@@ -543,7 +544,8 @@ private:
     // NestedScope slot holding the video tracks, then a slot per audio track. The Export options leave
     // video or audio tracks out.
     void sequence(const model::BinItem& item) {
-        const model::Sequence seq = model::Sequence::fromItem(item);
+        // An Adaptive track's channels as mono tracks (ROADMAP 15.7d; model::adaptiveAsMono).
+        const model::Sequence seq = model::adaptiveAsMono(model::Sequence::fromItem(item));
         const Ref m = mob(QStringLiteral("CompositionMob"), model::mobIdOf(item), item.name, item.created, item.modified);
         b_.set(m, QStringLiteral("UsageCode"), QStringLiteral("Usage_TopLevel"));
         const std::int64_t duration = seq.duration();

@@ -70,7 +70,8 @@
             {"key": "toolBuffer", "type": "int", "label": "Tool Buffer Size in Samples", "min": 0, "max": 16384, "default": 0, "specialText": "Recommended", "resetButton": "rs", "page": 1147},
             {"key": "channelOrder", "type": "choice", "style": "menu", "label": "Display Channel Order", "default": "smpte", "page": 1148,
              "choices": [{"value": "smpte", "label": "SMPTE"}, {"value": "protools", "label": "Pro Tools"}]},
-            {"key": "pitchCorrection", "type": "bool", "label": "Pitch Correction during Shuttle", "default": false, "page": 1148}
+            {"key": "pitchCorrection", "type": "bool", "label": "Pitch Correction during Shuttle", "default": false, "page": 1148},
+            {"key": "warnMultichannelEdit", "type": "bool", "label": "Warn when Set Multichannel cannot change every selected clip", "default": true, "ours": true}
           ]
         }
       ]

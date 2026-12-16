@@ -134,6 +134,8 @@ class ListTool;
 class AboutInfoDialog;
 class AudioEqTool;
 class ModifyDialog;
+class SetMultichannelDialog;
+class Op1aMixdownDialog;
 class AudioPunchInTool;
 class DigitalCutTool;
 class VideoOutputTool;
@@ -764,6 +766,21 @@ public:
     // clips changed.
     int modifySelection();
     void setModifyHook(std::function<bool(ModifyDialog&)> hook) { modifyHook_ = std::move(hook); }
+    // Clip > Audio > Set Multichannel and the bin's Audio > Set Multichannel (2026.12 guide p.674-675; What's New 2026.12
+    // p.5-6) on the active bin's selection: SetMultichannelDialog, the clips it changes stored. "If some of the selected
+    // clips cannot use the chosen format, Media Composer displays a message such as 'Only 2 of 5 selected clips support
+    // this edit.' and applies the change to the supported clips. Select 'Don't warn again' to stop showing this
+    // message": the Audio setting's warnMultichannelEdit. The hooks stand in for the dialog's exec() and the message
+    // (returning Don't warn again) in tests. Returns how many clips changed.
+    int setMultichannel();
+    // The bin's Mixdown > Op1a-MXF Mixdown (p.506-507) on the active bin's first selected sequence: Op1aMixdownDialog,
+    // the sequence between its marks exported as one MXF OP1a file (exportMovieFile) into "OP1a Mixdowns" on the chosen
+    // drive and linked into the chosen bin as "<sequence> Mixdown", its sound one track of the chosen format. The hook
+    // stands in for the dialog's exec() in tests. Nothing, with a message, when it could not be made.
+    std::optional<model::BinItem> op1aMixdown();
+    void setOp1aMixdownHook(std::function<bool(Op1aMixdownDialog&)> hook) { op1aMixdownHook_ = std::move(hook); }
+    void setSetMultichannelHook(std::function<bool(SetMultichannelDialog&)> hook) { setMultichannelHook_ = std::move(hook); }
+    void setMultichannelWarningHook(std::function<bool(const QString&)> hook) { multichannelWarningHook_ = std::move(hook); }
     // The Clip menu's audio commands on the active bin's selection (docs/spec/clip-audio.md):
     // Apply Gain (p.216) and Center Pan (p.714) on master clips and subclips, Auto VO (p.754) on one
     // sequence, which adds "<name>.vo" to the bin. Each returns how many items it changed or made.
@@ -1759,6 +1776,9 @@ private:
     QString currentBinLayout_;
     QList<QAction*> binLayoutActions_;
     std::function<bool(ModifyDialog&)> modifyHook_;
+    std::function<bool(SetMultichannelDialog&)> setMultichannelHook_;
+    std::function<bool(Op1aMixdownDialog&)> op1aMixdownHook_;
+    std::function<bool(const QString&)> multichannelWarningHook_;
     std::function<std::optional<std::pair<model::GroupSync, int>>()> groupClipsHook_;
     std::function<std::optional<model::SyncClipsOptions>()> syncClipsHook_;
     model::SyncClipsOptions lastSyncOptions_; // the Sync Selection dialog opens as it was last left

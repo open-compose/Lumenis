@@ -85,6 +85,7 @@
 #include "lumenis/ui/audio_eq.h"
 #include "lumenis/ui/audio_punch_in.h"
 #include "lumenis/ui/modify_dialog.h"
+#include "lumenis/ui/set_multichannel_dialog.h"
 #include "lumenis/ui/audio_suite.h"
 #include "lumenis/ui/audio_track_effect.h"
 #include "lumenis/ui/audio_tools.h"
@@ -4146,6 +4147,112 @@ int MainWindow::modifySelection() {
     return static_cast<int>(changed.size());
 }
 
+std::optional<model::BinItem> MainWindow::op1aMixdown() {
+    auto fail = [this](const QString& text) -> std::optional<model::BinItem> {
+        reportFailure(this, tr("Op1a-MXF Mixdown: %1").arg(text));
+        return std::nullopt;
+    };
+    BinView* view = binContainer_->activeView();
+    if (!view || !project_) return std::nullopt;
+    std::optional<model::BinItem> sequence;
+    for (const QString& id : view->selectedIds()) {
+        const model::BinItem* found = view->document().bin().item(id);
+        if (found && found->kind == model::BinItemKind::Sequence) {
+            sequence = *found;
+            break;
+        }
+    }
+    if (!sequence) return fail(tr("Select a sequence in a bin first."));
+    const media::MediaCreation creation = mediaCreation(QStringLiteral("mixdown"));
+    Op1aMixdownDialog::Setup setup;
+    for (const BinDocument* d : binContainer_->openDocuments()) {
+        if (!d->isReadOnly()) setup.bins << qMakePair(d->nodeId(), d->name());
+    }
+    setup.activeBin = view->document().nodeId();
+    setup.drive = creation.videoDrive;
+    if (const SettingKind* kind = SettingsSchema::builtIn().find(QStringLiteral("Export"))) {
+        if (const SettingOption* option = kind->option(QStringLiteral("mxfCompression"))) {
+            for (const SettingChoice& c : option->choices) setup.compressions << qMakePair(c.value, c.label);
+        }
+    }
+    setup.compression = exportSetting(QStringLiteral("mxfCompression")).toString();
+    Op1aMixdownDialog dialog(setup, this);
+    const bool ok = op1aMixdownHook_ ? op1aMixdownHook_(dialog) : dialog.exec() == QDialog::Accepted;
+    if (!ok) return std::nullopt;
+    BinDocument* doc = binContainer_->document(dialog.bin());
+    if (!doc || doc->isReadOnly()) return fail(tr("Choose a bin that can be changed."));
+    const media::MixdownFormat audio = dialog.audioFormat();
+    const QString layout = audio == media::MixdownFormat::Mono         ? QStringLiteral("mono")
+                           : audio == media::MixdownFormat::Surround51 ? QStringLiteral("5.1")
+                           : audio == media::MixdownFormat::Surround71 ? QStringLiteral("7.1")
+                           : audio == media::MixdownFormat::Adaptive   ? QStringLiteral("adaptive")
+                                                                       : QStringLiteral("stereo");
+    // One MXF OP1a file of the sequence between its marks, through the export (the MXF OP1a tab's way, p.889), in a
+    // folder of its own on the drive (ours: managed media is OP-Atom), then linked as the master clip.
+    QString name = tr("%1 Mixdown").arg(sequence->name);
+    QString file = name;
+    file.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    const QDir folder(QDir(dialog.drive()).filePath(QStringLiteral("OP1a Mixdowns")));
+    QDir().mkpath(folder.path());
+    QString path = folder.filePath(file + QStringLiteral(".mxf"));
+    for (int n = 2; QFileInfo::exists(path); ++n) path = folder.filePath(QStringLiteral("%1 %2.mxf").arg(file).arg(n));
+    exportOverride_ = QJsonObject{{QStringLiteral("exportAs"), QStringLiteral("op1a")},
+                                  {QStringLiteral("mxfCompression"), dialog.compression()},
+                                  {QStringLiteral("mxfAudioFormat"), layout},
+                                  {QStringLiteral("mxfBitDepth"), QString::number(dialog.bitDepth())},
+                                  {QStringLiteral("useMarks"), true},
+                                  {QStringLiteral("useSelectedTracks"), false}};
+    QString why;
+    const bool written = exportMovieFile(*sequence, view->document().nodeId(), path, QStringLiteral("op1a"), &why);
+    exportOverride_ = {};
+    if (!written) return fail(why);
+    const QStringList ids = linkFiles(doc->nodeId(), {path});
+    const model::BinItem* made = ids.isEmpty() ? nullptr : doc->bin().item(ids.first());
+    if (!made) return fail(tr("The mixdown was written to %1, but it could not be linked.").arg(QDir::toNativeSeparators(path)));
+    model::BinItem clip = *made;
+    clip.name = name;
+    // The sound's channels as one track of its format (as an audio mixdown's are, p.732).
+    const model::AudioFormat format = media::mixdownTrackFormat(audio);
+    const int channels = model::audioChannelsOf(clip);
+    if (format != model::AudioFormat::Mono && channels > 0) {
+        model::setTrackFormats(clip, {model::ChannelGroup{format, 1, format == model::AudioFormat::Adaptive ? channels : 0}});
+    }
+    storeClip(doc->nodeId(), clip);
+    return clip;
+}
+
+int MainWindow::setMultichannel() {
+    BinView* view = binContainer_->activeView();
+    if (!view) return 0;
+    QList<model::BinItem> clips;
+    for (const QString& id : view->selectedIds()) {
+        if (const model::BinItem* found = view->document().bin().item(id)) clips << *found;
+    }
+    if (clips.isEmpty()) return 0;
+    SetMultichannelDialog dialog(clips, this);
+    const bool ok = setMultichannelHook_ ? setMultichannelHook_(dialog) : dialog.exec() == QDialog::Accepted;
+    if (!ok) return 0;
+    int supported = 0;
+    const QList<model::BinItem> changed = dialog.apply(clips, &supported);
+    for (const model::BinItem& item : changed) storeClip(view->document().nodeId(), item);
+    if (supported < clips.size() && settings_ && settings_->flag(QStringLiteral("Audio"), QStringLiteral("warnMultichannelEdit"))) {
+        const QString text = tr("Only %1 of %2 selected clips support this edit.").arg(supported).arg(clips.size());
+        // Console only: the message below shows it.
+        ConsoleLog::instance().append(tr("Set Multichannel Audio: %1").arg(text));
+        bool dontWarn = false;
+        if (multichannelWarningHook_) {
+            dontWarn = multichannelWarningHook_(text);
+        } else {
+            QMessageBox box(QMessageBox::Warning, tr("Set Multichannel Audio"), text, QMessageBox::Ok, this);
+            box.setCheckBox(new QCheckBox(tr("Don't warn again"), &box));
+            box.exec();
+            dontWarn = box.checkBox()->isChecked();
+        }
+        if (dontWarn) settings_->setValue(QStringLiteral("Audio"), QStringLiteral("warnMultichannelEdit"), false);
+    }
+    return static_cast<int>(changed.size());
+}
+
 // The gain the dialog starts at: the first selected clip's (ours; the guide does not say).
 int MainWindow::applyClipGain() {
     BinView* view = binContainer_->activeView();
@@ -6884,7 +6991,9 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
                                      : layout == QLatin1String("mono")  ? media::MixdownFormat::Mono
                                      : layout == QLatin1String("5.1") ? media::MixdownFormat::Surround51
                                      : layout == QLatin1String("7.1") ? media::MixdownFormat::Surround71
-                                                                      : media::MixdownFormat::Stereo;
+                                     // The Op1a-MXF Mixdown's Adaptive (What's New 2026.12 p.6; op1aMixdown()).
+                                     : layout == QLatin1String("adaptive") ? media::MixdownFormat::Adaptive
+                                                                           : media::MixdownFormat::Stereo;
     o.audioChannels = media::mixdownChannels(mix);
     o.aac = text("movieAudioCodec") == QLatin1String("aac");
     o.sampleRate = mxf ? 48000 : text("movieSampleRate").toInt();
@@ -6940,6 +7049,8 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
         if (outputs.isEmpty()) request.direct = false; // no sound tracks: the stereo silence
         else o.audioChannels = static_cast<int>(outputs.size());
     }
+    // An Adaptive mix: a channel for each audio track (media::MixdownFormat::Adaptive).
+    if (mix == media::MixdownFormat::Adaptive) o.audioChannels = media::mixdownChannels(request);
     std::optional<media::MixdownRenderer> renderer;
     if (o.audio) renderer.emplace(request);
     media::MovieSource source;
@@ -8438,6 +8549,8 @@ void MainWindow::audioMixdown() {
             seg.length = end - start;
             // Dual Mono: the left panned left, the right panned right (p.734).
             if (request.format == media::MixdownFormat::DualMono) seg.pan = c == 0 ? -model::kPanMax : model::kPanMax;
+            // An Adaptive mixdown's clip holds all its channels (What's New 2026.12 p.6).
+            if (format == model::AudioFormat::Adaptive) seg.channels = media::mixdownChannels(request);
             s.overwrite(targets.at(c), start, {seg});
         }
         return true;
@@ -8764,6 +8877,8 @@ int MainWindow::multipleMixes(bool canMix) {
                     s.pan = c == 0 ? -model::kPanMax : model::kPanMax;
                     s.hasPan = true;
                 }
+                // An Adaptive mix holds a channel for each of its inputs (What's New 2026.12 p.6).
+                if (format == media::MixdownFormat::Adaptive) s.channels = model::sourceChannelCount(made.at(o), QStringLiteral("A1"));
                 ns.overwrite(*track, start, {s});
             }
         }
@@ -9917,6 +10032,10 @@ void MainWindow::installPanelHandlers() {
     handle("clip.refresh_sequence.remove_color_adapters", [this] { refreshColorAdapters(true); });
     handle("timeline.mixdown.audio.multiple_mixes", [this] { multipleMixes(); });
     handle("clip.audio.change_sample_rate", [this] { changeSampleRate(); });
+    handle("bin.op1a_mixdown", [this] { op1aMixdown(); });
+    for (const char* id : {"clip.audio.set_multichannel", "bin.set_multichannel"}) {
+        handle(id, [this] { setMultichannel(); });
+    }
     handle("tools.source_browser", [this] { showSourceBrowser(); });
     // The Tool Palette button (Other tab, p.392).
     handle("other.tool_palette", [this] { showTool(QStringLiteral("ToolPalette")); });

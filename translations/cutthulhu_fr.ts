@@ -947,7 +947,7 @@
     </message>
     <message>
         <source>Track formats can be set on master clips only.</source>
-        <translation type="unfinished">Les formats de piste ne peuvent être définis que sur les plans maîtres.</translation>
+        <translation type="obsolete">Les formats de piste ne peuvent être définis que sur les plans maîtres.</translation>
     </message>
     <message>
         <source>The track formats overlap.</source>
@@ -1583,6 +1583,10 @@
     </message>
     <message>
         <source>Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Track formats can be set on master clips and subclips only.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3911,6 +3915,14 @@
     </message>
     <message>
         <source>Insert Track</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Multichannel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Op1a-MXF Mixdown</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7328,6 +7340,14 @@
         <source>New Tracks</source>
         <translation type="unfinished">Nouvelles pistes</translation>
     </message>
+    <message>
+        <source>Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Target Adaptive Track</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::AudioMixer</name>
@@ -8915,6 +8935,22 @@ Date de création: %4</translation>
     </message>
     <message>
         <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mixdown</source>
+        <translation type="unfinished">Mixage</translation>
+    </message>
+    <message>
+        <source>Op1a-MXF Mixdown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation type="unfinished">Audio</translation>
+    </message>
+    <message>
+        <source>Set Multichannel</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -15661,6 +15697,34 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>Custom Media Paths: Open a project first.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Op1a-MXF Mixdown: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a sequence in a bin first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mixdown was written to %1, but it could not be linked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only %1 of %2 selected clips support this edit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Multichannel Audio: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Multichannel Audio</source>
+        <translation type="unfinished">Définir l&apos;audio multicanal</translation>
+    </message>
+    <message>
+        <source>Don&apos;t warn again</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -16704,6 +16768,10 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>Master Fader</source>
         <translation type="unfinished">Fader général</translation>
     </message>
+    <message>
+        <source>Set to Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::MultichannelMapDialog</name>
@@ -16748,6 +16816,41 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     <message>
         <source>Number of Tracks</source>
         <translation type="unfinished">Nombre de pistes</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::Op1aMixdownDialog</name>
+    <message>
+        <source>Op1a-MXF Mixdown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>16 bit</source>
+        <translation type="unfinished">16 bits</translation>
+    </message>
+    <message>
+        <source>24 bit</source>
+        <translation type="unfinished">24 bits</translation>
+    </message>
+    <message>
+        <source>Target Bin</source>
+        <translation type="unfinished">Chutier cible</translation>
+    </message>
+    <message>
+        <source>Target Drive</source>
+        <translation type="unfinished">Disque cible</translation>
+    </message>
+    <message>
+        <source>Video Resolution</source>
+        <translation type="unfinished">Résolution vidéo</translation>
+    </message>
+    <message>
+        <source>Audio Format</source>
+        <translation type="unfinished">Format audio</translation>
+    </message>
+    <message>
+        <source>Audio Bit Depth</source>
+        <translation type="unfinished">Profondeur audio</translation>
     </message>
 </context>
 <context>
@@ -17440,6 +17543,60 @@ Les fichiers média ne sont pas supprimés.</translation>
     <message>
         <source>Size:</source>
         <translation type="unfinished">Taille:</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::SetMultichannelDialog</name>
+    <message>
+        <source>Adaptive - %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Multichannel Audio</source>
+        <translation type="unfinished">Définir l&apos;audio multicanal</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Clip(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show all channels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Track</source>
+        <translation type="unfinished">Piste</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation type="unfinished">Format</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Actions</source>
+        <translation type="unfinished">Actions</translation>
+    </message>
+    <message>
+        <source>The selected clips have no audio tracks.</source>
+        <translation type="unfinished">Les plans sélectionnés n&apos;ont pas de pistes audio.</translation>
+    </message>
+    <message>
+        <source>Format of A%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ch%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Channel %1 in the group</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -25597,6 +25754,10 @@ Les fichiers média ne sont pas supprimés.</translation>
     </message>
     <message>
         <source>Set Custom Media Paths...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warn when Set Multichannel cannot change every selected clip</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

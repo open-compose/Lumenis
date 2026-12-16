@@ -42,7 +42,10 @@ AudioMixdownDialog::AudioMixdownDialog(const Setup& setup, QWidget* parent) : QD
                                            {tr("Dual Mono"), static_cast<int>(media::MixdownFormat::DualMono)},
                                            {tr("Stereo"), static_cast<int>(media::MixdownFormat::Stereo)},
                                            {tr("5.1"), static_cast<int>(media::MixdownFormat::Surround51)},
-                                           {tr("7.1"), static_cast<int>(media::MixdownFormat::Surround71)}};
+                                           {tr("7.1"), static_cast<int>(media::MixdownFormat::Surround71)},
+                                           // "The Audio Mixdown ... dialogs now include an Adaptive option" (What's
+                                           // New 2026.12 p.6).
+                                           {tr("Adaptive"), static_cast<int>(media::MixdownFormat::Adaptive)}};
     for (const auto& [text, id] : kinds) {
         auto* b = new QRadioButton(text, output);
         b->setObjectName(QStringLiteral("mixdownFormat:") + text);
@@ -54,7 +57,8 @@ AudioMixdownDialog::AudioMixdownDialog(const Setup& setup, QWidget* parent) : QD
     target_ = new QComboBox(output);
     target_->setObjectName(QStringLiteral("mixdownTarget"));
     auto* targetRow = new QFormLayout;
-    targetRow->addRow(tr("Target Track"), target_);
+    targetLabel_ = new QLabel(tr("Target Track"), output);
+    targetRow->addRow(targetLabel_, target_);
     outputLayout->addLayout(targetRow);
     master_ = new QCheckBox(tr("Include Master Fader"), output);
     master_->setObjectName(QStringLiteral("mixdownIncludeMaster"));
@@ -109,6 +113,8 @@ void AudioMixdownDialog::setFormat(media::MixdownFormat format) {
 // after the other.
 void AudioMixdownDialog::fillTargets() {
     target_->clear();
+    // "Use the Target Adaptive Track menu to choose the destination track" (What's New 2026.12 p.6).
+    targetLabel_->setText(format() == media::MixdownFormat::Adaptive ? tr("Target Adaptive Track") : tr("Target Track"));
     const model::AudioFormat want = media::mixdownTrackFormat(format());
     QStringList empty;
     for (const QString& t : setup_.emptyTracks) {
@@ -195,6 +201,72 @@ QString VideoMixdownDialog::drive() const {
 
 QString VideoMixdownDialog::resolution() const {
     return resolutions_->currentData().toString();
+}
+
+Op1aMixdownDialog::Op1aMixdownDialog(const Setup& setup, QWidget* parent) : QDialog(parent) {
+    setObjectName(QStringLiteral("op1aMixdownDialog"));
+    setWindowTitle(tr("Op1a-MXF Mixdown"));
+    auto* form = new QFormLayout;
+    bins_ = new QComboBox(this);
+    bins_->setObjectName(QStringLiteral("op1aMixdownBin"));
+    for (const auto& [id, name] : setup.bins) bins_->addItem(name, id);
+    if (const int i = bins_->findData(setup.activeBin); i >= 0) bins_->setCurrentIndex(i);
+    drives_ = new QComboBox(this);
+    drives_->setObjectName(QStringLiteral("op1aMixdownDrive"));
+    for (const media::MediaDrive& d : media::mediaDrives()) drives_->addItem(d.name, d.root);
+    if (const int i = drives_->findData(setup.drive); i >= 0) drives_->setCurrentIndex(i);
+    compressions_ = new QComboBox(this);
+    compressions_->setObjectName(QStringLiteral("op1aMixdownCompression"));
+    for (const auto& [value, label] : setup.compressions) compressions_->addItem(label, value);
+    if (const int i = compressions_->findData(setup.compression); i >= 0) compressions_->setCurrentIndex(i);
+    audio_ = new QComboBox(this);
+    audio_->setObjectName(QStringLiteral("op1aMixdownAudio"));
+    for (media::MixdownFormat f : {media::MixdownFormat::Mono, media::MixdownFormat::Stereo, media::MixdownFormat::Surround51,
+                                   media::MixdownFormat::Surround71, media::MixdownFormat::Adaptive}) {
+        audio_->addItem(media::mixdownFormatName(f), static_cast<int>(f));
+    }
+    setAudioFormat(media::MixdownFormat::Stereo);
+    depth_ = new QComboBox(this);
+    depth_->setObjectName(QStringLiteral("op1aMixdownBitDepth"));
+    depth_->addItem(tr("16 bit"), 16);
+    depth_->addItem(tr("24 bit"), 24);
+    depth_->setCurrentIndex(1);
+    form->addRow(tr("Target Bin"), bins_);
+    form->addRow(tr("Target Drive"), drives_);
+    form->addRow(tr("Video Resolution"), compressions_);
+    form->addRow(tr("Audio Format"), audio_);
+    form->addRow(tr("Audio Bit Depth"), depth_);
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    box->button(QDialogButtonBox::Ok)->setEnabled(bins_->count() > 0 && drives_->count() > 0 && compressions_->count() > 0);
+    auto* layout = new QVBoxLayout(this);
+    layout->addLayout(form);
+    layout->addWidget(box);
+}
+
+QString Op1aMixdownDialog::bin() const {
+    return bins_->currentData().toString();
+}
+
+QString Op1aMixdownDialog::drive() const {
+    return drives_->currentData().toString();
+}
+
+QString Op1aMixdownDialog::compression() const {
+    return compressions_->currentData().toString();
+}
+
+media::MixdownFormat Op1aMixdownDialog::audioFormat() const {
+    return static_cast<media::MixdownFormat>(audio_->currentData().toInt());
+}
+
+void Op1aMixdownDialog::setAudioFormat(media::MixdownFormat format) {
+    if (const int i = audio_->findData(static_cast<int>(format)); i >= 0) audio_->setCurrentIndex(i);
+}
+
+int Op1aMixdownDialog::bitDepth() const {
+    return depth_->currentData().toInt();
 }
 
 } // namespace lumenis::ui

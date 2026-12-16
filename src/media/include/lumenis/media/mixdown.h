@@ -28,12 +28,18 @@ enum class MixdownFormat {
     Stereo,     // the stereo mix as one stereo track
     Surround51, // the mix as one 5.1 track, its channels in Pro Tools order (L C R Ls Rs Lfe)
     Surround71, // the mix as one 7.1 track (L C R Lss Rss Lsr Rsr Lfe)
+    // "A single Adaptive mix of 1 to 16 channels" (What's New 2026.12 p.6; 2026.12 guide p.675): ours, a channel for
+    // each source track, in track order, up to 16, its channels summed at their clip gains without their pans and through
+    // its inserts, as Mono does for all of them; one Adaptive track.
+    Adaptive,
 };
-// Output channels a format makes: 1, 2, 2, 6 and 8.
+// Output channels a format makes: 1, 2, 2, 6 and 8; Adaptive 1 (mixdownChannels(request) counts its tracks).
 int mixdownChannels(MixdownFormat format);
 // The format of the track a mixdown goes on: Mono for Mono and Dual Mono (two mono tracks), else
-// Stereo, 5.1 or 7.1.
+// Stereo, 5.1, 7.1 or Adaptive.
 model::AudioFormat mixdownTrackFormat(MixdownFormat format);
+// The most channels an Adaptive mixdown makes ("1 to 16 channels").
+constexpr int kAdaptiveMixdownChannels = 16;
 
 struct MixdownRequest {
     model::BinItem sequence;
@@ -57,6 +63,10 @@ struct MixdownRequest {
 constexpr int kDirectOutChannels = 16;
 // Direct Out's outputs for the request: each track's channels in track order ("A1", "A2#2" ...; channelTrackKey()).
 QStringList directOutChannels(const MixdownRequest& request);
+// An Adaptive mixdown's outputs: the request's tracks in the sequence's track order, up to kAdaptiveMixdownChannels.
+QStringList adaptiveMixdownTracks(const MixdownRequest& request);
+// The channels a request's mixdown makes: its format's, an Adaptive one's tracks, Direct Out's channels.
+int mixdownChannels(const MixdownRequest& request);
 
 // Renders `count` samples of each output track from sample `at` of the range (48 kHz) into
 // out[track] (resized to count).

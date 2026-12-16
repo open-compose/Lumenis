@@ -1,5 +1,7 @@
 #include "lumenis/model/multichannel.h"
 
+#include "lumenis/model/adaptive_channels.h"
+
 #include <QObject>
 #include <QRegularExpression>
 
@@ -133,8 +135,9 @@ bool setTrackFormats(BinItem& clip, const QList<ChannelGroup>& groups, QString* 
         if (error) *error = text;
         return false;
     };
-    if (clip.kind != BinItemKind::MasterClip && clip.kind != BinItemKind::AudioClip) {
-        return failed(QObject::tr("Track formats can be set on master clips only."));
+    // "You can change the multichannel format of multiple master clips and subclips" (2026.12 guide p.674).
+    if (clip.kind != BinItemKind::MasterClip && clip.kind != BinItemKind::AudioClip && clip.kind != BinItemKind::Subclip) {
+        return failed(QObject::tr("Track formats can be set on master clips and subclips only."));
     }
     QList<ChannelGroup> sorted;
     for (const ChannelGroup& g : groups) {
@@ -163,6 +166,82 @@ bool setTrackFormats(BinItem& clip, const QList<ChannelGroup>& groups, QString* 
         clip.fields.insert(QStringLiteral("Track Formats"), trackFormatsText(sorted));
     }
     return true;
+}
+
+QList<ChannelGroup> channelLayout(QList<ChannelGroup> groups, int channels) {
+    std::sort(groups.begin(), groups.end(), [](const ChannelGroup& a, const ChannelGroup& b) { return a.first < b.first; });
+    QList<ChannelGroup> out;
+    int next = 1;
+    for (const ChannelGroup& g : groups) {
+        const int last = g.first + g.channels() - 1;
+        if (g.first < next || g.first < 1 || last > channels) continue;
+        for (; next < g.first; ++next) out << ChannelGroup{AudioFormat::Mono, next, 0};
+        out << (g.format == AudioFormat::Mono ? ChannelGroup{AudioFormat::Mono, g.first, 0} : g);
+        next = last + 1;
+    }
+    for (; next <= channels; ++next) out << ChannelGroup{AudioFormat::Mono, next, 0};
+    return out;
+}
+
+std::optional<QList<ChannelGroup>> setGroupAt(const QList<ChannelGroup>& layout, int channels, int first, AudioFormat format,
+                                              int count) {
+    ChannelGroup g{format, first, format == AudioFormat::Adaptive ? count : 0};
+    const int last = first + g.channels() - 1;
+    if (first < 1 || last > channels || (format == AudioFormat::Adaptive && (count < 1 || count > kMaxAdaptiveChannels))) {
+        return std::nullopt;
+    }
+    if (format == AudioFormat::Stereo && first % 2 == 0) return std::nullopt;
+    QList<ChannelGroup> out;
+    for (const ChannelGroup& o : channelLayout(layout, channels)) {
+        const int oLast = o.first + o.channels() - 1;
+        if (oLast < first || o.first > last) {
+            out << o;
+            continue;
+        }
+        // The group's channels outside the new one become mono.
+        for (int c = o.first; c <= oLast; ++c) {
+            if (c < first || c > last) out << ChannelGroup{AudioFormat::Mono, c, 0};
+        }
+    }
+    out << g;
+    return channelLayout(out, channels);
+}
+
+QList<ChannelGroup> toggleChannel(const QList<ChannelGroup>& layout, int channels, int channel) {
+    QList<ChannelGroup> groups = channelLayout(layout, channels);
+    for (qsizetype i = 0; i < groups.size(); ++i) {
+        const ChannelGroup g = groups.at(i);
+        const int last = g.first + g.channels() - 1;
+        if (channel < g.first || channel > last) continue;
+        if (g.format == AudioFormat::Adaptive) {
+            // Off: the channel leaves the group, which splits around it.
+            groups.removeAt(i);
+            if (channel > g.first) groups << ChannelGroup{AudioFormat::Adaptive, g.first, channel - g.first};
+            groups << ChannelGroup{AudioFormat::Mono, channel, 0};
+            if (channel < last) groups << ChannelGroup{AudioFormat::Adaptive, channel + 1, last - channel};
+        } else if (g.format == AudioFormat::Mono && i > 0 && groups.at(i - 1).format == AudioFormat::Adaptive &&
+                   groups.at(i - 1).count < kMaxAdaptiveChannels) {
+            // On: a mono channel just after an Adaptive group joins it.
+            groups[i - 1].count += 1;
+            groups.removeAt(i);
+        }
+        break;
+    }
+    return channelLayout(groups, channels);
+}
+
+std::optional<QList<ChannelGroup>> layoutForClip(const QList<ChannelGroup>& layout, int clipChannels) {
+    QList<ChannelGroup> out;
+    for (ChannelGroup g : layout) {
+        if (g.first > clipChannels) continue;
+        const int last = g.first + g.channels() - 1;
+        if (last > clipChannels) {
+            if (g.format != AudioFormat::Adaptive) return std::nullopt;
+            g.count = clipChannels - g.first + 1; // an Adaptive group takes the channels the clip has
+        }
+        out << g;
+    }
+    return out;
 }
 
 QList<SourceAudioTrack> sourceAudioTracks(const BinItem& item) {
@@ -236,8 +315,11 @@ bool splitToMono(Sequence& sequence, const QString& name, QString* error) {
     };
     const Track* found = sequence.track(name);
     if (!found || found->kind != TrackKind::Audio) return failed(QObject::tr("%1 is not an audio track.").arg(name));
-    const int n = channelCount(found->format);
-    if (n < 2) return failed(QObject::tr("%1 is already a mono track.").arg(name));
+    // An Adaptive track splits into as many tracks as its widest clip has channels, even one (ours: it becomes a mono
+    // track).
+    const bool adaptive = found->format == AudioFormat::Adaptive;
+    const int n = adaptive ? trackChannels(*found) : channelCount(found->format);
+    if (n < 2 && !adaptive) return failed(QObject::tr("%1 is already a mono track.").arg(name));
     const Track original = *found;
     // Room for the new tracks: the audio tracks after it move down.
     int highest = 0;
@@ -269,6 +351,16 @@ bool splitToMono(Sequence& sequence, const QString& name, QString* error) {
             // "Using Split Tracks to Mono on a multichannel audio track also designates the created LFE
             // track as LFE only" (p.710): the last channel of a 5.1 or 7.1 track (Pro Tools order).
             mono.lfeOnly = (original.format == AudioFormat::Surround51 || original.format == AudioFormat::Surround71) && k == n - 1;
+            // An Adaptive track's channels are each the mono segment they are (channelSegment: the channel's own clip
+            // gain and AudioSuite effect and render), filler where a clip has fewer; its pans stay, and its inserts,
+            // mono already, stay on each (ours: the guide's split is for speaker-mapped tracks).
+            if (adaptive) {
+                for (const Segment& s : original.segments) mono.segments << channelSegment(s, k);
+                mono.inserts = original.inserts;
+                mono.inactive = original.inactive;
+                sequence.restoreTrack(mono);
+                continue;
+            }
             // "Removes stereo track effects such as Audio Track Effect plug-in effects" (p.735).
             mono.segments = original.segments;
             for (Segment& s : mono.segments) {
@@ -299,7 +391,7 @@ int splitAllToMono(Sequence& sequence, QString* error) {
     for (bool again = true; again;) {
         again = false;
         for (const Track& t : work.tracks()) {
-            if (t.kind != TrackKind::Audio || channelCount(t.format) < 2) continue;
+            if (t.kind != TrackKind::Audio || (channelCount(t.format) < 2 && t.format != AudioFormat::Adaptive)) continue;
             if (!splitToMono(work, t.name(), error)) return 0;
             ++split;
             again = true;
@@ -312,6 +404,19 @@ int splitAllToMono(Sequence& sequence, QString* error) {
     }
     sequence = work;
     return split;
+}
+
+Sequence adaptiveAsMono(Sequence sequence) {
+    // Top to bottom; each split moves the tracks below, so look again from the start.
+    for (bool again = true; again;) {
+        again = false;
+        for (const Track& t : sequence.tracks()) {
+            if (t.kind != TrackKind::Audio || t.format != AudioFormat::Adaptive) continue;
+            again = splitToMono(sequence, t.name());
+            break;
+        }
+    }
+    return sequence;
 }
 
 } // namespace lumenis::model

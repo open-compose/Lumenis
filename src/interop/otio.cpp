@@ -5,6 +5,7 @@
 
 #include "lumenis/core/timecode.h"
 #include "lumenis/model/marker.h"
+#include "lumenis/model/multichannel.h"
 #include "lumenis/model/sequence.h"
 
 #include <QFile>
@@ -713,7 +714,8 @@ public:
             return result;
         }
         const std::int64_t start = detail::timecodeFrames(item_.fields.value(QStringLiteral("Start")), rate_).value_or(0);
-        const model::Sequence sequence = model::Sequence::fromItem(item_);
+        // An Adaptive track's channels as mono tracks (ROADMAP 15.7d; model::adaptiveAsMono).
+        const model::Sequence sequence = model::adaptiveAsMono(model::Sequence::fromItem(item_));
         QJsonArray tracks;
         QSet<QString> written;
         for (const model::TrackKind kind : {model::TrackKind::Video, model::TrackKind::Audio}) {

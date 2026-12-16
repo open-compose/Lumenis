@@ -49,6 +49,7 @@ public:
     void setSavePremixSequence(bool on);
 
     QComboBox* targetBox() const { return target_; }
+    QLabel* targetLabel() const { return targetLabel_; }
 
 private:
     // The target menu for the format: the empty tracks of its track format (pairs of mono ones for
@@ -58,6 +59,7 @@ private:
     Setup setup_;
     QButtonGroup* formats_ = nullptr;
     QComboBox* target_ = nullptr;
+    QLabel* targetLabel_ = nullptr;
     QCheckBox* master_ = nullptr;
     QComboBox* bins_ = nullptr;
     QComboBox* drives_ = nullptr;
@@ -86,6 +88,40 @@ private:
     QComboBox* bins_ = nullptr;
     QComboBox* drives_ = nullptr;
     QComboBox* resolutions_ = nullptr;
+};
+
+// The bin's Mixdown > Op1a-MXF Mixdown (Editing Guide p.506-507; 2026.12 guide p.507, p.675; docs/spec/multichannel.md
+// "Mixdowns"): "You can create one master clip in your bin which is a mixdown of audio, video and data ... Select the
+// video and audio resolution." The window is ours: Target Bin and Drive as Video Mixdown's, the Export setting's MXF
+// OP1a Video Compression, and the audio's format ("The ... OP1a MXF mixdown dialogs now include an Adaptive option",
+// What's New 2026.12 p.6) and bit depth.
+class Op1aMixdownDialog : public QDialog {
+    Q_OBJECT
+
+public:
+    struct Setup {
+        QList<QPair<QString, QString>> bins;         // (id, name) of the open bins
+        QString activeBin;                           // the one chosen first
+        QString drive;                               // the Media Creation setting's drive root, chosen first
+        QList<QPair<QString, QString>> compressions; // (value, label): the MXF OP1a tab's Video Compression
+        QString compression;                         // chosen first
+    };
+    explicit Op1aMixdownDialog(const Setup& setup, QWidget* parent = nullptr);
+
+    QString bin() const;
+    QString drive() const;
+    QString compression() const;
+    // Mono, Stereo, 5.1, 7.1 or Adaptive (Dual Mono is not offered); Stereo first.
+    media::MixdownFormat audioFormat() const;
+    void setAudioFormat(media::MixdownFormat format);
+    int bitDepth() const; // 16 or 24
+
+private:
+    QComboBox* bins_ = nullptr;
+    QComboBox* drives_ = nullptr;
+    QComboBox* compressions_ = nullptr;
+    QComboBox* audio_ = nullptr;
+    QComboBox* depth_ = nullptr;
 };
 
 } // namespace lumenis::ui

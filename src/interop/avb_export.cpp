@@ -5,6 +5,7 @@
 #include "lumenis/core/branding.h"
 #include "lumenis/interop/avb_writer.h"
 #include "lumenis/model/sequence.h"
+#include "lumenis/model/multichannel.h"
 
 #include <QDir>
 #include <QSaveFile>
@@ -816,7 +817,8 @@ private:
     // frames per second) and a track for each video and audio track, labelled by number. The Export
     // options leave video or audio tracks out.
     void sequence(const BinItem& item) {
-        const model::Sequence seq = model::Sequence::fromItem(item);
+        // An Adaptive track's channels as mono tracks (ROADMAP 15.7d; model::adaptiveAsMono).
+        const model::Sequence seq = model::adaptiveAsMono(model::Sequence::fromItem(item));
         const Rational rate = item.editRate;
         const std::int64_t duration = seq.duration();
         ValueList tracks;

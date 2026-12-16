@@ -948,7 +948,7 @@
     </message>
     <message>
         <source>Track formats can be set on master clips only.</source>
-        <translation type="unfinished">Ní féidir formáidí rianta a shocrú ach ar mháistirghearrthóga.</translation>
+        <translation type="obsolete">Ní féidir formáidí rianta a shocrú ach ar mháistirghearrthóga.</translation>
     </message>
     <message>
         <source>The track formats overlap.</source>
@@ -1584,6 +1584,10 @@
     </message>
     <message>
         <source>Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Track formats can be set on master clips and subclips only.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3912,6 +3916,14 @@
     </message>
     <message>
         <source>Insert Track</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Multichannel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Op1a-MXF Mixdown</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7329,6 +7341,14 @@
         <source>New Tracks</source>
         <translation type="unfinished">Rianta Nua</translation>
     </message>
+    <message>
+        <source>Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Target Adaptive Track</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::AudioMixer</name>
@@ -8917,6 +8937,22 @@ Dáta Cruthaithe: %4</translation>
     </message>
     <message>
         <source>Spot to Timecode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mixdown</source>
+        <translation type="unfinished">Comhmheascadh</translation>
+    </message>
+    <message>
+        <source>Op1a-MXF Mixdown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation type="unfinished">Fuaim</translation>
+    </message>
+    <message>
+        <source>Set Multichannel</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -15713,6 +15749,34 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>Custom Media Paths: Open a project first.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Op1a-MXF Mixdown: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Select a sequence in a bin first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mixdown was written to %1, but it could not be linked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only %1 of %2 selected clips support this edit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Multichannel Audio: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Multichannel Audio</source>
+        <translation type="unfinished">Socraigh Fuaim Ilchainéil</translation>
+    </message>
+    <message>
+        <source>Don&apos;t warn again</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -16758,6 +16822,10 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>Master Fader</source>
         <translation type="unfinished">Máistirshleamhnán</translation>
     </message>
+    <message>
+        <source>Set to Adaptive</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::MultichannelMapDialog</name>
@@ -16802,6 +16870,41 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Number of Tracks</source>
         <translation type="unfinished">Líon Rianta</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::Op1aMixdownDialog</name>
+    <message>
+        <source>Op1a-MXF Mixdown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>16 bit</source>
+        <translation type="unfinished">16 ghiotán</translation>
+    </message>
+    <message>
+        <source>24 bit</source>
+        <translation type="unfinished">24 ghiotán</translation>
+    </message>
+    <message>
+        <source>Target Bin</source>
+        <translation type="unfinished">Sprioc-araid</translation>
+    </message>
+    <message>
+        <source>Target Drive</source>
+        <translation type="unfinished">Tiomántán Sprice</translation>
+    </message>
+    <message>
+        <source>Video Resolution</source>
+        <translation type="unfinished">Taifeach Físe</translation>
+    </message>
+    <message>
+        <source>Audio Format</source>
+        <translation type="unfinished">Formáid Fuaime</translation>
+    </message>
+    <message>
+        <source>Audio Bit Depth</source>
+        <translation type="unfinished">Doimhneacht Giotán Fuaime</translation>
     </message>
 </context>
 <context>
@@ -17495,6 +17598,61 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>Size:</source>
         <translation type="unfinished">Méid:</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::SetMultichannelDialog</name>
+    <message>
+        <source>Adaptive - %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set Multichannel Audio</source>
+        <translation type="unfinished">Socraigh Fuaim Ilchainéil</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n Clip(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show all channels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Track</source>
+        <translation type="unfinished">Rian</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation type="unfinished">Formáid</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Actions</source>
+        <translation type="unfinished">Gníomhartha</translation>
+    </message>
+    <message>
+        <source>The selected clips have no audio tracks.</source>
+        <translation type="unfinished">Níl aon rianta fuaime ag na gearrthóga roghnaithe.</translation>
+    </message>
+    <message>
+        <source>Format of A%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ch%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Channel %1 in the group</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -25654,6 +25812,10 @@ Ní scriostar comhaid mheán.</translation>
     </message>
     <message>
         <source>Set Custom Media Paths...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warn when Set Multichannel cannot change every selected clip</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

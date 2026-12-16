@@ -108,6 +108,7 @@ private slots:
     void reuseSources();
     void titles();
     void corpus();
+    void adaptiveAsMono();
 };
 
 void TestEdl::cuts() {
@@ -932,6 +933,26 @@ void TestEdl::corpus() {
     QVERIFY(multi);
     QCOMPARE(model::Sequence::fromItem(*multi->sequence()).trackNames(),
              (QStringList{QStringLiteral("A1"), QStringLiteral("A2"), QStringLiteral("A3")}));
+}
+
+// An Adaptive track's channels go out as mono tracks (ROADMAP 15.7d; model::adaptiveAsMono): the same events as the two
+// mono tracks the clip came from.
+void TestEdl::adaptiveAsMono() {
+    const QString text = QStringLiteral(
+        "TITLE:   Pair\r\n"
+        "FCM: NON-DROP FRAME\r\n"
+        "001  TAPE02   AA/V  C        02:00:00:00 02:00:01:00 10:00:00:00 10:00:01:00\r\n");
+    const auto r = edl::importText(text, at(Rational(25)));
+    model::BinItem item = sequenceOf(r);
+    const QString mono = edl::exportText(item).text;
+    model::Sequence s = model::Sequence::fromItem(item);
+    model::Segment both = trackOf(s, QStringLiteral("A1")).segments.first();
+    both.channels = 2;
+    s.track(QStringLiteral("A1"))->format = model::AudioFormat::Adaptive;
+    s.track(QStringLiteral("A1"))->segments = {both};
+    s.removeTrack(QStringLiteral("A2"));
+    s.storeIn(item);
+    QCOMPARE(edl::exportText(item).text, mono);
 }
 
 QTEST_GUILESS_MAIN(TestEdl)

@@ -5,6 +5,7 @@
 
 #include "lumenis/core/timecode.h"
 #include "lumenis/model/marker.h"
+#include "lumenis/model/multichannel.h"
 #include "lumenis/model/sequence.h"
 #include "lumenis/model/titler.h"
 
@@ -625,7 +626,8 @@ public:
             result.error = QStringLiteral("%1 is not a sequence").arg(item_.name);
             return result;
         }
-        const model::Sequence sequence = model::Sequence::fromItem(item_);
+        // An Adaptive track's channels as mono tracks (ROADMAP 15.7d; model::adaptiveAsMono).
+        const model::Sequence sequence = model::adaptiveAsMono(model::Sequence::fromItem(item_));
         rate_ = item_.editRate;
         drop_ = model::isDropFrame(item_);
         nominal_ = TimecodeFormat::forRate(rate_, false).nominalFps;
