@@ -2077,7 +2077,15 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
-**Status (Phase 12, 2026-12-07): Cutthulhu 2026.13 was published on 2026-12-07** (tag `v2026.13`, the same 17 files):
+**Status (Phase 12, 2026-12-17): Cutthulhu 2026.14 was published on 2026-12-17** (tag `v2026.14`, the same 17 files):
+Phase 15's last steps, which finish it: AudioSuite on Adaptive clips channel by channel and the Audio Mixer's meters
+(15.7c2), Set Multichannel Audio for several clips, Adaptive mixdowns, the OP1a MXF Mixdown and exports writing
+Adaptive channels as mono (15.7d), and Lottie animations through ThorVG with the Lottie effect, the Select Lottie
+Animation window and the Lottie Editor (15.8). Before it, CI's sanitizer job outgrew its runner's disk and memory and
+was fixed (ThorVG uninstrumented, packed relocations and compressed debug sections, links limited by memory; BUILDING.md).
+Its release run passed first time.
+
+Cutthulhu 2026.13 was published on 2026-12-07 (tag `v2026.13`, the same 17 files):
 Phase 14's speaker identification in transcripts, with the speaker diarization engine (lumenis-diarize, sherpa-onnx and
 ONNX Runtime with its two models) in every package beside the transcription engine: speakers found as clips are
 transcribed, the Transcript setting's Identify Speakers, Number of Speakers and Speaker Separation, and the Fast menu's
