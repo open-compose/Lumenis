@@ -145,6 +145,21 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_FLAGS MATCHES "sanitize=addr
     endforeach()
 endif()
 
+# Linking one of these tests takes about 3 GB of memory. Ninja runs as many
+# links as the machine has cores, and on a hosted runner with more cores than
+# memory for them the sanitizer job died mid-link (2026-12-16). Allow one
+# link per 4 GB of memory.
+if(CMAKE_CXX_FLAGS MATCHES "sanitize=")
+    cmake_host_system_information(RESULT memory QUERY TOTAL_PHYSICAL_MEMORY)
+    math(EXPR link_jobs "${memory} / 4096")
+    if(link_jobs LESS 1)
+        set(link_jobs 1)
+    endif()
+    set_property(GLOBAL APPEND PROPERTY JOB_POOLS lumenis_link=${link_jobs})
+    set(CMAKE_JOB_POOL_LINK lumenis_link)
+    message(STATUS "Sanitizer build: at most ${link_jobs} links at once")
+endif()
+
 # FFmpeg decodes and encodes media (Phase 2). Development builds use the
 # platform's FFmpeg; BUILDING.md says how to install it.
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)

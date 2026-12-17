@@ -970,6 +970,11 @@ information), and 105 of them come to about the 112 GB the runner has free after
 top-level CMakeLists.txt now links sanitizer builds with `-z pack-relative-relocs` and
 `--compress-debug-sections=zlib`, which take a UI test to about 550 MB; ASan's reports and addr2line read both.
 
+The runner then died mid-link with "received a shutdown signal": that runner had more cores, so Ninja ran more links
+at once, and each UI test's link takes about 3 GB of memory. Sanitizer builds now put links in a Ninja job pool of
+one link per 4 GB of the machine's memory (`lumenis_link`, printed at configure time); the job prints `nproc` and
+`free -g` after its cleanup.
+
 ### CI: the macOS job is cancelled at once: "The configuration 'macos-14-arm64-us-default' is not supported"
 
 GitHub retired its macos-14 runner, the only one with Xcode 15 (seen 2026-11-16: the job is cancelled within a second,
