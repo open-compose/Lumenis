@@ -4,7 +4,9 @@ Releases are on the project's GitHub Releases page: a `.dmg` for macOS, an
 `.msi` and a portable `.zip` for Windows, and an AppImage, a `.deb` and a
 `.tar.gz` for Linux, with `SHA256SUMS.txt` (see "Checking a download" below).
 Installers are also produced by the build (see [BUILDING.md](BUILDING.md)) and
-by CI.
+by CI. Each release also carries `Cutthulhu-<version>-User-Guide.pdf`, made from
+[docs/user/user-guide.md](docs/user/user-guide.md): for editors who know Media
+Composer, what differs in Cutthulhu and where models, plug-ins and tools go.
 
 The packages are **not signed** (Cutthulhu is free, and signing certificates
 cost money), so each operating system asks once before it runs them. The
@@ -125,6 +127,12 @@ setting's **Transcription Model** (models added while Cutthulhu runs are
 listed after it starts again; "Largest Found" always follows what is there).
 A `*-tdrz.bin` model also marks speaker changes. A `whisper-cli` you build
 yourself goes in the same folder and is used before the packaged one.
+
+**Speakers.** Transcripts also say who is speaking: the packages carry a
+second engine for that, sherpa-onnx with its models, so nothing needs
+installing. The Transcript setting's Identify Speakers, Number of Speakers and
+Speaker Separation control it, and the Transcript Tool's Fast menu has Identify
+Speakers Again (docs/user/user-guide.md, "Speaker identification").
 
 **Transcribing.** Select clips in a bin and choose Transcript > Create Script
 from Clip, or load a clip in the Source monitor and click Transcribe in Tools >

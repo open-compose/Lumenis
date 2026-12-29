@@ -82,6 +82,8 @@ jobs:
             echo "The packages are not signed: [INSTALL.md](https://github.com/${{ github.repository }}/blob/$GITHUB_SHA/INSTALL.md)"
             echo "says how to let each operating system run them. SHA256SUMS.txt holds every file's checksum."
             echo "H.264 and HEVC go through the operating system's codecs (docs/spec/release-codecs.md)."
+            echo "Cutthulhu-${{ steps.version.outputs.version }}-User-Guide.pdf is for editors who know Media Composer: what differs, and where"
+            echo "models, plug-ins and tools go."
           } > notes.md
           gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Cutthulhu ${{ steps.version.outputs.version }}" \
             --notes-file notes.md --generate-notes
@@ -389,9 +391,31 @@ jobs:
           for f in *.deb *.tar.gz; do sha256sum "$f" > "$f.sha256"; done
           gh release upload "$TAG" *.deb *.tar.gz *.sha256 --clobber
 
+  user-guide:
+    name: User guide (PDF)
+    needs: prepare
+    runs-on: ubuntu-24.04
+    env:
+      TAG: v${{ needs.prepare.outputs.version }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the PDF
+        # docs/user/user-guide.md, its facts checked, printed by the runner's Chrome (scripts/make-user-guide.py).
+        run: |
+          pip install --quiet markdown
+          python3 scripts/make-user-guide.py --version "$VERSION" --out "Cutthulhu-$VERSION-User-Guide.pdf"
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f="Cutthulhu-$VERSION-User-Guide.pdf"
+          sha256sum "$f" > "$f.sha256"
+          gh release upload "$TAG" "$f" "$f.sha256" --clobber
+
   checksums:
     name: Check the uploads and write SHA256SUMS.txt
-    needs: [prepare, macos, windows, linux-appimage, linux-packages]
+    needs: [prepare, macos, windows, linux-appimage, linux-packages, user-guide]
     runs-on: ubuntu-24.04
     env:
       TAG: v${{ needs.prepare.outputs.version }}
@@ -405,7 +429,7 @@ jobs:
           gh release download "$TAG" --repo "${{ github.repository }}"
           # Each file as it was made: its runner's checksum against what the release holds.
           for s in *.sha256; do sha256sum -c "$s"; done
-          ls *.dmg *.msi *.zip *.AppImage *.deb *.tar.gz
+          ls *.dmg *.msi *.zip *.AppImage *.deb *.tar.gz *-User-Guide.pdf
           sha256sum $(ls | grep -v '\.sha256$') > SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$TAG" SHA256SUMS.txt --clobber --repo "${{ github.repository }}"

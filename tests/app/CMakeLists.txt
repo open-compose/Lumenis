@@ -57,6 +57,15 @@ if(Python3_Interpreter_FOUND)
         PASS_REGULAR_EXPRESSION "trademark names: no renamed or absent mark" TIMEOUT 60)
 endif()
 
+# The user guide (docs/user/user-guide.md) names settings, commands and environment variables that exist
+# (scripts/make-user-guide.py --check; the release's PDF is made from it).
+if(Python3_Interpreter_FOUND)
+    add_test(NAME user_guide_facts
+        COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/scripts/make-user-guide.py --check)
+    set_tests_properties(user_guide_facts PROPERTIES
+        PASS_REGULAR_EXPRESSION "user guide: facts checked" TIMEOUT 60)
+endif()
+
 # The CI workflows are ones GitHub accepts (scripts/check-workflows.py); skipped without actionlint.
 if(Python3_Interpreter_FOUND)
     add_test(NAME workflows_lint

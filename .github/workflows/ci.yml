@@ -610,3 +610,24 @@ jobs:
           path: diffs
           retention-days: 14
           if-no-files-found: ignore
+
+  user-guide:
+    # The user guide (docs/user/user-guide.md) as the PDF each release carries: its facts checked against the settings,
+    # commands and environment variables (ctest user_guide_facts does the same), then printed by headless Chrome.
+    name: User guide (PDF)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make the PDF
+        run: |
+          pip install --quiet markdown
+          python3 scripts/make-user-guide.py --out Cutthulhu-User-Guide.pdf
+
+      - name: Keep the PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: user-guide
+          path: Cutthulhu-User-Guide.pdf
+          retention-days: 14
+          if-no-files-found: error

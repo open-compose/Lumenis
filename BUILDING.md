@@ -1471,7 +1471,19 @@ number of the year (2026.1, 2026.2 ...; docs/spec/versioning.md); nothing is edi
   (`scripts/get-ffmpeg.ps1 -Variant lgpl`), in the .deb and .tar.gz the distribution's;
 * everything goes into a **draft** GitHub Release (`v<version>`), with each file's checksum, the debug symbols
   (the macOS dSYM, the Linux `.debug`; the Windows PDB is in its packages) and `SHA256SUMS.txt`, made after the
-  uploads are checked against their runners' checksums.
+  uploads are checked against their runners' checksums;
+* the user guide, `Cutthulhu-<version>-User-Guide.pdf`, made from `docs/user/user-guide.md` by
+  `scripts/make-user-guide.py` (Python-Markdown, then the runner's headless Chrome).
+
+## The user guide
+
+`docs/user/user-guide.md` tells editors who know Media Composer what differs in Cutthulhu and where things go
+(models, plug-ins, tools, folders, settings). Change it with any change that moves a folder, renames a setting or
+command, or adds something users install themselves. `scripts/make-user-guide.py --check` (ctest `user_guide_facts`)
+fails when a **Settings > ...** path, a bold menu path or an environment variable it names no longer exists; write
+settings paths in bold so they are checked. To see the PDF: `pip install markdown`, then
+`scripts/make-user-guide.py --out guide.pdf` (it finds Chrome or Chromium, or takes `--chrome`). CI's "User guide
+(PDF)" job keeps it as the artifact `user-guide`; the release workflow attaches it to the draft release.
 
 Read the draft on the Releases page and publish it; the update check (below) then offers it to everyone on an older
 version. Nothing is signed (no certificates; INSTALL.md says how each OS lets the packages run).
