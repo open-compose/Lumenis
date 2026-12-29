@@ -2077,7 +2077,13 @@ release-gate.md): the owner's soak and screen-reader runs, the native speakers' 
 waiting for the Media Composer seat, and 10.0's steps that are the owner's. The update check from an older build passed
 (the owner, 2026-11-19): 2026.1 offered 2026.2.
 
-**Status (Phase 12, 2026-12-17): Cutthulhu 2026.14 was published on 2026-12-17** (tag `v2026.14`, the same 17 files):
+**Status (Phase 12, 2026-12-29): Cutthulhu 2026.15 was published on 2026-12-29** (tag `v2026.15`, 19 files: the 17
+as before and the user guide PDF with its checksum): the user guide for Media Composer editors, `docs/user/user-guide.md`
+made into `Cutthulhu-2026.15-User-Guide.pdf` by `scripts/make-user-guide.py` and attached to every release from now on
+(its facts checked by ctest `user_guide_facts`; BUILDING.md "The user guide"). Its macOS job was re-run once: GitHub
+gave it no runner (CI's macOS 15 job needed two re-runs for the same reason that day).
+
+Cutthulhu 2026.14 was published on 2026-12-17 (tag `v2026.14`, the same 17 files):
 Phase 15's last steps, which finish it: AudioSuite on Adaptive clips channel by channel and the Audio Mixer's meters
 (15.7c2), Set Multichannel Audio for several clips, Adaptive mixdowns, the OP1a MXF Mixdown and exports writing
 Adaptive channels as mono (15.7d), and Lottie animations through ThorVG with the Lottie effect, the Select Lottie
