@@ -409,6 +409,13 @@
       "reason": "names Final Cut Pro 7 XML, the format we read and write"
     },
     {
+      "name": "Mackie Control",
+      "owner": "LOUD Audio",
+      "source": "MACKIE on the USPTO register, serial 86584181, owned by LOUD Audio, LLC (Justia's record of the register, 2027-01-01); Mackie Control itself found unregistered",
+      "status": "nominative",
+      "reason": "names the control surface protocol the Controller setting's surface speaks (docs/spec/control-surfaces.md)"
+    },
+    {
       "name": "ProRes",
       "owner": "Apple",
       "source": "Apple's trademark list (apple.com/legal/intellectual-property/trademark/appletmlist.html), 2026-11-12",

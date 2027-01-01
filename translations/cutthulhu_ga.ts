@@ -1774,6 +1774,18 @@
         <source>Export</source>
         <translation type="unfinished">Easpórtáil</translation>
     </message>
+    <message>
+        <source>Choose the MIDI port the surface is on (the Controller setting&apos;s Port).</source>
+        <translation type="unfinished">Roghnaigh an port MIDI a bhfuil an dromchla air (Port i socrú an Rialaitheora).</translation>
+    </message>
+    <message>
+        <source>The MIDI port %1 cannot be opened.</source>
+        <translation type="unfinished">Ní féidir an port MIDI %1 a oscailt.</translation>
+    </message>
+    <message>
+        <source>There is no MIDI on this system: %1 cannot be opened.</source>
+        <translation type="unfinished">Níl MIDI ar an gcóras seo: ní féidir %1 a oscailt.</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>

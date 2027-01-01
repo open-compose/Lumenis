@@ -1772,6 +1772,18 @@
         <source>Export</source>
         <translation type="unfinished">Exporter</translation>
     </message>
+    <message>
+        <source>Choose the MIDI port the surface is on (the Controller setting&apos;s Port).</source>
+        <translation type="unfinished">Choisissez le port MIDI de la surface (le Port du réglage Controller).</translation>
+    </message>
+    <message>
+        <source>The MIDI port %1 cannot be opened.</source>
+        <translation type="unfinished">Le port MIDI %1 ne peut pas être ouvert.</translation>
+    </message>
+    <message>
+        <source>There is no MIDI on this system: %1 cannot be opened.</source>
+        <translation type="unfinished">Ce système n&apos;a pas de MIDI : %1 ne peut pas être ouvert.</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>

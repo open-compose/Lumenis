@@ -58,6 +58,8 @@ add_library(lumenis_media STATIC
     qt_reference.cpp
     capture.cpp
     video_input.cpp
+    midi.cpp
+    mackie_control.cpp
     xdcam_disk.cpp
     as11.cpp
     dcp.cpp
@@ -117,6 +119,8 @@ add_library(lumenis_media STATIC
     include/lumenis/media/qt_reference.h
     include/lumenis/media/capture.h
     include/lumenis/media/video_input.h
+    include/lumenis/media/midi.h
+    include/lumenis/media/mackie_control.h
     include/lumenis/media/xdcam_disk.h
     include/lumenis/media/as11.h
     include/lumenis/media/tape_deck.h
@@ -145,6 +149,12 @@ target_compile_definitions(lumenis_media PRIVATE LUMENIS_PATENT_CODECS=$<BOOL:${
 # Windows Media export (windows_media.cpp): Media Foundation's sink writer and encoders, part of Windows.
 if(WIN32)
     target_link_libraries(lumenis_media PRIVATE mf mfplat mfreadwrite mfuuid ole32)
+endif()
+# MIDI ports (midi.cpp, 16.6b): the multimedia MIDI API on Windows, CoreMIDI on macOS; Linux reads ALSA's device files.
+if(WIN32)
+    target_link_libraries(lumenis_media PRIVATE winmm)
+elseif(APPLE)
+    target_link_libraries(lumenis_media PRIVATE "-framework CoreMIDI" "-framework CoreFoundation")
 endif()
 # The OFX host's colour conversions (ocio_colour.cpp) use OpenColorIO when it was found; ocio_colour.h is the same either way.
 if(TARGET OpenColorIO::OpenColorIO)

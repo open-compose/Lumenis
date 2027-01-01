@@ -1,5 +1,6 @@
 lumenis_add_test(tst_media SOURCES tst_media.cpp LIBS lumenis::media)
 lumenis_add_test(tst_capture SOURCES tst_capture.cpp LIBS lumenis::media)
+lumenis_add_test(tst_mackie SOURCES tst_mackie.cpp LIBS lumenis::media)
 # coverArtAndOtherRates writes a file with an attached picture, which MediaWriter does not.
 target_link_libraries(tst_media PRIVATE FFmpeg::avformat FFmpeg::avcodec FFmpeg::avutil)
 target_compile_definitions(tst_media PRIVATE LUMENIS_PATENT_CODECS=$<BOOL:${LUMENIS_PATENT_CODECS}>)

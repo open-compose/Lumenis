@@ -124,7 +124,7 @@ TRADEMARKS_HEADING = "## Trademarks"
 # Names of other companies' products and technologies the guide may mention that tests/data/trademarks.json does not
 # hold (it lists marks that could collide with our own names); each needs its owner's notice too.
 OTHER_MARKS = ["macOS", "Finder", "Metal", "VideoToolbox", "Microsoft", "Windows", "File Explorer", "Direct3D", "Linux",
-               "GitHub", "AJA", "Blackmagic Design", "XAVC", "Vulkan", "OpenGL", "NVIDIA", "AMD", "Intel"]
+               "GitHub", "AJA", "Blackmagic Design", "XAVC", "Vulkan", "OpenGL", "NVIDIA", "AMD", "Intel", "Mackie"]
 
 
 def check_trademarks(text, problems):

@@ -39,10 +39,38 @@ The mixer's values, the track names, solo and mute and the play state go back (`
 `AudioMixer::valuesShown`, `soloMuteChanged` and play starting and stopping); a fader being held is left where the hand
 has it.
 
-## Still to come
+## MIDI (`src/media/midi.*`, 16.6b)
 
-16.6b, Mackie Control over MIDI as a provider of ours, needs the protocol's public description (the Logic Control
-manual's MIDI implementation, Apple's Control Surfaces Support guide) and a MIDI layer on each system.
+A port of ours is a MIDI input and output of one name (`media::midiPorts`, `openMidiPort`), through each system's own API,
+so nothing is bundled: Linux's ALSA raw MIDI device files (`/dev/snd/midiC<card>D<device>`, named from
+`/proc/asound/card<N>/id`) read on a thread of ours, macOS's CoreMIDI, Windows' multimedia MIDI API (winmm) with System
+Exclusive into driver buffers. `media::MidiParser` splits the bytes into whole messages (running status, SysEx, Real-Time
+bytes anywhere). Tests add virtual ports (`setVirtualMidiPort`), listed first.
 
-Test: `tst_control_surface` (a fake surface: the menus, opening on its port, faders, pans, solo and mute both ways, a
+## Mackie Control (`src/media/mackie_control.*`, 16.6b)
+
+`media::MackieControlProvider` offers "Mackie Control" on every MIDI port. The protocol is the one the Logic Control owner's
+manual publishes (Appendix B "Logic Control—MIDI Implementation", p.169-179, and Appendix C "Control Surface Layout and
+IDs", p.181-183; Logic Control and Mackie Control share it):
+
+* the header F0 00 00 66 <model>; on opening we send Device Query, and a Host Connection Query (01, serial number,
+  challenge) gets the Host Connection Reply (02, the serial number, the manual's response code, `mackieResponse`) in the
+  surface's own model;
+* faders are pitch bend on channels 0-7, the 10-bit position in the high bits (E<i> ll hh), both ways. The scale is ours:
+  the silk screen's marks (+6, +3, 0, -5 ... -50, -60 dB, -inf) evenly spaced and linear between them
+  (`mackieFaderDb`/`mackieFaderPosition`), as the manual gives the marks but not the law;
+* switches and LEDs are note messages by ID (90 <id> 7F/00): SOLO 08-0F, MUTE 10-17, SELECT 18-1F, fader touch 68-6F,
+  BANK 2E/2F (8 strips), CHANNEL 30/31 (one strip), F1-F8 36-3D, REWIND 5B, FAST FWD 5C, STOP 5D, PLAY 5E, RECORD 5F;
+  the other switches (Marker, Nudge, Cycle, Save, Undo, the cursor keys, Zoom, Scrub, User Switch A/B ...) are function
+  buttons by name, for Edit Settings to map;
+* V-Pots (B0 1<i> with a signed tick count) turn the pan, two steps a tick (ours), and their LED rings show it (B0 3<i>,
+  mode 0, positions 1-11); the jog wheel (B0 3C) steps frames;
+* the scribble strip is the LCD's upper line, 7 characters a strip with the first six used ("use only the first six
+  characters per channel", p.176); meters are D0 with levels 0-C (ours: -60 to 0 dBFS).
+
+Ours: the Logic Control modes the manual describes for Logic (views, assignments, automation modes) are not taken up; the
+Time Code display is left as it is. HUI is not offered: no maker's description of it is published.
+
+Tests: `tst_mackie` (the parser, the fader scale, the handshake and a session on a virtual port, each message both ways),
+`tst_control_surface` (a fake surface: the menus, opening on its port, faders, pans, solo and mute both ways, a
 mapped button, the jog wheel, banks, None closing it).

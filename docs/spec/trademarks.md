@@ -68,6 +68,9 @@ What we found and did:
   (Grass Valley's); Intensity (Blackmagic Design's). Some were names of formats and products we exchange files with:
   Final Cut Pro 7 XML, Apple ProRes, QuickTime, Photoshop, OpenGL and OMF. These are in `trademarks.json` as
   "descriptive" or "nominative", with the reason.
+* **Mackie Control** (16.6b, 2027-01-01): the Controller setting's surface that speaks the Mackie Control protocol is
+  named so, to say what it works with. MACKIE is LOUD Audio, LLC's registered mark (USPTO serial 86584181); Mackie Control
+  itself was not found registered. It is "nominative" in `trademarks.json` and attributed in the user guide.
 * **Two real findings, fixed.** The Title Tool's New Title dialog had a dimmed Marquee button, and the Title Style
   Sheet had Convert to Marquee. Marquee is Avid's registered mark (USPTO serial 75467275) for its own title
   application; both buttons are now left out. Transcode's "Frame Flex" check box (FrameFlex with a space) is now

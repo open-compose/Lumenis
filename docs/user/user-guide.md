@@ -297,9 +297,10 @@ CLF format cannot be installed. Cutthulhu built yourself with OpenColorIO instal
   `LUMENIS_TAPE_DECKS` environment variable, separated as in `PATH`. Clip > Batch Capture and Clip > Decompose work with
   the clips logged or captured from them.
 * **Audio Punch-In** records from your computer's sound input. macOS asks for permission the first time.
-* **Control surfaces**: Settings > User > Controller chooses one a plug-in module provides, and Edit Settings maps its
-  buttons to commands. Avid's own controllers (such as Avid Artist Color) use protocols Avid does not publish, so none are
-  built in.
+* **Control surfaces**: a surface that speaks Mackie Control over MIDI works directly: in Settings > User > Controller
+  choose Mackie Control and the MIDI port it is on, then Edit Settings maps its function buttons to commands. Its faders,
+  knobs, solo and mute buttons move the Audio Mixer, and its transport buttons and jog wheel play and step. Avid's own
+  controllers (such as Avid Artist Color) use protocols Avid does not publish, so they need a plug-in module.
 
 ## 12. When something goes wrong
 
@@ -358,4 +359,5 @@ AJA is a trademark of AJA Video Systems, Inc. Blackmagic Design is a trademark o
 trademark of Sony Group Corporation. Vulkan is a registered trademark of the Khronos Group Inc. OpenGL is a registered
 trademark of Hewlett Packard Enterprise, used under license by the Khronos Group Inc. NVIDIA is a trademark of NVIDIA
 Corporation. AMD is a trademark of Advanced Micro Devices, Inc. Intel is a trademark of Intel Corporation or its
-subsidiaries. Other names are trademarks of their respective owners.
+subsidiaries. Mackie and Mackie Control are trademarks of LOUD Audio, LLC. Other names are trademarks of their respective
+owners.

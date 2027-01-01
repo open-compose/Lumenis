@@ -6,6 +6,7 @@
 #include "lumenis/media/clap_host.h"
 #include "lumenis/media/ofx_host.h"
 #include "lumenis/media/tape_deck.h"
+#include "lumenis/media/mackie_control.h"
 #include "lumenis/media/transcription.h"
 #include "lumenis/media/diarization.h"
 #include "lumenis/media/xdcam_disk.h"
@@ -2707,6 +2708,8 @@ void registerProviders(ext::ProviderRegistry& registry) {
     // The Digital Cut tool's tapes kept in folders (docs/spec/digital-cut.md).
     registry.add(std::make_shared<FolderTapeDeckProvider>());
     registry.add(std::make_shared<FolderTapeCaptureProvider>());
+    // Mackie Control surfaces over MIDI (docs/spec/control-surfaces.md).
+    registry.add(std::make_shared<MackieControlProvider>());
     // Speech to text for transcripts through whisper.cpp's whisper-cli (docs/spec/transcripts.md).
     registry.add(std::make_shared<WhisperProvider>());
     // Who spoke when, for the transcripts' Speaker IDs, through lumenis-diarize on sherpa-onnx (docs/spec/diarization.md).
