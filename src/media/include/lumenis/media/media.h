@@ -360,6 +360,13 @@ private:
 // keyframe (DNx, ProRes). `settings` gives the format, metadata and options;
 // its codec fields are ignored but sourceRate. mxf_opatom files get the clip-wrapped label
 // and the settings' materialPackage and filePackage, as MediaWriter's do.
+// Insert Edit Export (Editing Guide p.505-506; ROADMAP 16.5): `replacement`, a movie of `frames` frames exported as
+// `original` was, written over frames [at, at + frames) of `original` in place: every stream's packets are copied, those
+// of the range taken from `replacement`. Both must have the same streams with the same codecs and formats, and the
+// picture an intra-frame codec (Avid DNx, AVC-Intra and XAVC Intra), so every frame stands alone. False, with `error`,
+// and `original` unchanged otherwise.
+bool spliceMovieFrames(const QString& original, const QString& replacement, std::int64_t at, QString* error = nullptr);
+
 bool copyVideoFrames(const QString& from, int stream, std::int64_t first, std::int64_t count, const QString& to,
                      const WriterSettings& settings, QString* error = nullptr);
 

@@ -96,6 +96,24 @@ in settings.json, dimmed elsewhere, and the export says why. Left out: the Legac
 (p.882-883, Microsoft's Windows Media Format SDK), the codec menu and two-pass VBR (ours: Windows Media Video 9, one
 pass, constant bit rate). Test `tst_movie_export windowsMedia` (Windows; skipped elsewhere).
 
+## Insert Edit Export (p.505-506; ROADMAP 16.5b)
+
+"You can perform a file-based insert edit to an already exported sequence ... on a sequence that has been exported as an
+OP1a MXF". File > Output > Insert Edit Export (`MainWindow::insertEditExport`, `src/ui/main_window_insert_edit.cpp`) takes
+the Timeline's sequence's IN to OUT, or without marks each spanned marker, asks for the MXF file (suggesting "the file
+most recently exported of the sequence", kept per sequence from Export to File), and shows its details with Use Selected
+Tracks and Include Inactive Audio Tracks. Each range is exported again as MXF OP1a with the Export setting's options into
+the temporary folder, then `media::spliceMovieFrames` writes the file anew with every stream's packets copied and those
+of the range taken from the export, and puts it in the file's place. The range's place in the file comes from the
+file's start timecode against the sequence's. The sound: "Media Composer will attempt to determine if the original export
+was done in direct out or by an audio mix, by comparing the tracks layout": as many channels as audio tracks is asked
+(Direct Out or Mixed, the override `directOut` giving MXF direct out), otherwise the channel count names the mix (1
+mono, 2 stereo, 6 5.1, 8 7.1). The splice refuses a file whose streams, codecs, rasters or profiles differ from the
+export's ("export with the settings the file was exported with") and long-GOP pictures: it needs intra-frame pictures,
+Avid DNx, AVC-Intra and XAVC Intra as the guide lists, and ours also Apple ProRes and JPEG 2000, which stand alone as well.
+Tests `tst_movie_export insertEdit` (picture and sound replaced in frames 4-6, the rest kept; past the end and another
+DNxHR refused) and `tst_movie_export_ui insertEditExport` (an overwrite marked and written into the exported file).
+
 ## QuickTime Reference (p.880, p.1173; ROADMAP 16.3c)
 
 "A QuickTime reference movie contains composition information but no movie data. Instead, the movie contains pointers to

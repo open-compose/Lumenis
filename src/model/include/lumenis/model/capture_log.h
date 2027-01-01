@@ -55,4 +55,13 @@ using DecomposeLookup = std::function<std::optional<BinItem>(const QString& binI
 DecomposeResult decompose(BinItem& sequence, const DecomposeLookup& lookup, const std::function<bool(const BinItem&)>& online,
                           const DecomposeOptions& options, const QStringList& names);
 
+// Clip > Modify > Modify Pulldown Phase (p.127): the pulldown phase of an NTSC film transfer's video frame, A, B, X, C or
+// D, from its 30 fps timecode (in frames) and `zero`, the phase of timecodes ending in 0 or 5 ("The A-frame pulldown
+// coincides with timecode ending in 0 and 5", p.126): the phases run A B X C D over five video frames.
+QChar pulldownPhaseAt(std::int64_t frame30, QChar zero);  // frame30: a 30 fps timecode's frames field is enough
+// The clip's Pullin from its start ("TC 30" when the bin has it, else Start for a clip at 29.97 or 30 fps). False, the
+// clip unchanged, for a clip without a 30 fps timecode or starting on an X frame ("If the pullin for the clip is the X
+// frame, you need to modify the timecode", p.210).
+bool setPulldownPhase(BinItem& clip, QChar zero);
+
 } // namespace lumenis::model

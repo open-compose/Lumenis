@@ -422,6 +422,7 @@ void CaptureTool::setClipName(const QString& name) { name_->setText(name); }
 void CaptureTool::setComment(const QString& text) { comment_->setText(text); }
 
 void CaptureTool::play() {
+    reverse_ = false;
     if (!deck_ || capturing_) return;
     const double rate = static_cast<double>(tape_.rateNum) / std::max(tape_.rateDen, 1);
     playTimer_->start(static_cast<int>(1000.0 / std::max(rate, 1.0)));
@@ -432,11 +433,12 @@ void CaptureTool::stop() { playTimer_->stop(); }
 bool CaptureTool::playing() const { return playTimer_->isActive(); }
 
 void CaptureTool::advance() {
-    if (position_ + 1 >= tape_.end) {
+    const std::int64_t next = position_ + (reverse_ ? -1 : 1);
+    if (next >= tape_.end || next < tape_.first) {
         stop();
         return;
     }
-    cue(position_ + 1);
+    cue(next);
 }
 
 void CaptureTool::setCapturing(bool on) {
@@ -465,6 +467,20 @@ void CaptureTool::keyPressEvent(QKeyEvent* event) {
     }
     if (event->key() == Qt::Key_Escape && capturing_) {
         stopRequested_ = true;
+        return;
+    }
+    // The J-K-L keys control the deck from the Capture tool (p.194).
+    if (event->key() == Qt::Key_L) {
+        play();
+        return;
+    }
+    if (event->key() == Qt::Key_K) {
+        stop();
+        return;
+    }
+    if (event->key() == Qt::Key_J) {
+        play();
+        reverse_ = true;
         return;
     }
     QWidget::keyPressEvent(event);

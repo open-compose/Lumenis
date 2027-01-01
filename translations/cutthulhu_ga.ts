@@ -1706,6 +1706,74 @@
         <source>Handle Length</source>
         <translation type="unfinished">Fad an Hanla</translation>
     </message>
+    <message>
+        <source>The sequence&apos;s tracks no longer match the exported file&apos;s.</source>
+        <translation type="unfinished">Ní mheaitseálann rianta an tseichimh rianta an chomhaid easpórtáilte a thuilleadh.</translation>
+    </message>
+    <message>
+        <source>The export does not match the file&apos;s format: export with the settings the file was exported with.</source>
+        <translation type="unfinished">Ní mheaitseálann an t-easpórtáil formáid an chomhaid: easpórtáil leis na socruithe lenar easpórtáladh an comhad.</translation>
+    </message>
+    <message>
+        <source>%1 has no picture.</source>
+        <translation type="unfinished">Níl pictiúr ag %1.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s pictures are long-GOP: an insert edit needs intra-frame pictures (Avid DNx, Apple ProRes, JPEG 2000, AVC-Intra or XAVC Intra).</source>
+        <translation type="unfinished">Is long-GOP iad pictiúir %1: teastaíonn pictiúir inmhíre le haghaidh eagarthóireachta ionsáite (Avid DNx, Apple ProRes, JPEG 2000, AVC-Intra nó XAVC Intra).</translation>
+    </message>
+    <message>
+        <source>There is nothing to insert.</source>
+        <translation type="unfinished">Níl aon rud le hionsá.</translation>
+    </message>
+    <message>
+        <source>The range to insert runs past the end of %1.</source>
+        <translation type="unfinished">Téann an raon le hionsá thar dheireadh %1.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s format cannot be written.</source>
+        <translation type="unfinished">Ní féidir formáid %1 a scríobh.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be replaced: is it open elsewhere?</source>
+        <translation type="unfinished">Ní féidir %1 a athsholáthar: an bhfuil sé oscailte in áit eile?</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export</source>
+        <translation type="unfinished">Easpórtáil Eagarthóireachta Isteach</translation>
+    </message>
+    <message>
+        <source>MXF files (*.mxf)</source>
+        <translation type="unfinished">Comhaid MXF (*.mxf)</translation>
+    </message>
+    <message>
+        <source>%1, %2 x %3</source>
+        <translation type="unfinished">%1, %2 x %3</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n audio channel(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n chainéal fuaime</numerusform>
+            <numerusform>%n chainéal fuaime</numerusform>
+            <numerusform>%n chainéal fuaime</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Starts at %1</source>
+        <translation type="unfinished">Tosaíonn ag %1</translation>
+    </message>
+    <message>
+        <source>Use Selected Tracks</source>
+        <translation type="unfinished">Úsáid na Rianta Roghnaithe</translation>
+    </message>
+    <message>
+        <source>Include Inactive Audio Tracks</source>
+        <translation type="unfinished">Cuir Rianta Fuaime Neamhghníomhacha san Áireamh</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished">Easpórtáil</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -10995,6 +11063,85 @@ The list is saved with the project via the Media Creation Settings.</source>
     </message>
 </context>
 <context>
+    <name>lumenis::ui::DeckController</name>
+    <message>
+        <source>Deck Controller</source>
+        <translation type="unfinished">Rialaitheoir deice</translation>
+    </message>
+    <message>
+        <source>Timecode display</source>
+        <translation type="unfinished">Taispeáint an chóid ama</translation>
+    </message>
+    <message>
+        <source>Timecode indicator</source>
+        <translation type="unfinished">Táscaire an chóid ama</translation>
+    </message>
+    <message>
+        <source>&lt;&lt;</source>
+        <translation type="unfinished">&lt;&lt;</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation type="unfinished">Athchas</translation>
+    </message>
+    <message>
+        <source>&lt;</source>
+        <translation type="unfinished">&lt;</translation>
+    </message>
+    <message>
+        <source>Step Backward</source>
+        <translation type="unfinished">Céim siar</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished">Stop</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation type="unfinished">Cuir ar Sos</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation type="unfinished">Seinn</translation>
+    </message>
+    <message>
+        <source>&gt;</source>
+        <translation type="unfinished">&gt;</translation>
+    </message>
+    <message>
+        <source>Step Forward</source>
+        <translation type="unfinished">Céim ar aghaidh</translation>
+    </message>
+    <message>
+        <source>&gt;&gt;</source>
+        <translation type="unfinished">&gt;&gt;</translation>
+    </message>
+    <message>
+        <source>Fast Forward</source>
+        <translation type="unfinished">Mearchasadh ar aghaidh</translation>
+    </message>
+    <message>
+        <source>Eject</source>
+        <translation type="unfinished">Díchuir</translation>
+    </message>
+    <message>
+        <source>Deck</source>
+        <translation type="unfinished">Deic</translation>
+    </message>
+    <message>
+        <source>Check Decks</source>
+        <translation type="unfinished">Seiceáil Deiceanna</translation>
+    </message>
+    <message>
+        <source>NO DECK</source>
+        <translation type="unfinished">GAN DEIC</translation>
+    </message>
+    <message>
+        <source>NO TAPE</source>
+        <translation type="unfinished">GAN TÉIP</translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::DecomposeDialog</name>
     <message>
         <source>Decompose</source>
@@ -16598,6 +16745,66 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
             <numerusform>Batch Capture: gabhadh %n ghearrthóg.</numerusform>
             <numerusform>Batch Capture: gabhadh %n ghearrthóg.</numerusform>
             <numerusform>Batch Capture: gabhadh %n ghearrthóg.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Modify Pulldown Phase</source>
+        <translation type="unfinished">Mionathraigh Pas an Tarraingthe Anuas</translation>
+    </message>
+    <message>
+        <source>Pulldown phase of timecodes ending in 0 or 5:</source>
+        <translation type="unfinished">Céim pulldown na gcód ama dar críoch 0 nó 5:</translation>
+    </message>
+    <message>
+        <source>Modify Pulldown Phase: %1 left as they were: clips with media must be unlinked first (Clip &gt; Modify &gt; Unlink Media), and a clip needs a 30 fps start timecode not on an X frame.</source>
+        <translation type="unfinished">Modify Pulldown Phase: fágadh %1 mar a bhí: caithfear gearrthóga le meáin a dhínascadh ar dtús (Clip &gt; Modify &gt; Unlink Media), agus teastaíonn cód ama tosaigh 30 fps nach bhfuil ar fhráma X ó ghearrthóg.</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export: load the sequence into the Timeline first.</source>
+        <translation type="unfinished">Insert Edit Export: lódáil an seicheamh isteach san Amlíne ar dtús.</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export: mark an IN and an OUT point, or add spanned markers, around the sections to replace.</source>
+        <translation type="unfinished">Insert Edit Export: marcáil pointe IN agus pointe OUT, nó cuir marcóirí réimse, timpeall na gcodanna le hathsholáthar.</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export: %1 is not an MXF file with picture.</source>
+        <translation type="unfinished">Insert Edit Export: ní comhad MXF le pictiúr é %1.</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export</source>
+        <translation type="unfinished">Easpórtáil Eagarthóireachta Isteach</translation>
+    </message>
+    <message>
+        <source>Was the file&apos;s sound exported as direct out audio or as a mix?</source>
+        <translation type="unfinished">Ar easpórtáladh fuaim an chomhaid mar fhuaim aschur díreach nó mar mheascán?</translation>
+    </message>
+    <message>
+        <source>Direct Out</source>
+        <translation type="unfinished">Aschur Díreach</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation type="unfinished">Measctha</translation>
+    </message>
+    <message numerus="yes">
+        <source>Insert Edit Export: the file&apos;s %n audio channel(s) match neither the sequence&apos;s tracks nor a mix.</source>
+        <translation type="unfinished">
+            <numerusform>Insert Edit Export: ní mheaitseálann %n chainéal fuaime an chomhaid rianta an tseichimh ná meascán.</numerusform>
+            <numerusform>Insert Edit Export: ní mheaitseálann %n chainéal fuaime an chomhaid rianta an tseichimh ná meascán.</numerusform>
+            <numerusform>Insert Edit Export: ní mheaitseálann %n chainéal fuaime an chomhaid rianta an tseichimh ná meascán.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Insert Edit Export: %1</source>
+        <translation type="unfinished">Insert Edit Export: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Insert Edit Export: %n section(s) of %1 replaced.</source>
+        <translation type="unfinished">
+            <numerusform>Insert Edit Export: athsholáthraíodh %n chuid de %1.</numerusform>
+            <numerusform>Insert Edit Export: athsholáthraíodh %n chuid de %1.</numerusform>
+            <numerusform>Insert Edit Export: athsholáthraíodh %n chuid de %1.</numerusform>
         </translation>
     </message>
 </context>

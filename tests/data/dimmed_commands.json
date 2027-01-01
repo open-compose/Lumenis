@@ -2,8 +2,6 @@
   "comment": "Commands dimmed on purpose (9.6; docs/spec/ui-inventory.md \"Unconnected items\"): declared and placed so the menus and palettes match the guides, but with no handler, so they stay dimmed. tst_command_wiring fails for any other command without a handler, and for an entry here that has one. Give each the reason; remove it when the command is made.",
   "commands": [
     {"id": "tools.video_input_tool", "reason": "Video input needs capture hardware (7.3c)."},
-    {"id": "tools.new_deck_controller", "reason": "Deck control needs a deck (7.3c)."},
-    {"id": "file.output.insert_edit_export", "reason": "Insert edit export writes to tape through a deck (7.3c)."},
     {"id": "composer.remote_play", "reason": "Remote Play drives a Pro Tools or other station over the network (no protocol documented)."},
     {"id": "file.output.send_to.make_new_bxf_template", "reason": "BXF templates are for Avid broadcast servers (no prior art or samples)."},
     {"id": "file.interplay_transfer.clear_status", "reason": "Interplay Transfer is Avid's shared-storage service."},
@@ -17,7 +15,6 @@
     {"id": "file.open_settings_file", "reason": "Settings files (.avs) wait for 3.5 (no prior art, samples or seat)."},
     {"id": "edit.enlarge_headframes", "reason": "HeadFrames are not made yet."},
     {"id": "edit.reduce_headframes", "reason": "HeadFrames are not made yet."},
-    {"id": "clip.modify.modify_pulldown_phase", "reason": "Pulldown phase is for clips captured from NTSC tape (7.3c)."},
     {"id": "clip.refresh_sequence.stereo_correction_effects", "reason": "Stereo correction effects are not made yet (8.6d3)."}
   ]
 }

@@ -14,12 +14,15 @@
 #include "lumenis/ui/bin_view.h"
 #include "lumenis/ui/capture_dialogs.h"
 #include "lumenis/ui/capture_tool.h"
+#include "lumenis/ui/deck_controller.h"
+#include "lumenis/ui/panels.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/media_frames.h"
 #include "lumenis/ui/settings.h"
 #include "lumenis/ui/tool_windows.h"
 
 #include <QApplication>
+#include <QInputDialog>
 #include <QFile>
 #include <QMessageBox>
 #include <QProgressDialog>
@@ -166,6 +169,78 @@ std::optional<model::BinItem> MainWindow::logFromTool() {
     captureTool_->setMarkIn(std::nullopt);
     captureTool_->setMarkOut(std::nullopt);
     return clip;
+}
+
+// ---------------------------------------------------------------- Deck Controller (p.94-95)
+
+DeckController* MainWindow::newDeckController() {
+    auto* controller = new DeckController(this);
+    controller->setAttribute(Qt::WA_DeleteOnClose);
+    controller->setDecks(providers_.usable<ext::CaptureDeckProvider>());
+    connect(controller, &DeckController::checkDecksRequested, this,
+            [this, controller] { controller->setDecks(providers_.usable<ext::CaptureDeckProvider>()); });
+    deckControllers_ << controller;
+    controller->setGeometry(fitOnScreen(QRect(geometry().center() - QPoint(220, 60), QSize(440, 120))));
+    controller->show();
+    keepOnScreen(controller);
+    return controller;
+}
+
+QList<DeckController*> MainWindow::deckControllers() const {
+    QList<DeckController*> out;
+    for (const QPointer<DeckController>& c : deckControllers_) {
+        if (c) out << c.data();
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------- Modify Pulldown Phase (p.127, p.209-210)
+
+int MainWindow::modifyPulldownPhase() {
+    BinView* view = binContainer_ ? binContainer_->activeView() : nullptr;
+    if (!view || view->selectedIds().isEmpty()) {
+        QApplication::beep();
+        return 0;
+    }
+    // "Select the correct pulldown phase for timecodes ending in 0 or 5" (p.127).
+    QChar zero = QLatin1Char('A');
+    if (pulldownPhaseHook_) {
+        zero = pulldownPhaseHook_();
+    } else {
+        bool ok = false;
+        const QString chosen = QInputDialog::getItem(this, tr("Modify Pulldown Phase"), tr("Pulldown phase of timecodes ending in 0 or 5:"),
+                                                     {QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("X"), QStringLiteral("C"),
+                                                      QStringLiteral("D")},
+                                                     0, false, &ok);
+        if (!ok || chosen.isEmpty()) return 0;
+        zero = chosen.at(0);
+    }
+    if (zero.isNull()) return 0;
+    const QString binId = view->document().nodeId();
+    int changed = 0;
+    QStringList refused;
+    for (const QString& id : view->selectedIds()) {
+        const model::BinItem* stored = view->document().bin().item(id);
+        if (!stored || (stored->kind != model::BinItemKind::MasterClip && stored->kind != model::BinItemKind::Subclip)) continue;
+        // "If you want to modify the pulldown phase after you capture, you must first unlink the clips" (p.127).
+        if (media::isLinked(*stored) && !frames_->isOffline(*stored)) {
+            refused << stored->name;
+            continue;
+        }
+        model::BinItem clip = *stored;
+        if (!model::setPulldownPhase(clip, zero)) {
+            refused << stored->name;
+            continue;
+        }
+        storeClip(binId, clip);
+        ++changed;
+    }
+    if (!refused.isEmpty()) {
+        reportFailure(this, tr("Modify Pulldown Phase: %1 left as they were: clips with media must be unlinked first (Clip > Modify > "
+                               "Unlink Media), and a clip needs a 30 fps start timecode not on an X frame.")
+                                .arg(refused.join(QStringLiteral(", "))));
+    }
+    return changed;
 }
 
 // ---------------------------------------------------------------- Decompose (p.185-186)

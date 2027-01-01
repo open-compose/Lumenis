@@ -179,4 +179,28 @@ DecomposeResult decompose(BinItem& sequenceItem, const DecomposeLookup& lookup, 
     return result;
 }
 
+QChar pulldownPhaseAt(std::int64_t frame30, QChar zero) {
+    static const QString cycle = QStringLiteral("ABXCD");
+    const qsizetype at = std::max<qsizetype>(cycle.indexOf(zero.toUpper()), 0);
+    const std::int64_t step = ((frame30 % 5) + 5) % 5;
+    return cycle.at(static_cast<qsizetype>((at + step) % 5));
+}
+
+bool setPulldownPhase(BinItem& clip, QChar zero) {
+    QString text = clip.fields.value(QStringLiteral("TC 30")).trimmed();
+    if (text.isEmpty()) {
+        const double fps = clip.editRate.toDouble();
+        if (fps < 29.9 || fps > 30.01) return false;
+        text = clip.fields.value(QStringLiteral("Start")).trimmed();
+    }
+    // The timecode's frame digits: "the last digit of its timecode" names the phase (p.209), with drop-frame too.
+    static const QRegularExpression tc(QStringLiteral("^\\d{1,2}[:;.]\\d{2}[:;.]\\d{2}[:;.](\\d{2})$"));
+    const auto m = tc.match(text);
+    if (!m.hasMatch()) return false;
+    const QChar phase = pulldownPhaseAt(m.captured(1).toInt(), zero);
+    if (phase == QLatin1Char('X')) return false;
+    clip.fields.insert(QStringLiteral("Pullin"), QString(phase));
+    return true;
+}
+
 } // namespace lumenis::model

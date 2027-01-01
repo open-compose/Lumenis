@@ -1705,6 +1705,73 @@
         <source>Handle Length</source>
         <translation type="unfinished">Lunghezza maniglie</translation>
     </message>
+    <message>
+        <source>The sequence&apos;s tracks no longer match the exported file&apos;s.</source>
+        <translation type="unfinished">Le tracce della sequenza non corrispondono più a quelle del file esportato.</translation>
+    </message>
+    <message>
+        <source>The export does not match the file&apos;s format: export with the settings the file was exported with.</source>
+        <translation type="unfinished">L&apos;esportazione non corrisponde al formato del file: esporta con le impostazioni con cui il file è stato esportato.</translation>
+    </message>
+    <message>
+        <source>%1 has no picture.</source>
+        <translation type="unfinished">%1 non ha immagine.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s pictures are long-GOP: an insert edit needs intra-frame pictures (Avid DNx, Apple ProRes, JPEG 2000, AVC-Intra or XAVC Intra).</source>
+        <translation type="unfinished">Le immagini di %1 sono long-GOP: un montaggio a inserimento richiede immagini intra-frame (Avid DNx, Apple ProRes, JPEG 2000, AVC-Intra o XAVC Intra).</translation>
+    </message>
+    <message>
+        <source>There is nothing to insert.</source>
+        <translation type="unfinished">Non c&apos;è nulla da inserire.</translation>
+    </message>
+    <message>
+        <source>The range to insert runs past the end of %1.</source>
+        <translation type="unfinished">L&apos;intervallo da inserire va oltre la fine di %1.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s format cannot be written.</source>
+        <translation type="unfinished">Impossibile scrivere il formato di %1.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be replaced: is it open elsewhere?</source>
+        <translation type="unfinished">Impossibile sostituire %1: è aperto altrove?</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export</source>
+        <translation type="unfinished">Esportazione con insert edit</translation>
+    </message>
+    <message>
+        <source>MXF files (*.mxf)</source>
+        <translation type="unfinished">File MXF (*.mxf)</translation>
+    </message>
+    <message>
+        <source>%1, %2 x %3</source>
+        <translation type="unfinished">%1, %2 x %3</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n audio channel(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n canale audio</numerusform>
+            <numerusform>%n canali audio</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Starts at %1</source>
+        <translation type="unfinished">Inizia a %1</translation>
+    </message>
+    <message>
+        <source>Use Selected Tracks</source>
+        <translation type="unfinished">Usa tracce selezionate</translation>
+    </message>
+    <message>
+        <source>Include Inactive Audio Tracks</source>
+        <translation type="unfinished">Includi tracce audio inattive</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation type="unfinished">Esporta</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -10991,6 +11058,85 @@ The list is saved with the project via the Media Creation Settings.</source>
     </message>
 </context>
 <context>
+    <name>lumenis::ui::DeckController</name>
+    <message>
+        <source>Deck Controller</source>
+        <translation type="unfinished">Controller del deck</translation>
+    </message>
+    <message>
+        <source>Timecode display</source>
+        <translation type="unfinished">Visualizzazione timecode</translation>
+    </message>
+    <message>
+        <source>Timecode indicator</source>
+        <translation type="unfinished">Indicatore timecode</translation>
+    </message>
+    <message>
+        <source>&lt;&lt;</source>
+        <translation type="unfinished">&lt;&lt;</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation type="unfinished">Riavvolgi</translation>
+    </message>
+    <message>
+        <source>&lt;</source>
+        <translation type="unfinished">&lt;</translation>
+    </message>
+    <message>
+        <source>Step Backward</source>
+        <translation type="unfinished">Passo indietro</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished">Stop</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation type="unfinished">Pausa</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation type="unfinished">Riproduci</translation>
+    </message>
+    <message>
+        <source>&gt;</source>
+        <translation type="unfinished">&gt;</translation>
+    </message>
+    <message>
+        <source>Step Forward</source>
+        <translation type="unfinished">Passo avanti</translation>
+    </message>
+    <message>
+        <source>&gt;&gt;</source>
+        <translation type="unfinished">&gt;&gt;</translation>
+    </message>
+    <message>
+        <source>Fast Forward</source>
+        <translation type="unfinished">Avanti veloce</translation>
+    </message>
+    <message>
+        <source>Eject</source>
+        <translation type="unfinished">Espelli</translation>
+    </message>
+    <message>
+        <source>Deck</source>
+        <translation type="unfinished">Deck</translation>
+    </message>
+    <message>
+        <source>Check Decks</source>
+        <translation type="unfinished">Verifica deck</translation>
+    </message>
+    <message>
+        <source>NO DECK</source>
+        <translation type="unfinished">NESSUN DECK</translation>
+    </message>
+    <message>
+        <source>NO TAPE</source>
+        <translation type="unfinished">NESSUN NASTRO</translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::DecomposeDialog</name>
     <message>
         <source>Decompose</source>
@@ -16541,6 +16687,64 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
         <translation type="unfinished">
             <numerusform>Batch Capture: %n clip acquisita.</numerusform>
             <numerusform>Batch Capture: %n clip acquisite.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Modify Pulldown Phase</source>
+        <translation type="unfinished">Modifica fase pulldown</translation>
+    </message>
+    <message>
+        <source>Pulldown phase of timecodes ending in 0 or 5:</source>
+        <translation type="unfinished">Fase di pulldown dei timecode che finiscono per 0 o 5:</translation>
+    </message>
+    <message>
+        <source>Modify Pulldown Phase: %1 left as they were: clips with media must be unlinked first (Clip &gt; Modify &gt; Unlink Media), and a clip needs a 30 fps start timecode not on an X frame.</source>
+        <translation type="unfinished">Modify Pulldown Phase: %1 lasciate come erano: le clip con media vanno prima scollegate (Clip &gt; Modify &gt; Unlink Media) e una clip ha bisogno di un timecode iniziale a 30 fps non su un fotogramma X.</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export: load the sequence into the Timeline first.</source>
+        <translation type="unfinished">Insert Edit Export: carica prima la sequenza nella Timeline.</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export: mark an IN and an OUT point, or add spanned markers, around the sections to replace.</source>
+        <translation type="unfinished">Insert Edit Export: imposta un punto IN e uno OUT, o marcatori estesi, attorno alle sezioni da sostituire.</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export: %1 is not an MXF file with picture.</source>
+        <translation type="unfinished">Insert Edit Export: %1 non è un file MXF con immagine.</translation>
+    </message>
+    <message>
+        <source>Insert Edit Export</source>
+        <translation type="unfinished">Esportazione con insert edit</translation>
+    </message>
+    <message>
+        <source>Was the file&apos;s sound exported as direct out audio or as a mix?</source>
+        <translation type="unfinished">L&apos;audio del file è stato esportato in uscita diretta o come mix?</translation>
+    </message>
+    <message>
+        <source>Direct Out</source>
+        <translation type="unfinished">Uscita diretta</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation type="unfinished">Misto</translation>
+    </message>
+    <message numerus="yes">
+        <source>Insert Edit Export: the file&apos;s %n audio channel(s) match neither the sequence&apos;s tracks nor a mix.</source>
+        <translation type="unfinished">
+            <numerusform>Insert Edit Export: il %n canale audio del file non corrisponde né alle tracce della sequenza né a un mix.</numerusform>
+            <numerusform>Insert Edit Export: i %n canali audio del file non corrispondono né alle tracce della sequenza né a un mix.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Insert Edit Export: %1</source>
+        <translation type="unfinished">Insert Edit Export: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Insert Edit Export: %n section(s) of %1 replaced.</source>
+        <translation type="unfinished">
+            <numerusform>Insert Edit Export: %n sezione di %1 sostituita.</numerusform>
+            <numerusform>Insert Edit Export: %n sezioni di %1 sostituite.</numerusform>
         </translation>
     </message>
 </context>

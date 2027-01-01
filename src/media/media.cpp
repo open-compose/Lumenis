@@ -11,6 +11,7 @@
 #include "lumenis/media/xdcam_disk.h"
 
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFile>
 #include <QHash>
 #include <QFileInfo>
@@ -2403,6 +2404,164 @@ bool copyVideoFrames(const QString& from, int stream, std::int64_t first, std::i
     if ((opAtom || (settings.format == QLatin1String("mxf") && packages)) &&
         !fixOpAtom(to, settings.materialPackage, settings.filePackage, opAtom, opAtom && settings.op1aLabel)) {
         return failed(QStringLiteral("cannot finish the MXF's labels and package IDs"));
+    }
+    return true;
+}
+
+bool spliceMovieFrames(const QString& original, const QString& replacement, std::int64_t at, QString* error) {
+    auto failed = [&](const QString& text) {
+        setError(error, text);
+        return false;
+    };
+    Input in = openInput(original, error);
+    if (!in) return false;
+    Input with = openInput(replacement, error);
+    if (!with) return false;
+    if (in->nb_streams != with->nb_streams) return failed(QObject::tr("The sequence's tracks no longer match the exported file's."));
+    int video = -1;
+    for (unsigned i = 0; i < in->nb_streams; ++i) {
+        const AVCodecParameters* a = in->streams[i]->codecpar;
+        const AVCodecParameters* b = with->streams[i]->codecpar;
+        bool same = a->codec_type == b->codec_type && a->codec_id == b->codec_id;
+        if (a->codec_type == AVMEDIA_TYPE_VIDEO) {
+            if (video < 0) video = static_cast<int>(i);
+            same = same && a->width == b->width && a->height == b->height && a->profile == b->profile;
+        } else if (a->codec_type == AVMEDIA_TYPE_AUDIO) {
+            same = same && a->sample_rate == b->sample_rate && a->ch_layout.nb_channels == b->ch_layout.nb_channels;
+        }
+        if (!same) return failed(QObject::tr("The export does not match the file's format: export with the settings the file was "
+                                             "exported with."));
+    }
+    if (video < 0) return failed(QObject::tr("%1 has no picture.").arg(QFileInfo(original).fileName()));
+    const AVCodecParameters* picture = in->streams[video]->codecpar;
+    // Frame-exact only where each frame stands alone: DNx, ProRes and JPEG 2000 always, H.264 in its Intra profiles
+    // (AVC-Intra, XAVC Intra); not the long-GOP XDCAM and AVC.
+    constexpr int kH264Intra = 1 << 11; // AV_PROFILE_H264_INTRA
+    const bool intra = picture->codec_id == AV_CODEC_ID_DNXHD || picture->codec_id == AV_CODEC_ID_PRORES ||
+                       picture->codec_id == AV_CODEC_ID_JPEG2000 ||
+                       (picture->codec_id == AV_CODEC_ID_H264 && picture->profile != AV_PROFILE_UNKNOWN && (picture->profile & kH264Intra));
+    if (!intra) {
+        return failed(QObject::tr("%1's pictures are long-GOP: an insert edit needs intra-frame pictures (Avid DNx, Apple ProRes, JPEG 2000, AVC-Intra or XAVC Intra).")
+                          .arg(QFileInfo(original).fileName()));
+    }
+    const AVRational rate = videoRate(in->streams[video]);
+    const AVRational frameBase{rate.den, rate.num};
+    // The replacement's packets, by stream.
+    std::vector<std::vector<AVPacket*>> replaced(in->nb_streams);
+    struct Freer {
+        std::vector<std::vector<AVPacket*>>* lists;
+        ~Freer() {
+            for (auto& l : *lists) {
+                for (AVPacket* p : l) av_packet_free(&p);
+            }
+        }
+    } freer{&replaced};
+    std::vector<std::int64_t> firstPts(in->nb_streams, AV_NOPTS_VALUE);
+    AVPacket* packet = av_packet_alloc();
+    while (av_read_frame(with.get(), packet) >= 0) {
+        const auto s = static_cast<std::size_t>(packet->stream_index);
+        if (s < replaced.size()) {
+            if (firstPts[s] == AV_NOPTS_VALUE) firstPts[s] = packet->pts == AV_NOPTS_VALUE ? packet->dts : packet->pts;
+            replaced[s].push_back(av_packet_clone(packet));
+        }
+        av_packet_unref(packet);
+    }
+    const auto frames = static_cast<std::int64_t>(replaced[static_cast<std::size_t>(video)].size());
+    if (frames == 0) {
+        av_packet_free(&packet);
+        return failed(QObject::tr("There is nothing to insert."));
+    }
+    // A stream's packet's frame: where its time falls.
+    auto frameOf = [&](const AVStream* st, std::int64_t pts) {
+        return av_rescale_q_rnd(pts - (st->start_time == AV_NOPTS_VALUE ? 0 : st->start_time), st->time_base, frameBase,
+                                static_cast<AVRounding>(AV_ROUND_DOWN | AV_ROUND_PASS_MINMAX));
+    };
+    const std::int64_t length = in->streams[video]->nb_frames > 0 ? in->streams[video]->nb_frames
+                                : in->duration > 0               ? av_rescale_q(in->duration, AV_TIME_BASE_Q, frameBase)
+                                                                 : -1;
+    if (at < 0 || (length >= 0 && at + frames > length)) {
+        av_packet_free(&packet);
+        return failed(QObject::tr("The range to insert runs past the end of %1.").arg(QFileInfo(original).fileName()));
+    }
+    const QString temp = original + QStringLiteral(".insert");
+    AVFormatContext* out = nullptr;
+    const QByteArray file = temp.toUtf8();
+    if (avformat_alloc_output_context2(&out, nullptr, in->iformat->name && QByteArray(in->iformat->name).contains("mxf") ? "mxf" : nullptr,
+                                       original.toUtf8().constData()) < 0 ||
+        !out) {
+        av_packet_free(&packet);
+        return failed(QObject::tr("%1's format cannot be written.").arg(QFileInfo(original).fileName()));
+    }
+    struct Closer {
+        AVFormatContext* out;
+        ~Closer() {
+            if (out->pb && !(out->oformat->flags & AVFMT_NOFILE)) avio_closep(&out->pb);
+            avformat_free_context(out);
+        }
+    } closer{out};
+    av_dict_copy(&out->metadata, in->metadata, 0);
+    for (unsigned i = 0; i < in->nb_streams; ++i) {
+        AVStream* ost = avformat_new_stream(out, nullptr);
+        if (!ost || avcodec_parameters_copy(ost->codecpar, in->streams[i]->codecpar) < 0) {
+            av_packet_free(&packet);
+            return failed(QStringLiteral("out of memory"));
+        }
+        ost->codecpar->codec_tag = 0;
+        ost->time_base = in->streams[i]->time_base;
+        ost->avg_frame_rate = in->streams[i]->avg_frame_rate;
+        av_dict_copy(&ost->metadata, in->streams[i]->metadata, 0);
+    }
+    int rc = avio_open(&out->pb, file.constData(), AVIO_FLAG_WRITE);
+    if (rc < 0 || avformat_write_header(out, nullptr) < 0) {
+        av_packet_free(&packet);
+        QFile::remove(temp);
+        return failed(QObject::tr("%1 cannot be written.").arg(QDir::toNativeSeparators(temp)));
+    }
+    bool ok = true;
+    std::vector<bool> inserted(in->nb_streams, false);
+    auto insert = [&](unsigned s) {
+        if (inserted[s]) return;
+        inserted[s] = true;
+        const AVStream* ist = in->streams[s];
+        const AVStream* rst = with->streams[s];
+        const std::int64_t offset = av_rescale_q(at, frameBase, ist->time_base) + (ist->start_time == AV_NOPTS_VALUE ? 0 : ist->start_time);
+        for (AVPacket* p : replaced[s]) {
+            AVPacket* copy = av_packet_clone(p);
+            const std::int64_t from = firstPts[s] == AV_NOPTS_VALUE ? 0 : firstPts[s];
+            if (copy->pts != AV_NOPTS_VALUE) copy->pts = av_rescale_q(copy->pts - from, rst->time_base, ist->time_base) + offset;
+            if (copy->dts != AV_NOPTS_VALUE) copy->dts = av_rescale_q(copy->dts - from, rst->time_base, ist->time_base) + offset;
+            copy->duration = av_rescale_q(copy->duration, rst->time_base, ist->time_base);
+            copy->pos = -1;
+            if (av_interleaved_write_frame(out, copy) < 0) ok = false;
+            av_packet_free(&copy);
+        }
+    };
+    while (ok && av_read_frame(in.get(), packet) >= 0) {
+        const auto s = static_cast<unsigned>(packet->stream_index);
+        if (s < in->nb_streams) {
+            const std::int64_t t = packet->pts == AV_NOPTS_VALUE ? packet->dts : packet->pts;
+            const std::int64_t f = frameOf(in->streams[s], t);
+            if (f >= at) insert(s);
+            if (f < at || f >= at + frames) {
+                packet->pos = -1;
+                if (av_interleaved_write_frame(out, packet) < 0) ok = false;
+            }
+        }
+        av_packet_unref(packet);
+    }
+    for (unsigned s = 0; s < in->nb_streams; ++s) insert(s);
+    av_packet_free(&packet);
+    rc = av_write_trailer(out);
+    avio_closep(&out->pb);
+    in.reset();
+    with.reset();
+    if (!ok || rc < 0) {
+        QFile::remove(temp);
+        return failed(QObject::tr("%1 cannot be written.").arg(QDir::toNativeSeparators(temp)));
+    }
+    if (!QFile::remove(original) || !QFile::rename(temp, original)) {
+        QFile::remove(temp);
+        return failed(QObject::tr("%1 cannot be replaced: is it open elsewhere?").arg(QDir::toNativeSeparators(original)));
     }
     return true;
 }

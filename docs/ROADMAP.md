@@ -2501,7 +2501,9 @@ naming the flags); they stay dimmed until a public description or a vendor modul
 export only. 16.5 is in parts: 16.5a, the Capture tool with Capture and Log modes, Batch Capture and Decompose
 (docs/spec/capture.md: play decks `ext::CaptureDeckProvider` with the folder tapes built in, `media::captureClip`,
 `model::loggedClip`/`decompose`, `src/ui/capture_tool.*`, `main_window_capture.cpp`; tests `tst_capture`,
-`tst_capture_ui`), is done.
+`tst_capture_ui`), is done. 16.5b, the Deck Controller and J-K-L (`src/ui/deck_controller.*`), Insert Edit Export
+(`media::spliceMovieFrames`, `main_window_insert_edit.cpp`; docs/spec/movie-export.md) and Modify Pulldown Phase
+(`model::setPulldownPhase`), is done.
 
 ## 6. Immediate next steps
 

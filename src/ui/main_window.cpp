@@ -6134,6 +6134,8 @@ bool MainWindow::writeExport(const ExportSelection& chosen, QString path) {
             QString why;
             if (exportMovieFile(selected.at(i), doc.nodeId(), to, format, &why)) {
                 ++count;
+                // Insert Edit Export offers "the file most recently exported of the sequence" (p.506).
+                if (format == QLatin1String("op1a")) lastMxfExport_.insert(selected.at(i).id, to);
                 // Console only: where the export was written.
                 ConsoleLog::instance().append(tr("Export to File: %1").arg(QDir::toNativeSeparators(to)));
             } else {
@@ -7051,6 +7053,11 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
         if (shown->in) start = std::clamp<std::int64_t>(*shown->in, 0, end);
         if (shown->out) end = std::clamp<std::int64_t>(*shown->out + 1, start, end);
     }
+    // Insert Edit Export's range (insertEditExport()).
+    if (exportOverride_.contains(QStringLiteral("rangeStart"))) {
+        start = std::clamp<std::int64_t>(exportOverride_.value(QStringLiteral("rangeStart")).toInteger(), 0, end);
+        end = std::clamp<std::int64_t>(exportOverride_.value(QStringLiteral("rangeEnd")).toInteger(), start, end);
+    }
     if (end <= start) return fail(tr("There is nothing to export."));
     // Use Selected Tracks: "the tracks that are enabled in the Timeline" (p.1175), for the sequence in the Record
     // monitor; every track otherwise. Inactive audio tracks only with Include Inactive Audio Tracks.
@@ -7186,7 +7193,8 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
     request.clips = [this](const QString& bin, const QString& clipId) { return composer_->resolve(bin, clipId); };
     // Direct Out (the MOV and MP4 tab's Audio Format, p.877-879): each monitored track's channels as the movie's, in track
     // order, with no mix or pan (MixdownRequest::direct).
-    if (!sound && !mxf && layout == QLatin1String("direct")) {
+    // Insert Edit Export into a file exported with direct out audio (p.506) takes direct out in MXF too.
+    if (!sound && ((!mxf && layout == QLatin1String("direct")) || exportOverride_.value(QStringLiteral("directOut")).toBool())) {
         request.direct = true;
         const auto outputs = media::directOutChannels(request);
         if (outputs.isEmpty()) request.direct = false; // no sound tracks: the stereo silence
@@ -10056,6 +10064,9 @@ void MainWindow::installPanelHandlers() {
     // Clip > Batch Import (p.1098) and Batch Re-import (p.230, p.234): the same reimport.
     handle("clip.batch_import", [this] { batchImport(); });
     handle("clip.batch_capture", [this] { batchCapture(); });
+    handle("file.output.insert_edit_export", [this] { insertEditExport(); });
+    handle("clip.modify.modify_pulldown_phase", [this] { modifyPulldownPhase(); });
+    handle("tools.new_deck_controller", [this] { newDeckController(); });
     handle("clip.decompose", [this] { decomposeSelection(); });
     handle("file.input.tape_capture", [this] { openCaptureTool(); });
     handle("bin.go_to_capture_mode", [this] { openCaptureTool(); });

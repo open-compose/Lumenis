@@ -91,8 +91,10 @@ add_library(lumenis_ui STATIC
     main_window_updates.cpp
     main_window_reference.cpp
     main_window_capture.cpp
+    main_window_insert_edit.cpp
     capture_tool.cpp
     capture_dialogs.cpp
+    deck_controller.cpp
     imf_window.cpp
     update_check.cpp
     user_guide.cpp
@@ -197,6 +199,7 @@ add_library(lumenis_ui STATIC
     include/lumenis/ui/digital_cut_tool.h
     include/lumenis/ui/capture_tool.h
     include/lumenis/ui/capture_dialogs.h
+    include/lumenis/ui/deck_controller.h
     include/lumenis/ui/video_output_tool.h
     include/lumenis/ui/subcap_dialogs.h
     include/lumenis/ui/ancdata_import_dialog.h

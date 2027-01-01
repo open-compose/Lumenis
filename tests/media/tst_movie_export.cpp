@@ -567,6 +567,72 @@ private slots:
 
     // QuickTime Reference (p.880; 16.3c): a movie of pointers into the media files, a few kilobytes, that FFmpeg (as
     // QuickTime) follows to the frames and sound it names; what it cannot point at is refused.
+    // Insert Edit Export (p.505-506; 16.5b): three frames exported as the OP1a file was, spliced over its frames 4-6,
+    // the picture and the sound replaced there and kept elsewhere; a range past the end and another format refused.
+    void insertEdit() {
+        QTemporaryDir dir;
+        auto levelSound = [](float level) {
+            return [level](std::int64_t, int count, std::vector<std::vector<float>>& out) {
+                out.assign(2, std::vector<float>(static_cast<std::size_t>(count), level));
+            };
+        };
+        MovieSource ten = source(10, QSize(256, 144));
+        ten.picture = [](std::int64_t f) {
+            QImage image(256, 144, QImage::Format_RGB32);
+            const int v = static_cast<int>(20 * f + 20);
+            image.fill(qRgb(v, v, v));
+            return image;
+        };
+        ten.sound = levelSound(0.0f);
+        MovieExportOptions o;
+        o.container = MovieContainer::Mxf;
+        o.compression = QStringLiteral("dnxhr_lb");
+        o.audioChannels = 2;
+        const QString file = dir.filePath(QStringLiteral("Show.mxf"));
+        QString error;
+        QVERIFY2(exportMovie(file, ten, o, {}, &error), qPrintable(error));
+        MovieSource three = ten;
+        three.frames = 3;
+        three.picture = [](std::int64_t) {
+            QImage image(256, 144, QImage::Format_RGB32);
+            image.fill(qRgb(250, 250, 250));
+            return image;
+        };
+        three.sound = levelSound(0.5f);
+        const QString part = dir.filePath(QStringLiteral("part.mxf"));
+        QVERIFY2(exportMovie(part, three, o, {}, &error), qPrintable(error));
+        QVERIFY2(spliceMovieFrames(file, part, 4, &error), qPrintable(error));
+        const auto after = probe(file);
+        QVERIFY(after && after->firstVideo());
+        QCOMPARE(after->firstVideo()->codec, QStringLiteral("dnxhd"));
+        QCOMPARE(after->audio().size(), std::size_t(1));
+        {
+            VideoReader reader;
+            QVERIFY(reader.open(file));
+            auto grey = [&](std::int64_t f) { return qRed(reader.frame(f).pixel(128, 72)); };
+            QVERIFY2(std::abs(grey(3) - 80) <= 8, qPrintable(QString::number(grey(3))));
+            QVERIFY2(std::abs(grey(4) - 250) <= 8, qPrintable(QString::number(grey(4))));
+            QVERIFY2(std::abs(grey(6) - 250) <= 8, qPrintable(QString::number(grey(6))));
+            QVERIFY2(std::abs(grey(7) - 160) <= 8, qPrintable(QString::number(grey(7))));
+            QVERIFY2(std::abs(grey(9) - 200) <= 8, qPrintable(QString::number(grey(9))));
+            AudioReader heard;
+            QVERIFY(heard.open(file));
+            // Frame 5's sound is the replacement's, frames 3 and 8 the original's silence; every sample is there.
+            const auto inside = heard.samples(5 * 1920 + 100, 1);
+            QVERIFY(!inside.empty() && std::abs(inside.front() - 0.5f) < 0.01f);
+            QVERIFY(std::abs(heard.samples(3 * 1920 + 100, 1).front()) < 0.01f);
+            QVERIFY(std::abs(heard.samples(8 * 1920 + 100, 1).front()) < 0.01f);
+            QCOMPARE(heard.samples(0, 10 * 1920).size(), std::size_t(10 * 1920 * 2));
+        }
+        // Past the end, or another format, is refused and the file stays.
+        QVERIFY(!spliceMovieFrames(file, part, 8, &error));
+        MovieExportOptions sq = o;
+        sq.compression = QStringLiteral("dnxhr_sq");
+        QVERIFY2(exportMovie(part, three, sq, {}, &error), qPrintable(error));
+        QVERIFY(!spliceMovieFrames(file, part, 0, &error));
+        QVERIFY(probe(file));
+    }
+
     void qtReference() {
         QTemporaryDir dir;
         // Ten frames, frame f grey 20f + 20; DNxHR LB in a MOV; the sound a 24-bit mono WAV.

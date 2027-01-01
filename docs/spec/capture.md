@@ -72,13 +72,31 @@ A clip imported from a file keeps its file as the source, for Batch Import.
 Ours: Expert Decompose (target formats, p.184-187) and All clips in a group edit in Decompose (new clips for a group's
 angles need new groups) are left for later.
 
+## The Deck Controller (p.94-95, p.194; 16.5b)
+
+Tools > New Deck Controller opens a Deck Controller window (`src/ui/deck_controller.*`, `MainWindow::newDeckController`),
+as many as asked for: the timecode display ("NO DECK" without a deck, "NO TAPE" after Eject), the timecode indicator lit
+green while the tape plays, rewind, step backward, stop, pause, play, step forward, fast forward and Eject, and the Deck menu
+with Check Decks. J-K-L control the deck there and in the Capture tool (p.194): L plays and again plays faster, J plays
+backward, K stops. Ours: no "Power Off" or "Local" (the folder tapes have neither).
+
+## Modify Pulldown Phase (p.126-127, p.209-210; 16.5b)
+
+Clip > Modify > Modify Pulldown Phase asks for "the correct pulldown phase for timecodes ending in 0 or 5" and sets each
+selected clip's Pullin from its start (`model::setPulldownPhase`): the phases run A B X C D over five video frames
+(`model::pulldownPhaseAt`) from the chosen one at frames ending in 0 or 5, read from the timecode's last digits (so drop
+frame works too). The clip's TC 30 column is used when it has one, else Start for a clip at 29.97 or 30 fps. Clips with
+media are refused ("you must first unlink the clips", p.127), as is a clip starting on an X frame (p.210). We have no Film
+and 24p setting, so the dialog starts at A.
+
 ## Not yet
 
-The Deck Controller and Deck Configuration (p.141-143, p.194-195), Insert Edit export, Modify Pulldown Phase, Autocapture,
+Deck Configuration (p.141-143), Autocapture,
 Frame Chase, Alternate Source Capture, Quick Record, scheduled captures, capture to the Timeline, Confidence View, the
-Video Input tool, Generate LTC on Playback and the MultiCam client monitor: 16.5's later parts (ROADMAP).
+Video Input tool, Generate LTC on Playback and the MultiCam client monitor: 16.5's later parts (ROADMAP). Insert Edit
+Export is in docs/spec/movie-export.md.
 
 Tests: `tst_capture` (the folder tape read back, black where blank, a capture's frames, channel, Start and Tape, stopping
 on the fly), `tst_capture_ui` (the tool's deck, tape, marks and duration, a capture and a logged clip into the bin, Batch
 Capture from two decks with Mounted, Offline media only, Decompose with handles into a new sequence and Batch Capture of its
-clip).
+clip, the Deck Controller and J-K-L, Modify Pulldown Phase), `tst_capture pulldownPhase`.

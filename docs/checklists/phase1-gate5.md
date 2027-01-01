@@ -75,7 +75,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Output > Export to Device > P2 |  | p.901 | works | ☐ | | |
 | Output > Export to Device > XDCAM |  | p.883 | works | ☐ | | |
 | Output > Digital Cut |  | p.912 | works | ☐ | | |
-| Output > Insert Edit Export |  | p.506 | *later* | ☐ | | |
+| Output > Insert Edit Export |  | p.506 | works | ☐ | | |
 | Output > Send To > Make New |  | p.866 | works | ☐ | | |
 | Output > Send To > Make New BXF Template |  | p.906 | *later* | ☐ | | |
 | Media > Media Creation Settings | Ctrl+5 | p.137 | works | ☐ | | |
@@ -183,7 +183,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Unlock Tracks |  | p.634 | works | ☐ | | |
 | Loop Selected Clips |  | p.393 | works | ☐ | | |
 | Modify > Modify Clip |  | p.279 | works | ☐ | | |
-| Modify > Modify Pulldown Phase |  | p.127 | *later* | ☐ | | |
+| Modify > Modify Pulldown Phase |  | p.127 | works | ☐ | | |
 | Modify > Unlink Media |  | p.210 | works | ☐ | | |
 | Read Audio Timecode |  | p.668 | works | ☐ | | |
 | Recreate Title Media |  | p.475 | works | ☐ | | |
@@ -267,7 +267,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | List Tool |  | p.944 | works | ☐ | | |
 | Markers |  | p.416 | works | ☐ | | |
 | Media Tool |  | p.346 | works | ☐ | | |
-| New Deck Controller |  | p.95 | *later* | ☐ | | |
+| New Deck Controller |  | p.95 | works | ☐ | | |
 | NRCS Tool |  | p.1006 | *later* | ☐ | | |
 | Production Management Window |  | p.1079 | *later* | ☐ | | |
 | Project | Ctrl+9 | p.243 | works | ☐ | | |
@@ -347,6 +347,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 243 menu commands, 225 of them working with a project open; the
+* 243 menu commands, 228 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

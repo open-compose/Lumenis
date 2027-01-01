@@ -143,6 +143,7 @@ class LottieEditor;
 class AudioPunchInTool;
 class DigitalCutTool;
 class CaptureTool;
+class DeckController;
 class BinDocument;
 class VideoOutputTool;
 class ExportCaptionsDialog;
@@ -532,6 +533,26 @@ public:
     int decomposeSelection();
     int runDecompose(const QString& binId, const QStringList& sequenceIds, const DecomposeDialog::Options& options);
     enum class CaptureTapeChoice { Mounted, Skip, Cancel };
+    // Clip > Modify > Modify Pulldown Phase (p.127): the selected offline clips' Pullin from their 30 fps start timecodes
+    // and the phase chosen for timecodes ending in 0 or 5 (model::setPulldownPhase). Returns how many changed.
+    int modifyPulldownPhase();
+    // Tools > New Deck Controller (p.94-95): a new Deck Controller window on the play decks; the open ones, for tests.
+    DeckController* newDeckController();
+    QList<DeckController*> deckControllers() const;
+    // Tests: the phase chosen instead of the dialog (a null QChar cancels).
+    void setPulldownPhaseHook(std::function<QChar()> hook) { pulldownPhaseHook_ = std::move(hook); }
+    // File > Output > Insert Edit Export (p.505-506; main_window_insert_edit.cpp): the Timeline's sequence's marked range,
+    // or its spanned markers, exported as MXF OP1a again and written over the same frames of an MXF OP1a file exported
+    // from it before (media::spliceMovieFrames). Returns how many ranges were replaced.
+    int insertEditExport();
+    struct InsertEditChoice {
+        QString file;              // the MXF file; empty cancels
+        bool useSelectedTracks = false;
+        bool includeInactiveAudio = false;
+    };
+    // Tests: replace the file dialog with its Options, and the direct out or mixed audio question (true: direct out).
+    void setInsertEditHook(std::function<InsertEditChoice(const QString& suggested)> hook) { insertEditHook_ = std::move(hook); }
+    void setInsertEditAudioHook(std::function<bool()> hook) { insertEditAudioHook_ = std::move(hook); }
     // Tests: replace the dialogs' exec() (true goes on) and the "Load the tape" question.
     void setBatchCaptureHook(std::function<bool(BatchCaptureDialog&)> hook) { batchCaptureHook_ = std::move(hook); }
     void setDecomposeHook(std::function<bool(DecomposeDialog&)> hook) { decomposeHook_ = std::move(hook); }
@@ -1950,6 +1971,12 @@ private:
     std::function<bool(BatchCaptureDialog&)> batchCaptureHook_;
     std::function<bool(DecomposeDialog&)> decomposeHook_;
     std::function<CaptureTapeChoice(const QString&)> captureTapeHook_;
+    std::function<InsertEditChoice(const QString&)> insertEditHook_;
+    std::function<bool()> insertEditAudioHook_;
+    std::function<QChar()> pulldownPhaseHook_;
+    // The MXF OP1a file each sequence was last exported to, by item id (Insert Edit Export's suggestion).
+    QHash<QString, QString> lastMxfExport_;
+    QList<QPointer<DeckController>> deckControllers_;
     BinDocument* captureBin();
     std::unique_ptr<ext::DeckPlayback> deckWithTape(const QString& tape, bool* cancelled);
     PrintTarget printTarget_ = PrintTarget::Bin;

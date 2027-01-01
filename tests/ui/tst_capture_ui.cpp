@@ -14,6 +14,7 @@
 #include "lumenis/ui/capture_dialogs.h"
 #include "lumenis/ui/capture_tool.h"
 #include "lumenis/ui/command_registry.h"
+#include "lumenis/ui/deck_controller.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/main_window.h"
 #include "lumenis/ui/settings.h"
@@ -211,6 +212,54 @@ private slots:
         const QString freshId = fresh->id;
         QCOMPARE(window.batchCapture(), 1);
         QVERIFY(media::linkOf(*bin->bin().item(freshId)));
+
+        // Tools > New Deck Controller: the deck's timecode, J-K-L, stepping, Eject; without decks, NO DECK.
+        QAction* controllerAction = commands.action(QStringLiteral("tools.new_deck_controller"));
+        QVERIFY(controllerAction && controllerAction->isEnabled());
+        controllerAction->trigger();
+        QCOMPARE(window.deckControllers().size(), 1);
+        DeckController* controller = window.deckControllers().first();
+        QVERIFY(controller->deck());
+        QCOMPARE(controller->display(), QStringLiteral("01:00:00:00"));
+        QTest::keyClick(controller, Qt::Key_L);
+        QCOMPARE(controller->speed(), 1);
+        QTest::keyClick(controller, Qt::Key_L);
+        QCOMPARE(controller->speed(), 2);
+        controller->advance();
+        QCOMPARE(controller->position(), hour + 2);
+        QTest::keyClick(controller, Qt::Key_K);
+        QCOMPARE(controller->speed(), 0);
+        QTest::keyClick(controller, Qt::Key_J);
+        QCOMPARE(controller->speed(), -1);
+        controller->advance();
+        QCOMPARE(controller->position(), hour + 1);
+        controller->eject();
+        QCOMPARE(controller->display(), QStringLiteral("NO TAPE"));
+        controller->setDecks({});
+        QCOMPARE(controller->display(), QStringLiteral("NO DECK"));
+        controller->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QCOMPARE(window.deckControllers().size(), 0);
+        // The Capture tool's J-K-L.
+        tool.stop();
+        QTest::keyClick(&tool, Qt::Key_L);
+        QVERIFY(tool.playing() && !tool.playingBackward());
+        QTest::keyClick(&tool, Qt::Key_J);
+        QVERIFY(tool.playingBackward());
+        QTest::keyClick(&tool, Qt::Key_K);
+        QVERIFY(!tool.playing());
+
+        // Modify Pulldown Phase: the logged clip Close gets its Pullin; Wide, with media, is refused.
+        QAction* pulldown = commands.action(QStringLiteral("clip.modify.modify_pulldown_phase"));
+        QVERIFY(pulldown && pulldown->isEnabled());
+        model::BinItem ntsc = model::loggedClip(QStringLiteral("Ntsc"), QStringLiteral("C003"), 0, 20, Rational(30000, 1001), false, true, 2);
+        ntsc.fields.insert(QStringLiteral("Start"), QStringLiteral("02:00:00:04"));
+        bin->addItem(ntsc);
+        view->selectIds({ntsc.id, captured->id});
+        window.setPulldownPhaseHook([] { return QLatin1Char('A'); });
+        QCOMPARE(window.modifyPulldownPhase(), 1);
+        QCOMPARE(bin->bin().item(ntsc.id)->fields.value(QStringLiteral("Pullin")), QStringLiteral("D"));
+        QVERIFY(bin->bin().item(captured->id)->fields.value(QStringLiteral("Pullin")).isEmpty());
 
         media::setTapeDeckFolders({});
         media::setExtraMediaDrives({});

@@ -397,6 +397,84 @@ private slots:
         media::setExtraMediaDrives({});
     }
 
+    // Insert Edit Export (p.505-506; 16.5b): a sequence exported as MXF OP1a, two frames overwritten, marked and written
+    // over the same frames of the file; without marks or spanned markers, nothing.
+    void insertEditExport() {
+        QTemporaryDir dir;
+        const QString movie = dir.filePath(QStringLiteral("A020.mov"));
+        QVERIFY(writeMovie(movie));
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Ins"));
+        project.settings.name = QStringLiteral("Ins");
+        project.settings.format.editRate = Rational(25);
+        project.settings.format.width = 256;
+        project.settings.format.height = 144;
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        QVERIFY(bin);
+        QCOMPARE(window.linkFiles(binId, {movie}).size(), 1);
+        const model::BinItem clip = bin->bin().items.first();
+        Composer& composer = window.composer();
+        composer.loadDefault(binId, clip);
+        QVERIFY(window.timeline().perform(QStringLiteral("edit.splice_in")));
+        window.settings().setValue(QStringLiteral("Export"), QStringLiteral("mxfCompression"), QStringLiteral("dnxhr_lb"));
+        window.settings().setValue(QStringLiteral("Export"), QStringLiteral("useMarks"), false);
+        const QString file = dir.filePath(QStringLiteral("Show.mxf"));
+        QString why;
+        QVERIFY2(window.exportMovieFile(composer.state(MonitorId::Record).current()->item, binId, file, QStringLiteral("op1a"), &why),
+                 qPrintable(why));
+        QVERIFY(std::abs(greyAt(file, 2) - qGray(colourOf(2).rgb())) <= 8);
+        // Source frames 7-8 overwritten at record frame 2.
+        composer.moveTo(MonitorId::Source, 7);
+        composer.state(MonitorId::Source).markIn();
+        composer.moveTo(MonitorId::Source, 8);
+        composer.state(MonitorId::Source).markOut();
+        composer.moveTo(MonitorId::Record, 2);
+        composer.state(MonitorId::Record).markIn();
+        QVERIFY(window.timeline().perform(QStringLiteral("edit.overwrite")));
+        // Nothing marked: refused.
+        composer.state(MonitorId::Record).clearIn();
+        composer.state(MonitorId::Record).clearOut();
+        int asked = 0;
+        window.setInsertEditHook([&](const QString&) {
+            ++asked;
+            MainWindow::InsertEditChoice c;
+            c.file = file;
+            return c;
+        });
+        bool askedAudio = false;
+        window.setInsertEditAudioHook([&] {
+            askedAudio = true;
+            return false;
+        });
+        QCOMPARE(window.insertEditExport(), 0);
+        QCOMPARE(asked, 0);
+        // Marked 2-3: those frames of the file replaced, the others kept.
+        composer.moveTo(MonitorId::Record, 2);
+        composer.state(MonitorId::Record).markIn();
+        composer.moveTo(MonitorId::Record, 3);
+        composer.state(MonitorId::Record).markOut();
+        QAction* action = commands.action(QStringLiteral("file.output.insert_edit_export"));
+        QVERIFY(action && action->isEnabled());
+        QCOMPARE(window.insertEditExport(), 1);
+        QCOMPARE(asked, 1);
+        // Two audio tracks and a two-channel file: direct out or mixed is asked.
+        QVERIFY(askedAudio);
+        for (const auto& [frame, source] : {std::pair{1, 1}, {2, 7}, {3, 8}, {4, 4}, {9, 9}}) {
+            const int grey = greyAt(file, frame);
+            QVERIFY2(std::abs(grey - qGray(colourOf(source).rgb())) <= 8, qPrintable(QStringLiteral("frame %1: %2").arg(frame).arg(grey)));
+        }
+        QVERIFY(!QFileInfo::exists(file + QStringLiteral(".insert")));
+    }
+
     void exportSequenceAndClip() {
         QTemporaryDir dir;
         const QString movie = dir.filePath(QStringLiteral("A003.mov"));

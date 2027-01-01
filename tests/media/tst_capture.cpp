@@ -5,6 +5,7 @@
 #include "lumenis/media/managed.h"
 #include "lumenis/media/media.h"
 #include "lumenis/media/tape_deck.h"
+#include "lumenis/model/capture_log.h"
 
 #include <QDir>
 #include <QImage>
@@ -139,6 +140,35 @@ private slots:
         request.video = false;
         QVERIFY(!captureClip(*deck, request, creation, &error));
         setTapeDeckFolders({});
+    }
+
+    // Modify Pulldown Phase (p.126-127, p.209-210): A B X C D over five video frames from the phase of timecodes ending in 0
+    // or 5; a clip's Pullin from its 30 fps start, not set on an X frame or without one.
+    void pulldownPhase() {
+        const QString phases = QStringLiteral("ABXCDA");
+        for (int f = 0; f < 6; ++f) QCOMPARE(model::pulldownPhaseAt(f, QLatin1Char('A')), phases.at(f));
+        QCOMPARE(model::pulldownPhaseAt(0, QLatin1Char('C')), QLatin1Char('C'));
+        QCOMPARE(model::pulldownPhaseAt(2, QLatin1Char('C')), QLatin1Char('A'));
+        model::BinItem clip = model::loggedClip(QStringLiteral("Roll"), QStringLiteral("T1"), 0, 10, Rational(30000, 1001), false, true, 2);
+        clip.fields.insert(QStringLiteral("Start"), QStringLiteral("01:00:10:23"));
+        QVERIFY(model::setPulldownPhase(clip, QLatin1Char('A')));
+        QCOMPARE(clip.fields.value(QStringLiteral("Pullin")), QStringLiteral("C"));
+        // Drop-frame timecode by its digits too.
+        clip.fields.insert(QStringLiteral("Start"), QStringLiteral("01:00:10;24"));
+        QVERIFY(model::setPulldownPhase(clip, QLatin1Char('B')));
+        QCOMPARE(clip.fields.value(QStringLiteral("Pullin")), QStringLiteral("A"));
+        // On an X frame: left as it was.
+        clip.fields.insert(QStringLiteral("Start"), QStringLiteral("01:00:10:22"));
+        QVERIFY(!model::setPulldownPhase(clip, QLatin1Char('A')));
+        QCOMPARE(clip.fields.value(QStringLiteral("Pullin")), QStringLiteral("A"));
+        // A 24 fps clip uses its TC 30 column, or has none to use.
+        model::BinItem film = clip;
+        film.editRate = Rational(24000, 1001);
+        film.fields.remove(QStringLiteral("Pullin"));
+        QVERIFY(!model::setPulldownPhase(film, QLatin1Char('A')));
+        film.fields.insert(QStringLiteral("TC 30"), QStringLiteral("01:00:00:05"));
+        QVERIFY(model::setPulldownPhase(film, QLatin1Char('A')));
+        QCOMPARE(film.fields.value(QStringLiteral("Pullin")), QStringLiteral("A"));
     }
 };
 

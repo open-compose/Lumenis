@@ -85,6 +85,7 @@ public:
     void play();
     void stop();
     bool playing() const;
+    bool playingBackward() const { return playing() && reverse_; }
 
     // While MainWindow captures: the Record button bright red, the message bar's message; stopRequested() turns true
     // when Record is clicked again or Escape pressed (capturing on the fly, p.172).
@@ -125,6 +126,7 @@ private:
     bool logMode_ = false;
     bool capturing_ = false;
     bool stopRequested_ = false;
+    bool reverse_ = false; // J: playing backward
     bool drop_ = false;
     std::int64_t position_ = 0;
     std::optional<std::int64_t> in_;
