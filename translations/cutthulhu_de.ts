@@ -16814,6 +16814,22 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
         <source>Video Input: the settings for %1 cannot be saved in the project.</source>
         <translation type="unfinished">Videoeingang: Die Einstellungen für %1 können nicht im Projekt gespeichert werden.</translation>
     </message>
+    <message>
+        <source>Controller: %1 cannot be opened: %2</source>
+        <translation type="unfinished">Controller: %1 kann nicht geöffnet werden: %2</translation>
+    </message>
+    <message>
+        <source>Controller: choose a controller first, then Edit Settings maps its buttons.</source>
+        <translation type="unfinished">Controller: Wählen Sie zuerst einen Controller; dann ordnet Edit Settings seine Tasten zu.</translation>
+    </message>
+    <message>
+        <source>%1 Controller Settings</source>
+        <translation type="unfinished">%1-Controller-Einstellungen</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation type="unfinished">(keine)</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -26935,6 +26951,22 @@ Mediendateien werden nicht gelöscht.</translation>
     <message>
         <source>Bit Rate</source>
         <translation type="unfinished">Bitrate</translation>
+    </message>
+    <message>
+        <source>Controller</source>
+        <translation type="unfinished">Controller</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation type="unfinished">Port</translation>
+    </message>
+    <message>
+        <source>Gain Controller Port</source>
+        <translation type="unfinished">Port des Pegel-Controllers</translation>
+    </message>
+    <message>
+        <source>Edit Settings</source>
+        <translation type="unfinished">Einstellungen bearbeiten</translation>
     </message>
 </context>
 <context>

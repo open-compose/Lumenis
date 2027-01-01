@@ -7,6 +7,8 @@
 #include <QObject>
 #include <QString>
 
+#include <functional>
+
 namespace lumenis::ui {
 
 // The settings and their options, from the built-in settings.json (guide
@@ -20,6 +22,12 @@ struct SettingChoice {
     QString label;
     bool later = false; // shown, not available yet
 };
+
+// Choices known only at run time, for "choicesFrom" sources the built-in schema cannot list (16.6: "controlSurfaces" and
+// "controlSurfacePorts", from the control surface providers): the Settings dialog lists them after the option's own, and a
+// stored value among them counts. MainWindow sets them.
+void setDynamicChoices(const QString& from, std::function<QList<SettingChoice>()> choices);
+QList<SettingChoice> dynamicChoices(const QString& from);
 
 // One option of a setting: a control in its dialog and a key in the
 // setting's values.

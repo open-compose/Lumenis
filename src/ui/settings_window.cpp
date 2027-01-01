@@ -193,7 +193,9 @@ SettingsDialog::SettingsDialog(const SettingKind& kind, const SettingEntry& entr
                     editor = spin;
                 } else if (o.type == QLatin1String("choice")) {
                     auto* menu = new QComboBox(row);
-                    for (const SettingChoice& c : o.choices) {
+                    QList<SettingChoice> all = o.choices;
+                    if (!o.choicesFrom.isEmpty()) all += dynamicChoices(o.choicesFrom);
+                    for (const SettingChoice& c : all) {
                         menu->addItem(shown(c.label), c.value);
                         if (c.later) {
                             if (auto* m = qobject_cast<QStandardItemModel*>(menu->model())) {

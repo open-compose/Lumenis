@@ -87,15 +87,16 @@ private slots:
         QCOMPARE(schema.kindNames(SettingsScope::Project),
                  (QStringList{"Audio Project", "Video Output", "Audio Multi-Mix", "Dynamic Relink", "General", "Media Creation", "S3D", "Safe Colors", "Bin Layout", "Transcript", "Video Display"}));
         QCOMPARE(schema.kindNames(SettingsScope::User),
-                 (QStringList{"Audio", "Bin", "Color Management", "Composer", "Correction", "Effect Editor", "Export", "Full Screen Playback", "Import", "Interface", "Keyboard", "Link",
+                 (QStringList{"Audio", "Bin", "Color Management", "Composer", "Controller", "Correction", "Effect Editor", "Export", "Full Screen Playback", "Import", "Interface", "Keyboard", "Link",
                               "Render", "Script", "Timeline", "Timeline View", "Title Style", "Tool Palette", "Workspace View", "Trim"}));
         QSet<QString> keys;
         for (const SettingKind& k : schema.kinds()) {
             // Bin layouts are Project settings the Settings chapter does not
             // list; the Bin Layout menu's pages describe them (p.92). Title
-            // styles are the FX Guide's (p.364); the Transcript setting is in the PhraseFind AI chapter (p.447).
+            // styles are the FX Guide's (p.364); the Transcript setting is in the PhraseFind AI chapter (p.447), the
+            // Controller setting in External Audio Devices (p.763).
             QVERIFY2(k.page >= 1136 || k.kind == QLatin1String("Bin Layout") || k.kind == QLatin1String("Title Style") ||
-                         k.kind == QLatin1String("Transcript"),
+                         k.kind == QLatin1String("Transcript") || k.kind == QLatin1String("Controller"),
                      qPrintable(k.kind));
             // Without tabs a setting opens a tool instead (the Tool Palette).
             QVERIFY2(!k.tabs.isEmpty() || !k.opens.isEmpty(), qPrintable(k.kind));
@@ -384,12 +385,12 @@ private slots:
         // Picture on p.1136: one row per setting; versions under it.
         Settings settings;
         SettingsList list(settings, SettingsScope::User);
-        QCOMPARE(list.topLevelItemCount(), 20);
+        QCOMPARE(list.topLevelItemCount(), 21);
         QCOMPARE(list.topLevelItem(0)->text(SettingsList::kSettingColumn), QStringLiteral("Audio"));
         const int timeline = settings.file(SettingsScope::User).activeIndex("Timeline");
         list.selectEntries({timeline});
         list.duplicateSelection();
-        QTreeWidgetItem* group = list.topLevelItem(14);
+        QTreeWidgetItem* group = list.topLevelItem(15);
         QCOMPARE(group->text(0), QStringLiteral("Timeline"));
         QCOMPARE(group->childCount(), 2);
         QVERIFY(!group->data(0, SettingsList::kEntryRole).isValid());

@@ -16874,6 +16874,22 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>Video Input: the settings for %1 cannot be saved in the project.</source>
         <translation type="unfinished">Ionchur físe: ní féidir na socruithe do %1 a shábháil sa tionscadal.</translation>
     </message>
+    <message>
+        <source>Controller: %1 cannot be opened: %2</source>
+        <translation type="unfinished">Rialaitheoir: ní féidir %1 a oscailt: %2</translation>
+    </message>
+    <message>
+        <source>Controller: choose a controller first, then Edit Settings maps its buttons.</source>
+        <translation type="unfinished">Rialaitheoir: roghnaigh rialaitheoir ar dtús, ansin mapálann Edit Settings a chnaipí.</translation>
+    </message>
+    <message>
+        <source>%1 Controller Settings</source>
+        <translation type="unfinished">Socruithe rialaitheora %1</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation type="unfinished">(dada)</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -27001,6 +27017,22 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>Bit Rate</source>
         <translation type="unfinished">Ráta Giotán</translation>
+    </message>
+    <message>
+        <source>Controller</source>
+        <translation type="unfinished">Rialaitheoir</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation type="unfinished">Port</translation>
+    </message>
+    <message>
+        <source>Gain Controller Port</source>
+        <translation type="unfinished">Port an rialaitheora gnóthachain</translation>
+    </message>
+    <message>
+        <source>Edit Settings</source>
+        <translation type="unfinished">Cuir socruithe in eagar</translation>
     </message>
 </context>
 <context>

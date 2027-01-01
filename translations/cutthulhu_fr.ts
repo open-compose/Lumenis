@@ -16814,6 +16814,22 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>Video Input: the settings for %1 cannot be saved in the project.</source>
         <translation type="unfinished">Entrée vidéo : les réglages de %1 ne peuvent pas être enregistrés dans le projet.</translation>
     </message>
+    <message>
+        <source>Controller: %1 cannot be opened: %2</source>
+        <translation type="unfinished">Contrôleur : %1 ne peut pas être ouvert : %2</translation>
+    </message>
+    <message>
+        <source>Controller: choose a controller first, then Edit Settings maps its buttons.</source>
+        <translation type="unfinished">Contrôleur : choisissez d&apos;abord un contrôleur, puis Edit Settings affecte ses boutons.</translation>
+    </message>
+    <message>
+        <source>%1 Controller Settings</source>
+        <translation type="unfinished">Réglages du contrôleur %1</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation type="unfinished">(aucun)</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -26935,6 +26951,22 @@ Les fichiers média ne sont pas supprimés.</translation>
     <message>
         <source>Bit Rate</source>
         <translation type="unfinished">Débit</translation>
+    </message>
+    <message>
+        <source>Controller</source>
+        <translation type="unfinished">Contrôleur</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation type="unfinished">Port</translation>
+    </message>
+    <message>
+        <source>Gain Controller Port</source>
+        <translation type="unfinished">Port du contrôleur de gain</translation>
+    </message>
+    <message>
+        <source>Edit Settings</source>
+        <translation type="unfinished">Modifier les réglages</translation>
     </message>
 </context>
 <context>

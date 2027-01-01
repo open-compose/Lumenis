@@ -209,6 +209,25 @@
       ]
     },
     {
+      "kind": "Controller",
+      "scope": "user",
+      "page": 763,
+      "tabs": [
+        {
+          "name": "",
+          "options": [
+            {"key": "controller", "type": "choice", "style": "menu", "label": "Controller", "default": "none", "page": 763, "choicesFrom": "controlSurfaces",
+             "choices": [{"value": "none", "label": "None"}]},
+            {"key": "port", "type": "choice", "style": "menu", "label": "Port", "default": "none", "page": 763, "choicesFrom": "controlSurfacePorts",
+             "choices": [{"value": "none", "label": "None"}]},
+            {"key": "gainPort", "type": "choice", "style": "menu", "label": "Gain Controller Port", "default": "none", "page": 763, "choicesFrom": "controlSurfacePorts",
+             "choices": [{"value": "none", "label": "None"}]},
+            {"key": "editSettings", "type": "button", "label": "Edit Settings", "page": 763}
+          ]
+        }
+      ]
+    },
+    {
       "kind": "Correction",
       "scope": "user",
       "page": 1164,

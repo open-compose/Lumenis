@@ -297,7 +297,9 @@ CLF format cannot be installed. Cutthulhu built yourself with OpenColorIO instal
   `LUMENIS_TAPE_DECKS` environment variable, separated as in `PATH`. Clip > Batch Capture and Clip > Decompose work with
   the clips logged or captured from them.
 * **Audio Punch-In** records from your computer's sound input. macOS asks for permission the first time.
-* **Control surfaces** (such as Avid Artist Color) are not supported yet.
+* **Control surfaces**: Settings > User > Controller chooses one a plug-in module provides, and Edit Settings maps its
+  buttons to commands. Avid's own controllers (such as Avid Artist Color) use protocols Avid does not publish, so none are
+  built in.
 
 ## 12. When something goes wrong
 

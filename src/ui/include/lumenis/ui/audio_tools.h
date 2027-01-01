@@ -283,6 +283,9 @@ public:
     QStringList tracks() const;
     // A track's strip; null for a track not shown. Strips are remade when the tracks change.
     MixerStrip* strip(const QString& track) const { return strips_.value(track); }
+    // A control surface's fader or pan knob (16.6): as the strip's own moving, ganged tracks and the mode included.
+    void moveFader(const QString& track, double db, bool done) { setGain(track, db, done); }
+    void movePan(const QString& track, int pan, bool done) { setPan(track, pan, done); }
     MixerStrip* master() const { return master_; }
     // The Master fader's level in dB (model::kGainOff for -∞), 0 by default: a gain on the whole
     // mix, after each track's. It is kept in the mixer, not in the sequence; MainWindow applies
@@ -438,6 +441,8 @@ signals:
     void mixModeChanged(const QString& value);
     // The Master fader moved (also while dragging) or setMasterGain() changed it.
     void masterGainChanged(double db);
+    // The strips show other values (a fader or pan moved, the position or the mode changed): a control surface follows.
+    void valuesShown();
     // A Live Mix value changed (MainWindow plays it at once).
     void liveMixChanged();
     // A strip's Audio Track Effects menu > Audio Track Effect Tool (p.793).

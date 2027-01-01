@@ -92,6 +92,7 @@ add_library(lumenis_ui STATIC
     main_window_reference.cpp
     main_window_capture.cpp
     main_window_insert_edit.cpp
+    main_window_surface.cpp
     capture_tool.cpp
     capture_dialogs.cpp
     deck_controller.cpp

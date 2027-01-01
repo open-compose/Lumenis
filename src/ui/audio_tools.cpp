@@ -27,6 +27,7 @@
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QPainter>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QSlider>
 #include <QSpinBox>
@@ -830,6 +831,7 @@ void AudioMixer::setGang(const QString& track, const QString& letter) {
 }
 
 void AudioMixer::syncValues() {
+    const auto shown = qScopeGuard([this] { emit valuesShown(); });
     // "When you step into an Adaptive track, the Audio Mixer switches to Clip mode, the Auto and Live modes are
     // unavailable, and pan controls are hidden" (What's New 2026.12 p.4); the mode comes back on Step Out (ours).
     const bool inside = timeline_.areChannelsSteppedIn();
@@ -1116,6 +1118,7 @@ void AudioMixer::setMasterGain(double db) {
 // the automation there the same way (Timeline::setAutomationValue); while recording, every move is
 // written at the position and the track keeps being written as the position moves (recordTick).
 void AudioMixer::setGain(const QString& track, double db, bool done) {
+    const auto shown = qScopeGuard([this] { emit valuesShown(); });
     // Ganged faders move by the same amount (p.704).
     QStringList moved{track};
     const QString gang = gangs_.value(track);
@@ -1162,6 +1165,7 @@ void AudioMixer::setGain(const QString& track, double db, bool done) {
 }
 
 void AudioMixer::setPan(const QString& track, int pan, bool done) {
+    const auto shown = qScopeGuard([this] { emit valuesShown(); });
     if (mode_ == Mode::Live) {
         livePan_.insert(track, pan);
         emit liveMixChanged();

@@ -29,6 +29,7 @@ enum class Category {
     Deck,             // the Digital Cut tool's record decks (deck.h)
     AudioCd,          // reading tracks of audio CDs that the OS does not show as sound files (audio_cd.h)
     Diarization,      // who spoke when, for the transcripts' Speaker IDs (diarization.h)
+    ControlSurface,   // faders, knobs and buttons driving the Audio Mixer and commands (control_surface.h)
 };
 
 // Stable lower-case names ("open-source", "video-codec", ...) for logs and the About box.

@@ -4,6 +4,7 @@
 #include "lumenis/ui/translation.h"
 
 #include <algorithm>
+#include <map>
 
 #include <QDir>
 #include <QFile>
@@ -273,6 +274,23 @@ QJsonValue Settings::value(const QString& kind, const QString& key) const {
     return o ? o->effectiveValue(v) : (v.isUndefined() ? QJsonValue() : v);
 }
 
+namespace {
+std::map<QString, std::function<QList<SettingChoice>()>>& dynamicSources() {
+    static std::map<QString, std::function<QList<SettingChoice>()>> sources;
+    return sources;
+}
+} // namespace
+
+void setDynamicChoices(const QString& from, std::function<QList<SettingChoice>()> choices) {
+    if (choices) dynamicSources()[from] = std::move(choices);
+    else dynamicSources().erase(from);
+}
+
+QList<SettingChoice> dynamicChoices(const QString& from) {
+    const auto it = dynamicSources().find(from);
+    return it == dynamicSources().end() || !it->second ? QList<SettingChoice>() : it->second();
+}
+
 QJsonValue SettingOption::effectiveValue(const QJsonValue& stored) const {
     // Options not available yet keep their default.
     if (later || always || stored.isUndefined()) return defaultValue;
@@ -281,6 +299,11 @@ QJsonValue SettingOption::effectiveValue(const QJsonValue& stored) const {
     if (type == QLatin1String("choice")) {
         for (const SettingChoice& c : choices) {
             if (c.value == stored.toString()) return c.later ? defaultValue : stored;
+        }
+        if (!choicesFrom.isEmpty()) {
+            for (const SettingChoice& c : dynamicChoices(choicesFrom)) {
+                if (c.value == stored.toString()) return stored;
+            }
         }
         return defaultValue;
     }

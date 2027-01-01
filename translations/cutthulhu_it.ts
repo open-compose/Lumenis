@@ -16814,6 +16814,22 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
         <source>Video Input: the settings for %1 cannot be saved in the project.</source>
         <translation type="unfinished">Ingresso video: impossibile salvare le impostazioni di %1 nel progetto.</translation>
     </message>
+    <message>
+        <source>Controller: %1 cannot be opened: %2</source>
+        <translation type="unfinished">Controller: impossibile aprire %1: %2</translation>
+    </message>
+    <message>
+        <source>Controller: choose a controller first, then Edit Settings maps its buttons.</source>
+        <translation type="unfinished">Controller: scegli prima un controller, poi Edit Settings assegna i suoi pulsanti.</translation>
+    </message>
+    <message>
+        <source>%1 Controller Settings</source>
+        <translation type="unfinished">Impostazioni controller %1</translation>
+    </message>
+    <message>
+        <source>(none)</source>
+        <translation type="unfinished">(nessuno)</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -26935,6 +26951,22 @@ I file media non vengono eliminati.</translation>
     <message>
         <source>Bit Rate</source>
         <translation type="unfinished">Bitrate</translation>
+    </message>
+    <message>
+        <source>Controller</source>
+        <translation type="unfinished">Controller</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation type="unfinished">Porta</translation>
+    </message>
+    <message>
+        <source>Gain Controller Port</source>
+        <translation type="unfinished">Porta del controller del guadagno</translation>
+    </message>
+    <message>
+        <source>Edit Settings</source>
+        <translation type="unfinished">Modifica impostazioni</translation>
     </message>
 </context>
 <context>

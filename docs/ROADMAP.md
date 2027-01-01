@@ -2506,7 +2506,10 @@ export only. 16.5 is in parts: 16.5a, the Capture tool with Capture and Log mode
 (`model::setPulldownPhase`), is done. 16.5c, the Video Input tool (`src/ui/video_input_tool.*`, levels per tape,
 `ext::VideoInputProvider`, `media::applyVideoInput`) and the client monitor (`MainWindow::sendClientMonitor` with MultiCam
 Mode Client Monitor, Generate LTC on Playback through `ext::VideoOutputAncillary`, Enable Confidence View), is done, so 16.5
-is; Use Enhanced Precision stays dimmed (Full Quality 10-bit needs hardware, p.404).
+is; Use Enhanced Precision stays dimmed (Full Quality 10-bit needs hardware, p.404). 16.6a, the control surface hook
+(`ext::ControlSurfaceProvider`), the Controller setting with Edit Settings and the bridge to the Audio Mixer and commands
+(`main_window_surface.cpp`; docs/spec/control-surfaces.md), is done; 16.6b, Mackie Control over MIDI, waits for its public
+description (the hosts serving it are not reachable here yet).
 
 ## 6. Immediate next steps
 

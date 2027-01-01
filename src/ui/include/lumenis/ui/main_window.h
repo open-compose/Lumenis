@@ -31,6 +31,7 @@
 #include "lumenis/ui/capture_dialogs.h"
 #include "lumenis/model/video_input.h"
 #include "lumenis/ext/capture_deck.h"
+#include "lumenis/ext/control_surface.h"
 #include "lumenis/ui/update_check.h"
 #include "lumenis/ui/background_services.h"
 #include "lumenis/ui/audio_punch_in.h"
@@ -552,6 +553,16 @@ public:
     // Quad or Nine Split, Linecut; p.1161), with the Record monitor's sequence timecode when Generate LTC on Playback is
     // on (p.1192). Returns the frame sent (null when nothing was).
     QImage sendClientMonitor();
+    // Control surfaces (16.6; main_window_surface.cpp): the Controller setting's surface opened (or closed), its events,
+    // the mixer's values sent back to it, and Edit Settings' button map. The surface's strips are a bank of the mixer's
+    // tracks from surfaceBank_.
+    void applyControllerSetting();
+    void controlSurfaceEvent(const ext::ControlSurfaceEvent& event);
+    void refreshControlSurface();
+    void editControllerButtons();
+    ext::ControlSurfaceSession* controlSurface() const { return surface_.get(); }
+    // Tests: Edit Settings' dialog instead of its exec() (true saves).
+    void setControllerButtonsHook(std::function<bool(QDialog&)> hook) { controllerButtonsHook_ = std::move(hook); }
     QList<DeckController*> deckControllers() const;
     // Tests: the phase chosen instead of the dialog (a null QChar cancels).
     void setPulldownPhaseHook(std::function<QChar()> hook) { pulldownPhaseHook_ = std::move(hook); }
@@ -1613,6 +1624,15 @@ private:
     model::VideoInputLevels videoInputLevels_;
     bool cardTakesLevels_ = false; // an ext::VideoInputProvider applies them
     bool outputLooked_ = false;    // the video output devices were looked for (sendClientMonitor)
+    std::unique_ptr<ext::ControlSurfaceSession> surface_;
+    ext::ControlSurfaceInfo surfaceInfo_;
+    QString surfaceId_;
+    QString surfacePort_;
+    int surfaceBank_ = 0;
+    QSet<int> surfaceTouched_;
+    std::function<bool(QDialog&)> controllerButtonsHook_;
+    void registerControlSurfaceChoices();
+    QString surfaceTrack(int strip) const;
     std::function<QImage(const QImage&)> videoInputAdjust(const model::VideoInputLevels& levels) const;
     void useVideoInputLevels(const model::VideoInputLevels& levels);
     VideoOutputTool* videoOutput_ = nullptr;

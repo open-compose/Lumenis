@@ -30,6 +30,7 @@ std::string_view toString(Category category) {
     case Category::Deck: return "deck";
     case Category::AudioCd: return "audio-cd";
     case Category::Diarization: return "diarization";
+    case Category::ControlSurface: return "control-surface";
     }
     return "unknown";
 }

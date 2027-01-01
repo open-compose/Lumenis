@@ -1627,6 +1627,8 @@ SettingsWindow* MainWindow::showSettings() {
             if (tool == QLatin1String("setCustomMediaPaths")) setCustomMediaPaths();
             // Manual Storage Scan: "index local drives and folders" now (p.1207).
             if (tool == QLatin1String("manualStorageScan")) loadMediaDatabase();
+            // The Controller setting's Edit Settings (p.763).
+            if (tool == QLatin1String("editSettings")) editControllerButtons();
             // A Bin Layout setting: opened (p.92).
             if (tool == QLatin1String("binLayout")) {
                 const model::SettingsFile& f = settings_->file(model::SettingsScope::Project);
@@ -1987,6 +1989,12 @@ void MainWindow::createTools() {
     connect(composer_, &Composer::changed, this, [this] { checkTitleTemplate(); });
     // The client monitor follows the monitors (16.5c).
     connect(composer_, &Composer::changed, this, [this] { sendClientMonitor(); });
+    // A control surface follows the mixer and the play state (16.6).
+    registerControlSurfaceChoices();
+    connect(audioMixer_, &AudioMixer::valuesShown, this, [this] { refreshControlSurface(); });
+    connect(audioMixer_, &AudioMixer::soloMuteChanged, this, [this] { refreshControlSurface(); });
+    connect(composer_, &Composer::playStarted, this, [this] { refreshControlSurface(); });
+    connect(composer_, &Composer::playStopped, this, [this] { refreshControlSurface(); });
     // AutoStabilize "Opens the Effect Editor (if necessary) and the Tracking window", then tracks (FX Guide p.277).
     // After the drop or double-click that applied the effect has finished.
     connect(timeline_, &Timeline::autoStabilizeRequested, this, [this](const QString& track, std::int64_t frame) {
@@ -9502,6 +9510,7 @@ void MainWindow::applySettings() {
     // Writing them fires Settings::changed, which applies everything again with them in place.
     if (legacyBinListsPending() && writeLegacyBinLists()) return;
     const Settings& s = *settings_;
+    applyControllerSetting();
     applyDynamicRelinkSetting();
     applyTranscriptSharing();
     // The Transcript setting's Transcription Model (ours): a model by name, or the largest found.
