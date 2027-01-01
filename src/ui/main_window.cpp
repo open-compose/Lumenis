@@ -117,6 +117,8 @@
 #include "lumenis/ui/sync_clips_dialog.h"
 #include "lumenis/ui/capture_tool.h"
 #include "lumenis/ui/video_input_tool.h"
+#include "lumenis/ui/nrcs_tool.h"
+#include "lumenis/ui/mos_server.h"
 #include "lumenis/ui/digital_cut_tool.h"
 #include "lumenis/ui/export_device_dialog.h"
 #include "lumenis/ui/export_volume_dialog.h"
@@ -2249,6 +2251,18 @@ void MainWindow::createTools() {
         if (const auto saved = savedVideoInput(tape)) useVideoInputLevels(*saved);
         videoInput_->setTape(tape);
     });
+    // Tools > NRCS Tool (16.7; docs/spec/nrcs.md).
+    nrcsTool_ = new NrcsTool;
+    panels_->addPanel(new Panel(QStringLiteral("NRCS"), tr("NRCS Tool"), nrcsTool_));
+    mos_ = new MosServer(this);
+    registerNrcsChoices();
+    connect(mos_, &MosServer::changed, this, [this] { refreshNrcs(); });
+    connect(mos_, &MosServer::activity, nrcsTool_, &NrcsTool::flashActivity);
+    connect(nrcsTool_, &NrcsTool::connectRequested, this, [this](bool on) { nrcsConnect(on); });
+    connect(nrcsTool_, &NrcsTool::storyOpened, this, [this] { showNrcsHeadFrames(); });
+    connect(nrcsTool_, &NrcsTool::buildSequenceRequested, this, [this](bool newBin) { buildNrcsSequence(newBin); });
+    connect(nrcsTool_, &NrcsTool::findSequenceRequested, this, [this] { findNrcsSequence(); });
+    connect(nrcsTool_, &NrcsTool::markRequested, this, [this](double in, double out) { markFromNrcs(in, out); });
     videoInput_ = new VideoInputTool;
     panels_->addPanel(new Panel(QStringLiteral("VideoInput"), tr("Video Input Tool"), videoInput_));
     connect(videoInput_, &VideoInputTool::levelsChanged, this, [this](const model::VideoInputLevels& l) { useVideoInputLevels(l); });
@@ -10091,6 +10105,11 @@ void MainWindow::installPanelHandlers() {
     handle("clip.modify.modify_pulldown_phase", [this] { modifyPulldownPhase(); });
     handle("tools.new_deck_controller", [this] { newDeckController(); });
     handle("tools.video_input_tool", [this] { openVideoInputTool(); });
+    handle("tools.nrcs_tool", [this] { openNrcsTool(); });
+    handle("bin.associate_nrcs_story", [this] { associateNrcsStory(); });
+    // HeadFrames (p.1016): the NRCS tool's production cue pictures.
+    handle("edit.enlarge_headframes", [this] { nrcsTool_->setHeadFrameStep(nrcsTool_->headFrameStep() + 1); showNrcsHeadFrames(); });
+    handle("edit.reduce_headframes", [this] { nrcsTool_->setHeadFrameStep(nrcsTool_->headFrameStep() - 1); showNrcsHeadFrames(); });
     handle("clip.decompose", [this] { decomposeSelection(); });
     handle("file.input.tape_capture", [this] { openCaptureTool(); });
     handle("bin.go_to_capture_mode", [this] { openCaptureTool(); });

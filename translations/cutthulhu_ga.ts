@@ -4177,6 +4177,10 @@
         <source>User Guide</source>
         <translation type="unfinished">Treoir Úsáideora</translation>
     </message>
+    <message>
+        <source>Associate with current NRCS story</source>
+        <translation type="unfinished">Ceangail leis an scéal NRCS reatha</translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -9308,6 +9312,10 @@ Dáta Cruthaithe: %4</translation>
     <message>
         <source>Set Multichannel</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Associate with current NRCS story</source>
+        <translation type="unfinished">Ceangail leis an scéal NRCS reatha</translation>
     </message>
 </context>
 <context>
@@ -16902,6 +16910,54 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>(none)</source>
         <translation type="unfinished">(dada)</translation>
     </message>
+    <message>
+        <source>NRCS Tool</source>
+        <translation type="unfinished">Uirlis NRCS</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: %1</source>
+        <translation type="unfinished">NRCS Tool: %1</translation>
+    </message>
+    <message>
+        <source>NRCS Login</source>
+        <translation type="unfinished">Logáil isteach NRCS</translation>
+    </message>
+    <message>
+        <source>User name:</source>
+        <translation type="unfinished">Ainm úsáideora:</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation type="unfinished">Pasfhocal:</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: %1 cannot be reached: %2</source>
+        <translation type="unfinished">NRCS Tool: ní féidir %1 a shroicheadh: %2</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: there is no module for %1 (the NRCS setting&apos;s Server).</source>
+        <translation type="unfinished">NRCS Tool: níl modúl ann do %1 (Freastalaí shocrú NRCS).</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: %1 has no duration to build a sequence of.</source>
+        <translation type="unfinished">NRCS Tool: níl fad ag %1 le seicheamh a thógáil.</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: no open bin has a sequence associated with %1.</source>
+        <translation type="unfinished">NRCS Tool: níl seicheamh ceangailte le %1 in aon bhosca oscailte.</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: load a sequence into the Timeline to mark it from the story.</source>
+        <translation type="unfinished">NRCS Tool: lódáil seicheamh san Amlíne chun é a mharcáil ón scéal.</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: open a story in the NRCS tool and select a sequence in a bin.</source>
+        <translation type="unfinished">NRCS Tool: oscail scéal san uirlis NRCS agus roghnaigh seicheamh i mbosca.</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: select a sequence to associate with %1.</source>
+        <translation type="unfinished">NRCS Tool: roghnaigh seicheamh le ceangal le %1.</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -17556,6 +17612,13 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     </message>
 </context>
 <context>
+    <name>lumenis::ui::MosServer</name>
+    <message>
+        <source>The MOS port %1 cannot be listened on: %2</source>
+        <translation type="unfinished">Ní féidir éisteacht ar an bport MOS %1: %2</translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::MotionEffectDialog</name>
     <message>
         <source>Motion Effect</source>
@@ -17984,6 +18047,69 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Workspace Name:</source>
         <translation type="unfinished">Ainm an Spáis Oibre:</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::NrcsTool</name>
+    <message>
+        <source>Connect</source>
+        <translation type="unfinished">Ceangail</translation>
+    </message>
+    <message>
+        <source>Activity light</source>
+        <translation type="unfinished">Solas gníomhaíochta</translation>
+    </message>
+    <message>
+        <source>Story Name</source>
+        <translation type="unfinished">Ainm an scéil</translation>
+    </message>
+    <message>
+        <source>Mark IN/OUT</source>
+        <translation type="unfinished">Marcáil IN/OUT</translation>
+    </message>
+    <message>
+        <source>Build Sequence</source>
+        <translation type="unfinished">Tóg seicheamh</translation>
+    </message>
+    <message>
+        <source>Find Sequence</source>
+        <translation type="unfinished">Aimsigh seicheamh</translation>
+    </message>
+    <message>
+        <source>Read Time</source>
+        <translation type="unfinished">Am léitheoireachta</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Ainm</translation>
+    </message>
+    <message>
+        <source>Page</source>
+        <translation type="unfinished">Leathanach</translation>
+    </message>
+    <message>
+        <source>Directory panel</source>
+        <translation type="unfinished">Painéal na n-eolairí</translation>
+    </message>
+    <message>
+        <source>Build Sequence from Story</source>
+        <translation type="unfinished">Tóg seicheamh ón scéal</translation>
+    </message>
+    <message>
+        <source>Production panel</source>
+        <translation type="unfinished">Painéal léiriúcháin</translation>
+    </message>
+    <message>
+        <source>Story panel</source>
+        <translation type="unfinished">Painéal an scéil</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation type="unfinished">Dícheangail</translation>
+    </message>
+    <message>
+        <source>Read rate: %1 wpm</source>
+        <translation type="unfinished">Ráta léitheoireachta: %1 focal sa nóiméad</translation>
     </message>
 </context>
 <context>
@@ -27045,6 +27171,66 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>Edit Settings</source>
         <translation type="unfinished">Cuir socruithe in eagar</translation>
+    </message>
+    <message>
+        <source>NRCS</source>
+        <translation type="unfinished">NRCS</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation type="unfinished">Freastalaí</translation>
+    </message>
+    <message>
+        <source>MOS</source>
+        <translation type="unfinished">MOS</translation>
+    </message>
+    <message>
+        <source>Server name</source>
+        <translation type="unfinished">Ainm an fhreastalaí</translation>
+    </message>
+    <message>
+        <source>Default User Name</source>
+        <translation type="unfinished">Ainm úsáideora réamhshocraithe</translation>
+    </message>
+    <message>
+        <source>Logout when NRCS Tool is closed</source>
+        <translation type="unfinished">Logáil amach nuair a dhúntar an uirlis NRCS</translation>
+    </message>
+    <message>
+        <source>MOS Identification</source>
+        <translation type="unfinished">Aitheantas MOS</translation>
+    </message>
+    <message>
+        <source>Use Computer Name</source>
+        <translation type="unfinished">Úsáid ainm an ríomhaire</translation>
+    </message>
+    <message>
+        <source>MOS ID</source>
+        <translation type="unfinished">ID MOS</translation>
+    </message>
+    <message>
+        <source>NCS ID</source>
+        <translation type="unfinished">ID NCS</translation>
+    </message>
+    <message>
+        <source>Show running order start date/time</source>
+        <translation type="unfinished">Taispeáin dáta/am tosaigh an oird reatha</translation>
+    </message>
+    <message>
+        <source>Show story page number</source>
+        <translation type="unfinished">Taispeáin uimhir leathanaigh an scéil</translation>
+    </message>
+    <message>
+        <source>Default Duration</source>
+        <translation type="unfinished">Fad réamhshocraithe</translation>
+    </message>
+    <message>
+        <source>Show MOS ID</source>
+        <translation type="unfinished">Taispeáin ID MOS</translation>
+    </message>
+    <message>
+        <source>Running Order port</source>
+        <translation type="unfinished">Port an oird reatha</translation>
     </message>
 </context>
 <context>

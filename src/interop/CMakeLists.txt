@@ -3,6 +3,7 @@
 # docs/spec/otio.md, docs/spec/fcp-xml.md).
 add_library(lumenis_interop STATIC
     cfb.cpp
+    mos.cpp
     aaf.cpp
     aaf_dump.cpp
     aaf_import.cpp
@@ -39,6 +40,7 @@ add_library(lumenis_interop STATIC
     include/lumenis/interop/otio.h
     include/lumenis/interop/fcp_xml.h
     include/lumenis/interop/imf.h
+    include/lumenis/interop/mos.h
     include/lumenis/interop/imf_writer.h
 )
 add_library(lumenis::interop ALIAS lumenis_interop)

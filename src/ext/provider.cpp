@@ -31,6 +31,7 @@ std::string_view toString(Category category) {
     case Category::AudioCd: return "audio-cd";
     case Category::Diarization: return "diarization";
     case Category::ControlSurface: return "control-surface";
+    case Category::Nrcs: return "nrcs";
     }
     return "unknown";
 }

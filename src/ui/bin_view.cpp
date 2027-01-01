@@ -2689,6 +2689,13 @@ QMenu* BinView::contextMenu(const QPoint& viewportPos, QWidget* view) {
             QAction* spot = menu->addAction(tr("Spot to Timecode"), this, [this] { emit commandRequested(QStringLiteral("bin.spot_to_timecode")); });
             spot->setObjectName(QStringLiteral("spotToTimecode"));
         }
+        // "Right-click the sequence and select Associate with current NRCS story" (p.1020).
+        if (sequences) {
+            QAction* associate = menu->addAction(tr("Associate with current NRCS story"), this,
+                                                 [this] { emit commandRequested(QStringLiteral("bin.associate_nrcs_story")); });
+            associate->setObjectName(QStringLiteral("associateNrcsStory"));
+            associate->setEnabled(!document_.isReadOnly());
+        }
     }
     // "Select one or more clips in the bin, right-click and choose Source Settings" (p.529; 8.5b1).
     {

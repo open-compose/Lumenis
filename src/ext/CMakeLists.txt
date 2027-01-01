@@ -12,6 +12,7 @@ add_library(lumenis_ext STATIC
     include/lumenis/ext/capture_deck.h
     include/lumenis/ext/video_input.h
     include/lumenis/ext/control_surface.h
+    include/lumenis/ext/nrcs.h
     include/lumenis/ext/video_output.h
 )
 add_library(lumenis::ext ALIAS lumenis_ext)

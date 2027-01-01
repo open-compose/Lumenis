@@ -2510,7 +2510,9 @@ is; Use Enhanced Precision stays dimmed (Full Quality 10-bit needs hardware, p.4
 (`ext::ControlSurfaceProvider`), the Controller setting with Edit Settings and the bridge to the Audio Mixer and commands
 (`main_window_surface.cpp`; docs/spec/control-surfaces.md), is done. 16.6b, Mackie Control over MIDI (our MIDI layer on each
 system's API `src/media/midi.*`, `media::MackieControlProvider` from the Logic Control manual's MIDI implementation), is
-done, so 16.6 is. 16.10 stays out (2027-01-01): the 2025.12 and 2026.12 guides
+done, so 16.6 is. 16.7, the NRCS tool over MOS (`interop::mos` and `ui::MosServer` from MOS 2.8.5, the NRCS setting, the
+tool `src/ui/nrcs_tool.*` with Build and Find Sequence, Mark IN/OUT, Associate with current NRCS story and HeadFrames;
+`ext::NrcsProvider` for other systems; docs/spec/nrcs.md), is done. 16.10 stays out (2027-01-01): the 2025.12 and 2026.12 guides
 say only that Refresh Sequence > Stereo Correction Effects "refreshes the sequence so that all source-side effects applied
 to stereoscopic clips in the bins are updated" (p.478) and name an "S3D Depth Transition" once among the Quick Transition
 choices (FX Guide p.66); neither describes the effects, so there is nothing to build from (docs/spec/stereoscopic.md).

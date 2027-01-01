@@ -10,10 +10,7 @@
     {"id": "tools.production_management_window", "reason": "Production Management is Avid's asset management service."},
     {"id": "tools.remote_assets", "reason": "Remote Assets are on Avid's asset management service."},
     {"id": "tools.restrictions", "reason": "Restrictions come from Avid's asset management service."},
-    {"id": "tools.nrcs_tool", "reason": "The NRCS Tool talks to a newsroom computer system (no protocol documented)."},
     {"id": "file.open_settings_file", "reason": "Settings files (.avs) wait for 3.5 (no prior art, samples or seat)."},
-    {"id": "edit.enlarge_headframes", "reason": "HeadFrames are not made yet."},
-    {"id": "edit.reduce_headframes", "reason": "HeadFrames are not made yet."},
     {"id": "clip.refresh_sequence.stereo_correction_effects", "reason": "Stereo correction effects are not made yet (8.6d3)."}
   ]
 }

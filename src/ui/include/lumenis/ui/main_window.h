@@ -32,6 +32,7 @@
 #include "lumenis/model/video_input.h"
 #include "lumenis/ext/capture_deck.h"
 #include "lumenis/ext/control_surface.h"
+#include "lumenis/ext/nrcs.h"
 #include "lumenis/ui/update_check.h"
 #include "lumenis/ui/background_services.h"
 #include "lumenis/ui/audio_punch_in.h"
@@ -147,6 +148,8 @@ class DigitalCutTool;
 class CaptureTool;
 class DeckController;
 class VideoInputTool;
+class NrcsTool;
+class MosServer;
 class BinDocument;
 class VideoOutputTool;
 class ExportCaptionsDialog;
@@ -560,6 +563,25 @@ public:
     void controlSurfaceEvent(const ext::ControlSurfaceEvent& event);
     void refreshControlSurface();
     void editControllerButtons();
+    // The NRCS tool (16.7; main_window_nrcs.cpp, docs/spec/nrcs.md).
+    void openNrcsTool();
+    NrcsTool& nrcsTool() { return *nrcsTool_; }
+    MosServer& mosServer() { return *mos_; }
+    // Connect or Disconnect: the MOS listener on the NRCS setting's port, or a newsroom module's session. False, with a
+    // message, when it cannot.
+    bool nrcsConnect(bool connect);
+    void refreshNrcs();
+    // Build Sequence from the open story (a new bin with `newBin`): the new sequence's id.
+    std::optional<QString> buildNrcsSequence(bool newBin);
+    // Find Sequence: the sequence associated with the open story, loaded into the Timeline.
+    std::optional<QString> findNrcsSequence();
+    // Mark IN/OUT at read times in seconds.
+    void markFromNrcs(double inSeconds, double outSeconds);
+    // Associate with current NRCS story: the active bin's selected sequence.
+    bool associateNrcsStory();
+    // Tests: the MOS port (instead of the setting's; 0 picks a free one) and the login's password.
+    void setNrcsPortOverride(int port) { nrcsPortOverride_ = port; }
+    void setNrcsLoginHook(std::function<QString()> hook) { nrcsLoginHook_ = std::move(hook); }
     ext::ControlSurfaceSession* controlSurface() const { return surface_.get(); }
     // Tests: Edit Settings' dialog instead of its exec() (true saves).
     void setControllerButtonsHook(std::function<bool(QDialog&)> hook) { controllerButtonsHook_ = std::move(hook); }
@@ -1631,6 +1653,14 @@ private:
     int surfaceBank_ = 0;
     QSet<int> surfaceTouched_;
     std::function<bool(QDialog&)> controllerButtonsHook_;
+    NrcsTool* nrcsTool_ = nullptr;
+    MosServer* mos_ = nullptr;
+    std::unique_ptr<ext::NrcsSession> nrcsSession_;
+    int nrcsPortOverride_ = -1;
+    std::function<QString()> nrcsLoginHook_;
+    void registerNrcsChoices();
+    void showNrcsHeadFrames();
+    std::int64_t mosItemFrames(std::int64_t samples) const;
     void registerControlSurfaceChoices();
     QString surfaceTrack(int strip) const;
     std::function<QImage(const QImage&)> videoInputAdjust(const model::VideoInputLevels& levels) const;

@@ -4175,6 +4175,10 @@
         <source>User Guide</source>
         <translation type="unfinished">Guide de l&apos;utilisateur</translation>
     </message>
+    <message>
+        <source>Associate with current NRCS story</source>
+        <translation type="unfinished">Associer à l&apos;histoire NRCS en cours</translation>
+    </message>
 </context>
 <context>
     <name>effects</name>
@@ -9305,6 +9309,10 @@ Date de création: %4</translation>
     <message>
         <source>Set Multichannel</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Associate with current NRCS story</source>
+        <translation type="unfinished">Associer à l&apos;histoire NRCS en cours</translation>
     </message>
 </context>
 <context>
@@ -16842,6 +16850,54 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>(none)</source>
         <translation type="unfinished">(aucun)</translation>
     </message>
+    <message>
+        <source>NRCS Tool</source>
+        <translation type="unfinished">Outil NRCS</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: %1</source>
+        <translation type="unfinished">NRCS Tool : %1</translation>
+    </message>
+    <message>
+        <source>NRCS Login</source>
+        <translation type="unfinished">Connexion NRCS</translation>
+    </message>
+    <message>
+        <source>User name:</source>
+        <translation type="unfinished">Nom d&apos;utilisateur :</translation>
+    </message>
+    <message>
+        <source>Password:</source>
+        <translation type="unfinished">Mot de passe :</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: %1 cannot be reached: %2</source>
+        <translation type="unfinished">NRCS Tool : %1 est injoignable : %2</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: there is no module for %1 (the NRCS setting&apos;s Server).</source>
+        <translation type="unfinished">NRCS Tool : aucun module pour %1 (le Serveur du réglage NRCS).</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: %1 has no duration to build a sequence of.</source>
+        <translation type="unfinished">NRCS Tool : %1 n&apos;a pas de durée pour construire une séquence.</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: no open bin has a sequence associated with %1.</source>
+        <translation type="unfinished">NRCS Tool : aucun chutier ouvert n&apos;a de séquence associée à %1.</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: load a sequence into the Timeline to mark it from the story.</source>
+        <translation type="unfinished">NRCS Tool : chargez une séquence dans la Timeline pour la marquer d&apos;après l&apos;histoire.</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: open a story in the NRCS tool and select a sequence in a bin.</source>
+        <translation type="unfinished">NRCS Tool : ouvrez une histoire dans l&apos;outil NRCS et sélectionnez une séquence dans un chutier.</translation>
+    </message>
+    <message>
+        <source>NRCS Tool: select a sequence to associate with %1.</source>
+        <translation type="unfinished">NRCS Tool : sélectionnez une séquence à associer à %1.</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -17494,6 +17550,13 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     </message>
 </context>
 <context>
+    <name>lumenis::ui::MosServer</name>
+    <message>
+        <source>The MOS port %1 cannot be listened on: %2</source>
+        <translation type="unfinished">Impossible d&apos;écouter sur le port MOS %1 : %2</translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::MotionEffectDialog</name>
     <message>
         <source>Motion Effect</source>
@@ -17922,6 +17985,69 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     <message>
         <source>Workspace Name:</source>
         <translation type="unfinished">Nom de l&apos;espace de travail:</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::NrcsTool</name>
+    <message>
+        <source>Connect</source>
+        <translation type="unfinished">Connecter</translation>
+    </message>
+    <message>
+        <source>Activity light</source>
+        <translation type="unfinished">Voyant d&apos;activité</translation>
+    </message>
+    <message>
+        <source>Story Name</source>
+        <translation type="unfinished">Nom de l&apos;histoire</translation>
+    </message>
+    <message>
+        <source>Mark IN/OUT</source>
+        <translation type="unfinished">Marquer entrée/sortie</translation>
+    </message>
+    <message>
+        <source>Build Sequence</source>
+        <translation type="unfinished">Construire la séquence</translation>
+    </message>
+    <message>
+        <source>Find Sequence</source>
+        <translation type="unfinished">Trouver la séquence</translation>
+    </message>
+    <message>
+        <source>Read Time</source>
+        <translation type="unfinished">Temps de lecture</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Nom</translation>
+    </message>
+    <message>
+        <source>Page</source>
+        <translation type="unfinished">Page</translation>
+    </message>
+    <message>
+        <source>Directory panel</source>
+        <translation type="unfinished">Panneau des répertoires</translation>
+    </message>
+    <message>
+        <source>Build Sequence from Story</source>
+        <translation type="unfinished">Construire la séquence d&apos;après l&apos;histoire</translation>
+    </message>
+    <message>
+        <source>Production panel</source>
+        <translation type="unfinished">Panneau de production</translation>
+    </message>
+    <message>
+        <source>Story panel</source>
+        <translation type="unfinished">Panneau de l&apos;histoire</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation type="unfinished">Déconnecter</translation>
+    </message>
+    <message>
+        <source>Read rate: %1 wpm</source>
+        <translation type="unfinished">Débit de lecture : %1 mots/min</translation>
     </message>
 </context>
 <context>
@@ -26979,6 +27105,66 @@ Les fichiers média ne sont pas supprimés.</translation>
     <message>
         <source>Edit Settings</source>
         <translation type="unfinished">Modifier les réglages</translation>
+    </message>
+    <message>
+        <source>NRCS</source>
+        <translation type="unfinished">NRCS</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation type="unfinished">Serveur</translation>
+    </message>
+    <message>
+        <source>MOS</source>
+        <translation type="unfinished">MOS</translation>
+    </message>
+    <message>
+        <source>Server name</source>
+        <translation type="unfinished">Nom du serveur</translation>
+    </message>
+    <message>
+        <source>Default User Name</source>
+        <translation type="unfinished">Nom d&apos;utilisateur par défaut</translation>
+    </message>
+    <message>
+        <source>Logout when NRCS Tool is closed</source>
+        <translation type="unfinished">Se déconnecter à la fermeture de l&apos;outil NRCS</translation>
+    </message>
+    <message>
+        <source>MOS Identification</source>
+        <translation type="unfinished">Identification MOS</translation>
+    </message>
+    <message>
+        <source>Use Computer Name</source>
+        <translation type="unfinished">Utiliser le nom de l&apos;ordinateur</translation>
+    </message>
+    <message>
+        <source>MOS ID</source>
+        <translation type="unfinished">ID MOS</translation>
+    </message>
+    <message>
+        <source>NCS ID</source>
+        <translation type="unfinished">ID NCS</translation>
+    </message>
+    <message>
+        <source>Show running order start date/time</source>
+        <translation type="unfinished">Afficher la date/l&apos;heure de début du conducteur</translation>
+    </message>
+    <message>
+        <source>Show story page number</source>
+        <translation type="unfinished">Afficher le numéro de page de l&apos;histoire</translation>
+    </message>
+    <message>
+        <source>Default Duration</source>
+        <translation type="unfinished">Durée par défaut</translation>
+    </message>
+    <message>
+        <source>Show MOS ID</source>
+        <translation type="unfinished">Afficher l&apos;ID MOS</translation>
+    </message>
+    <message>
+        <source>Running Order port</source>
+        <translation type="unfinished">Port du conducteur</translation>
     </message>
 </context>
 <context>

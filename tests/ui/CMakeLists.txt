@@ -92,6 +92,7 @@ lumenis_add_test(tst_surround_ui SOURCES tst_surround_ui.cpp LIBS ${ui_test_libs
 # The Audio Mixer's loop, inserts, render and Fast menu items (docs/spec/audio-mixer.md).
 lumenis_add_test(tst_audio_mixer SOURCES tst_audio_mixer.cpp LIBS ${ui_test_libs} lumenis::media)
 lumenis_add_test(tst_control_surface SOURCES tst_control_surface.cpp LIBS ${ui_test_libs} lumenis::media)
+lumenis_add_test(tst_nrcs SOURCES tst_nrcs.cpp LIBS ${ui_test_libs} lumenis::media lumenis::interop Qt6::Network)
 # The Clip menu's audio commands (docs/spec/clip-audio.md).
 lumenis_add_test(tst_clip_audio SOURCES tst_clip_audio.cpp LIBS ${ui_test_libs} lumenis::media)
 # The Multi-Mix Tool (docs/spec/multi-mix.md).

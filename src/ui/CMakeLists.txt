@@ -93,6 +93,9 @@ add_library(lumenis_ui STATIC
     main_window_capture.cpp
     main_window_insert_edit.cpp
     main_window_surface.cpp
+    main_window_nrcs.cpp
+    mos_server.cpp
+    nrcs_tool.cpp
     capture_tool.cpp
     capture_dialogs.cpp
     deck_controller.cpp
@@ -203,6 +206,8 @@ add_library(lumenis_ui STATIC
     include/lumenis/ui/capture_dialogs.h
     include/lumenis/ui/deck_controller.h
     include/lumenis/ui/video_input_tool.h
+    include/lumenis/ui/mos_server.h
+    include/lumenis/ui/nrcs_tool.h
     include/lumenis/ui/video_output_tool.h
     include/lumenis/ui/subcap_dialogs.h
     include/lumenis/ui/ancdata_import_dialog.h

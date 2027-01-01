@@ -1038,6 +1038,37 @@
       ]
     },
     {
+      "kind": "NRCS",
+      "scope": "user",
+      "page": 1211,
+      "tabs": [
+        {
+          "name": "",
+          "options": [
+            {"key": "server", "type": "choice", "style": "menu", "label": "Server", "default": "mos", "page": 1211, "choicesFrom": "nrcsProviders",
+             "choices": [{"value": "mos", "label": "MOS"}]},
+            {"key": "serverName", "type": "text", "label": "Server name", "default": "", "page": 1211},
+            {"key": "defaultUser", "type": "text", "label": "Default User Name", "default": "", "page": 1211},
+            {"key": "logoutOnClose", "type": "bool", "label": "Logout when NRCS Tool is closed", "default": false, "page": 1211}
+          ]
+        },
+        {
+          "name": "MOS",
+          "options": [
+            {"key": "mosIdentification", "type": "choice", "style": "radio", "label": "MOS Identification", "default": "computer", "page": 1212,
+             "choices": [{"value": "computer", "label": "Use Computer Name"}, {"value": "other", "label": "Other"}]},
+            {"key": "mosId", "type": "text", "label": "MOS ID", "default": "", "page": 1212},
+            {"key": "ncsId", "type": "text", "label": "NCS ID", "default": "", "page": 1212},
+            {"key": "showStartDate", "type": "bool", "label": "Show running order start date/time", "default": false, "page": 1212},
+            {"key": "showPageNumber", "type": "bool", "label": "Show story page number", "default": false, "page": 1212},
+            {"key": "defaultDuration", "type": "timecode", "label": "Default Duration", "default": "00:00:30:00", "page": 1212},
+            {"key": "showMosId", "type": "bool", "label": "Show MOS ID", "default": false, "page": 1212},
+            {"key": "mosPort", "type": "int", "label": "Running Order port", "min": 1, "max": 65535, "default": 10541, "page": 1212, "ours": true}
+          ]
+        }
+      ]
+    },
+    {
       "kind": "Render",
       "scope": "user",
       "page": 1214,

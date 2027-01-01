@@ -110,8 +110,8 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Find | Ctrl+F | p.417 | works | ☐ | | |
 | Enlarge Frame | Ctrl+L | p.250 | works | ☐ | | |
 | Reduce Frame | Ctrl+K | p.250 | works | ☐ | | |
-| Enlarge HeadFrames |  | p.1016 | *later* | ☐ | | |
-| Reduce HeadFrames |  | p.1016 | *later* | ☐ | | |
+| Enlarge HeadFrames |  | p.1016 | works | ☐ | | |
+| Reduce HeadFrames |  | p.1016 | works | ☐ | | |
 | Cut | Ctrl+X | p.355 | works | ☐ | | |
 | Deselect All Keyframes |  | p.112 | works | ☐ | | |
 
@@ -127,6 +127,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Align and Fill > Fill Window |  | p.251 | works | ☐ | | |
 | AutoSequence |  | p.500 | works | ☐ | | |
 | Spot to Timecode |  | p.15 | works | ☐ | | |
+| Associate with current NRCS story |  | p.1020 | works | ☐ | | |
 | Choose Columns |  | p.124 | works | ☐ | | |
 | Create Proxies |  | p.508 | works | ☐ | | |
 | Hide Column |  | p.268 | works | ☐ | | |
@@ -268,7 +269,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Markers |  | p.416 | works | ☐ | | |
 | Media Tool |  | p.346 | works | ☐ | | |
 | New Deck Controller |  | p.95 | works | ☐ | | |
-| NRCS Tool |  | p.1006 | *later* | ☐ | | |
+| NRCS Tool |  | p.1006 | works | ☐ | | |
 | Production Management Window |  | p.1079 | *later* | ☐ | | |
 | Project | Ctrl+9 | p.243 | works | ☐ | | |
 | Remote Assets |  | p.292 | *later* | ☐ | | |
@@ -347,6 +348,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 243 menu commands, 229 of them working with a project open; the
+* 244 menu commands, 233 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

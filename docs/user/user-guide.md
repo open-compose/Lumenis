@@ -296,6 +296,10 @@ CLF format cannot be installed. Cutthulhu built yourself with OpenColorIO instal
   tool (File > Input > Tape Capture) captures and logs from, "tapes" kept in folders: list the folders in the
   `LUMENIS_TAPE_DECKS` environment variable, separated as in `PATH`. Clip > Batch Capture and Clip > Decompose work with
   the clips logged or captured from them.
+* **Newsroom systems**: the NRCS tool (Tools > NRCS Tool) takes running orders and stories from a newsroom system that
+  speaks the MOS Protocol: register this computer as a MOS device on the newsroom system (its MOS ID is the computer's
+  name unless Settings > User > NRCS says otherwise) pointing at port 10541, then click Connect. Other newsroom systems
+  need a plug-in module.
 * **Audio Punch-In** records from your computer's sound input. macOS asks for permission the first time.
 * **Control surfaces**: a surface that speaks Mackie Control over MIDI works directly: in Settings > User > Controller
   choose Mackie Control and the MIDI port it is on, then Edit Settings maps its function buttons to commands. Its faders,
