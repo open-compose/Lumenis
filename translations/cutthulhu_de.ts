@@ -1669,6 +1669,42 @@
         <source>QuickTime Reference: %1 cannot be written.</source>
         <translation type="unfinished">QuickTime Reference: %1 kann nicht geschrieben werden.</translation>
     </message>
+    <message>
+        <source>There is no tape in the deck.</source>
+        <translation type="unfinished">Es ist kein Band im Deck.</translation>
+    </message>
+    <message>
+        <source>Mark an IN point before the OUT point.</source>
+        <translation type="unfinished">Setzen Sie einen IN-Punkt vor den OUT-Punkt.</translation>
+    </message>
+    <message>
+        <source>Select a track to capture.</source>
+        <translation type="unfinished">Wählen Sie eine Spur zum Aufnehmen.</translation>
+    </message>
+    <message>
+        <source>There is no temporary folder to capture through.</source>
+        <translation type="unfinished">Es gibt keinen temporären Ordner für die Aufnahme.</translation>
+    </message>
+    <message>
+        <source>The tape has none of the tracks selected.</source>
+        <translation type="unfinished">Das Band hat keine der ausgewählten Spuren.</translation>
+    </message>
+    <message>
+        <source>The capture was stopped.</source>
+        <translation type="unfinished">Die Aufnahme wurde gestoppt.</translation>
+    </message>
+    <message>
+        <source>Nothing was captured.</source>
+        <translation type="unfinished">Es wurde nichts aufgenommen.</translation>
+    </message>
+    <message>
+        <source> frames</source>
+        <translation type="unfinished"> Frames</translation>
+    </message>
+    <message>
+        <source>Handle Length</source>
+        <translation type="unfinished">Handle-Länge</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -8577,6 +8613,29 @@
     </message>
 </context>
 <context>
+    <name>lumenis::ui::BatchCaptureDialog</name>
+    <message>
+        <source>Batch Capture</source>
+        <translation type="unfinished">Batch-Aufnahme</translation>
+    </message>
+    <message>
+        <source>Offline media only</source>
+        <translation type="unfinished">Nur Offline-Medien</translation>
+    </message>
+    <message>
+        <source>All clips in a group edit</source>
+        <translation type="unfinished">Alle Clips in einem Gruppenschnitt</translation>
+    </message>
+    <message>
+        <source>Handle Length:</source>
+        <translation type="unfinished">Handle-Länge:</translation>
+    </message>
+    <message>
+        <source>Extend handles beyond master clip edges</source>
+        <translation type="unfinished">Handles über die Master-Clip-Grenzen hinaus verlängern</translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::BatchImportDialog</name>
     <message>
         <source>Batch Import</source>
@@ -9164,6 +9223,205 @@ Erstellungsdatum: %4</translation>
     <message>
         <source>Frequency:</source>
         <translation type="unfinished">Frequenz:</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::CaptureTool</name>
+    <message>
+        <source>Capture</source>
+        <translation type="unfinished">Aufnahme</translation>
+    </message>
+    <message>
+        <source>Capture/Log Mode</source>
+        <translation type="unfinished">Aufnahme-/Log-Modus</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <translation type="unfinished">V</translation>
+    </message>
+    <message>
+        <source>Capture the video track</source>
+        <translation type="unfinished">Die Videospur aufnehmen</translation>
+    </message>
+    <message>
+        <source>A%1</source>
+        <translation type="unfinished">A%1</translation>
+    </message>
+    <message>
+        <source>Capture audio channel %1</source>
+        <translation type="unfinished">Audiokanal %1 aufnehmen</translation>
+    </message>
+    <message>
+        <source>Record</source>
+        <translation type="unfinished">Aufnahme</translation>
+    </message>
+    <message>
+        <source>Record (F4)</source>
+        <translation type="unfinished">Aufnahme (F4)</translation>
+    </message>
+    <message>
+        <source>Message bar</source>
+        <translation type="unfinished">Meldungsleiste</translation>
+    </message>
+    <message>
+        <source>Client monitor</source>
+        <translation type="unfinished">Client-Monitor</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <source>Cmnt</source>
+        <translation type="unfinished">Komm.</translation>
+    </message>
+    <message>
+        <source>Res</source>
+        <translation type="unfinished">Aufl.</translation>
+    </message>
+    <message>
+        <source>Dual</source>
+        <translation type="unfinished">Dual</translation>
+    </message>
+    <message>
+        <source>Single/Dual Drive Mode</source>
+        <translation type="unfinished">Einzel-/Doppellaufwerk-Modus</translation>
+    </message>
+    <message>
+        <source>Video target drive</source>
+        <translation type="unfinished">Video-Ziellaufwerk</translation>
+    </message>
+    <message>
+        <source>Audio target drive</source>
+        <translation type="unfinished">Audio-Ziellaufwerk</translation>
+    </message>
+    <message>
+        <source>Time remaining on the target drives</source>
+        <translation type="unfinished">Verbleibende Zeit auf den Ziellaufwerken</translation>
+    </message>
+    <message>
+        <source>Single</source>
+        <translation type="unfinished">Einzeln</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished">%1 Min.</translation>
+    </message>
+    <message>
+        <source>|&lt;</source>
+        <translation type="unfinished">|&lt;</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation type="unfinished">Zurückspulen</translation>
+    </message>
+    <message>
+        <source>&lt;</source>
+        <translation type="unfinished">&lt;</translation>
+    </message>
+    <message>
+        <source>Step Backward One Frame</source>
+        <translation type="unfinished">Einen Frame zurück</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished">Stopp</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation type="unfinished">Wiedergabe</translation>
+    </message>
+    <message>
+        <source>&gt;</source>
+        <translation type="unfinished">&gt;</translation>
+    </message>
+    <message>
+        <source>Step Forward One Frame</source>
+        <translation type="unfinished">Einen Frame vor</translation>
+    </message>
+    <message>
+        <source>&gt;|</source>
+        <translation type="unfinished">&gt;|</translation>
+    </message>
+    <message>
+        <source>Fast Forward</source>
+        <translation type="unfinished">Vorspulen</translation>
+    </message>
+    <message>
+        <source>Deck timecode</source>
+        <translation type="unfinished">Deck-Timecode</translation>
+    </message>
+    <message>
+        <source>Mark IN</source>
+        <translation type="unfinished">IN markieren</translation>
+    </message>
+    <message>
+        <source>Mark IN timecode</source>
+        <translation type="unfinished">Timecode des IN-Punkts</translation>
+    </message>
+    <message>
+        <source>Go to IN</source>
+        <translation type="unfinished">Zu IN gehen</translation>
+    </message>
+    <message>
+        <source>Mark OUT</source>
+        <translation type="unfinished">OUT markieren</translation>
+    </message>
+    <message>
+        <source>Mark OUT timecode</source>
+        <translation type="unfinished">Timecode des OUT-Punkts</translation>
+    </message>
+    <message>
+        <source>Clear IN/OUT</source>
+        <translation type="unfinished">IN/OUT löschen</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation type="unfinished">Dauer</translation>
+    </message>
+    <message>
+        <source>Deck Selection</source>
+        <translation type="unfinished">Deck-Auswahl</translation>
+    </message>
+    <message>
+        <source>Source Tape Display</source>
+        <translation type="unfinished">Quellband-Anzeige</translation>
+    </message>
+    <message>
+        <source>No Deck</source>
+        <translation type="unfinished">Kein Deck</translation>
+    </message>
+    <message>
+        <source>Check Decks</source>
+        <translation type="unfinished">Decks prüfen</translation>
+    </message>
+    <message>
+        <source>No deck: connect a deck and choose Check Decks.</source>
+        <translation type="unfinished">Kein Deck: Schließen Sie ein Deck an und wählen Sie Check Decks.</translation>
+    </message>
+    <message>
+        <source>No Tape</source>
+        <translation type="unfinished">Kein Band</translation>
+    </message>
+    <message>
+        <source>Select Tape</source>
+        <translation type="unfinished">Band auswählen</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">Neu</translation>
+    </message>
+    <message>
+        <source>New Tape</source>
+        <translation type="unfinished">Neues Band</translation>
+    </message>
+    <message>
+        <source>Tape name:</source>
+        <translation type="unfinished">Bandname:</translation>
+    </message>
+    <message>
+        <source>Log</source>
+        <translation type="unfinished">Log</translation>
     </message>
 </context>
 <context>
@@ -10730,6 +10988,41 @@ The list is saved with the project via the Media Creation Settings.</source>
     <message>
         <source>Clear</source>
         <translation type="unfinished">Löschen</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::DecomposeDialog</name>
+    <message>
+        <source>Decompose</source>
+        <translation type="unfinished">Zerlegen</translation>
+    </message>
+    <message>
+        <source>Offline media only</source>
+        <translation type="unfinished">Nur Offline-Medien</translation>
+    </message>
+    <message>
+        <source>Captured clips only</source>
+        <translation type="unfinished">Nur aufgenommene Clips</translation>
+    </message>
+    <message>
+        <source>Imported clips only</source>
+        <translation type="unfinished">Nur importierte Clips</translation>
+    </message>
+    <message>
+        <source>Captured and imported clips</source>
+        <translation type="unfinished">Aufgenommene und importierte Clips</translation>
+    </message>
+    <message>
+        <source>Handle Length:</source>
+        <translation type="unfinished">Handle-Länge:</translation>
+    </message>
+    <message>
+        <source>Extend handles beyond master clip edges</source>
+        <translation type="unfinished">Handles über die Master-Clip-Grenzen hinaus verlängern</translation>
+    </message>
+    <message>
+        <source>Create New Sequence</source>
+        <translation type="unfinished">Neue Sequenz erstellen</translation>
     </message>
 </context>
 <context>
@@ -16159,6 +16452,96 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
     <message>
         <source>A reference movie holds one picture track, and %1 and %2 both have material: mix the video down first (Video Mixdown).</source>
         <translation type="unfinished">Ein Referenzfilm hat eine Bildspur, und %1 und %2 haben beide Material: zuerst das Video abmischen (Video Mixdown).</translation>
+    </message>
+    <message>
+        <source>Capture</source>
+        <translation type="unfinished">Aufnahme</translation>
+    </message>
+    <message>
+        <source>Capture: there is no tape in a deck. Choose a deck and its tape in the Capture tool.</source>
+        <translation type="unfinished">Aufnahme: Es ist kein Band in einem Deck. Wählen Sie im Aufnahme-Tool ein Deck und sein Band.</translation>
+    </message>
+    <message>
+        <source>Capturing %1 from %2</source>
+        <translation type="unfinished">%1 wird von %2 aufgenommen</translation>
+    </message>
+    <message>
+        <source>Capture: %1</source>
+        <translation type="unfinished">Aufnahme: %1</translation>
+    </message>
+    <message>
+        <source>Captured %1.</source>
+        <translation type="unfinished">%1 aufgenommen.</translation>
+    </message>
+    <message>
+        <source>Log: choose a tape first (the Source Tape Display button).</source>
+        <translation type="unfinished">Log: Wählen Sie zuerst ein Band (die Schaltfläche Quellband-Anzeige).</translation>
+    </message>
+    <message>
+        <source>Log: mark an IN and an OUT point (or an IN point and a duration) to log a clip.</source>
+        <translation type="unfinished">Log: Setzen Sie einen IN- und einen OUT-Punkt (oder einen IN-Punkt und eine Dauer), um einen Clip zu loggen.</translation>
+    </message>
+    <message>
+        <source>Logged %1.</source>
+        <translation type="unfinished">%1 geloggt.</translation>
+    </message>
+    <message>
+        <source>Decompose: select one or more sequences in the bin.</source>
+        <translation type="unfinished">Decompose: Wählen Sie eine oder mehrere Sequenzen im Bin.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Decompose: %n new master clip(s).</source>
+        <translation type="unfinished">
+            <numerusform>Decompose: %n neuer Master-Clip.</numerusform>
+            <numerusform>Decompose: %n neue Master-Clips.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Decompose: the sequences use no clips captured from tape or imported from files.</source>
+        <translation type="unfinished">Decompose: Die Sequenzen verwenden keine vom Band aufgenommenen oder aus Dateien importierten Clips.</translation>
+    </message>
+    <message>
+        <source>Batch Capture</source>
+        <translation type="unfinished">Batch-Aufnahme</translation>
+    </message>
+    <message>
+        <source>Load the tape %1 into a deck.</source>
+        <translation type="unfinished">Legen Sie das Band %1 in ein Deck ein.</translation>
+    </message>
+    <message>
+        <source>Mounted</source>
+        <translation type="unfinished">Eingelegt</translation>
+    </message>
+    <message>
+        <source>Skip This Tape</source>
+        <translation type="unfinished">Dieses Band überspringen</translation>
+    </message>
+    <message>
+        <source>Batch Capture: none of the selected items has logged clips to capture (offline media only: they all have media).</source>
+        <translation type="unfinished">Batch Capture: Keines der ausgewählten Elemente hat geloggte Clips zum Aufnehmen (nur Offline-Medien: alle haben Medien).</translation>
+    </message>
+    <message>
+        <source>Capturing...</source>
+        <translation type="unfinished">Aufnahme läuft...</translation>
+    </message>
+    <message>
+        <source>Batch Capture: tape %1 skipped.</source>
+        <translation type="unfinished">Batch Capture: Band %1 übersprungen.</translation>
+    </message>
+    <message>
+        <source>Capturing %1 from %2 (%3 of %4)</source>
+        <translation type="unfinished">%1 wird von %2 aufgenommen (%3 von %4)</translation>
+    </message>
+    <message>
+        <source>Batch Capture: %1: %2</source>
+        <translation type="unfinished">Batch Capture: %1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Batch Capture: %n clip(s) captured.</source>
+        <translation type="unfinished">
+            <numerusform>Batch Capture: %n Clip aufgenommen.</numerusform>
+            <numerusform>Batch Capture: %n Clips aufgenommen.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

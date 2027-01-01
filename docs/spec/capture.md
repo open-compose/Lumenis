@@ -1,0 +1,84 @@
+# Capture from tape (ROADMAP 16.5)
+
+Sources: Editing Guide ch.7 "Preparing for Capture" (p.131-167) and ch.8 "Capturing Media" (p.168-199); the Media
+Creation setting's Capture tab (p.1207).
+
+## Decks
+
+Capture plays a tape through a **play deck**, `ext::CaptureDeckProvider` (`src/ext/include/lumenis/ext/capture_deck.h`).
+It stands beside the Digital Cut's record decks (`ext::DeckProvider`, 7.3a) instead of adding to them, so modules built
+against that interface keep working. A deck gives its tape's name, rate, timecode span, picture size and sound channels
+(`ext::DeckTape`) and reads any frame with its sound (`ext::DeckPlayback::read`); blank tape reads as black and silence.
+
+Built in: the folder tapes of 7.3a as play decks (`media::FolderTapeCaptureProvider`, `LUMENIS_TAPE_DECKS`): what the
+Digital Cut recorded onto a folder plays back from it, and tape.json's `"name"` is the tape's name (`media::tapeName`,
+`setTapeName`; the folder's name without one). Real decks under RS-422 with a capture card come from the AJA and
+Blackmagic modules (7.3c).
+
+## Capturing (`media::captureClip`, `src/media/capture.*`)
+
+The frames between the marks (the OUT included, p.170) are read from the deck and written to a movie of our own (FFV1
+pictures, 24-bit PCM, the tape's name and start timecode in it) in the temporary folder, then linked and transcoded, so
+capture makes its media as Import does: the Capture tab's resolution on its drives, each track a file of its own. The clip
+has the tape's name in its Tape column and a tape source, its Start at the tape timecode, the Comments typed. The movie
+goes afterwards. A `progress` callback that returns false stops the capture; with `keepOnCancel` the clip ends where it
+stopped (capturing on the fly, p.172), otherwise nothing is kept. `CaptureRequest::master` gives the media a logged clip's
+MobID (Batch Capture).
+
+## The Capture tool (`src/ui/capture_tool.*`, the "Capture" panel)
+
+File > Input > Tape Capture and Bin > Go To Capture Mode (p.146) open it (`MainWindow::openCaptureTool`). Its parts follow
+the pictures on p.145:
+
+* the **Capture/Log Mode** button; the **track buttons** V and A1-A8, those the tape lacks dimmed (p.147-148);
+* the **Record** button (F4, p.171), bright red while capturing; Record again or Escape stops a capture without an OUT;
+* the **message bar**; the **Client monitor**'s picture of the tape where the deck is (p.144);
+* **Name** and **Cmnt** (p.169-170): the clip's name (without one, the tape's name numbered .01, .02 ...) and Comments;
+* the **Resolution** menu, the **Single/Dual Drive Mode** button and the **Target Drive** menus with the time remaining
+  (at Avid DNx HQ's rate), from the Capture tab (p.150, p.1207);
+* the **deck controls**: rewind, step back, stop, play, step forward, fast forward and the deck's timecode;
+* **Mark IN** and **Mark OUT** with their timecode boxes, **Go to IN**, **Clear IN/OUT** and the **Duration** box: typing
+  a duration sets the other mark (p.171);
+* the **Deck Selection** menu (decks, offline ones in italics, No Deck, Check Decks, p.146) and the **Source Tape Display**
+  button opening **Select Tape** with the project's tapes and New (p.147).
+
+Record captures the marks into the active bin (a new bin without one, p.226): both marks, IN only (to the end of the tape
+or until stopped), or neither (from where the deck is). In **Log mode** the button logs: a logged clip
+(`model::loggedClip`: offline, its Start, End, Tracks, Tape and Comments, a tape source) of the marks (p.168).
+
+Ours: the Select Tape dialog lists the tapes the open bins' clips name (Show other projects and Scan for tapes need the
+project list); Adjust Deck, Auto-configure, preroll, the Video and Audio Input menus, Audio Channel Grouping, Edit to
+Timeline, subclips and markers while capturing, the Trash and Passthrough Mix wait for real decks and cards.
+
+## Batch Capture (p.179-181)
+
+Clip > Batch Capture (`MainWindow::batchCapture`, `runBatchCapture`) opens its dialog: **Offline media only** (on),
+**All clips in a group edit** (the groups' angles' clips, whose copies in the group follow), **Handle Length** (shown when
+the selection holds a sequence) and **Extend handles beyond master clip edges**. Sequences are decomposed first (captured
+clips, "creates new master clips based on the length of edited clips"). The clips are captured tape by tape, in start
+timecode order, from a deck holding their tape; while none does, "Load the tape ... into a deck" asks **Mounted**,
+**Skip This Tape** or Cancel. Each clip keeps its id, name, MobID and typed columns, and links to the new media; a clip
+that had media has its old files deleted ("Media Composer deletes the media files and recaptures", p.181).
+
+## Decompose (p.183-186)
+
+Clip > Decompose (`MainWindow::decomposeSelection`, `model::decompose` in `src/model/capture_log.*`) of the selected
+sequences: **Offline media only**, **Captured clips only / Imported clips only / Captured and imported clips**, **Handle
+Length**, **Extend handles beyond master clip edges** and **Create New Sequence** ("<name>.Decomposed.<nn>", the original
+unchanged). For each clip the sequence uses, one offline master clip "<clip>.new.<nn>" covers what the sequence uses plus
+the handles (inside the clip unless extending), keeping the clip's columns but not its media's; the segments move onto it.
+A clip imported from a file keeps its file as the source, for Batch Import.
+
+Ours: Expert Decompose (target formats, p.184-187) and All clips in a group edit in Decompose (new clips for a group's
+angles need new groups) are left for later.
+
+## Not yet
+
+The Deck Controller and Deck Configuration (p.141-143, p.194-195), Insert Edit export, Modify Pulldown Phase, Autocapture,
+Frame Chase, Alternate Source Capture, Quick Record, scheduled captures, capture to the Timeline, Confidence View, the
+Video Input tool, Generate LTC on Playback and the MultiCam client monitor: 16.5's later parts (ROADMAP).
+
+Tests: `tst_capture` (the folder tape read back, black where blank, a capture's frames, channel, Start and Tape, stopping
+on the fly), `tst_capture_ui` (the tool's deck, tape, marks and duration, a capture and a logged clip into the bin, Batch
+Capture from two decks with Mounted, Offline media only, Decompose with handles into a new sequence and Batch Capture of its
+clip).

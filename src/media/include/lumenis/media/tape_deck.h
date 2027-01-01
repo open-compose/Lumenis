@@ -5,6 +5,7 @@
 // tape after its OUT.
 #pragma once
 
+#include "lumenis/ext/capture_deck.h"
 #include "lumenis/ext/deck.h"
 
 #include <QImage>
@@ -37,6 +38,18 @@ QList<TapeRecording> tapeRecordings(const QString& folder);
 QImage tapeFrameAt(const QString& folder, std::int64_t frame);
 // The tape's position when it was last stopped.
 std::int64_t tapePosition(const QString& folder);
+// The tape's name: tape.json's "name", else the folder's (capture, 16.5: "the name of the source tape", p.147).
+QString tapeName(const QString& folder);
+void setTapeName(const QString& folder, const QString& name);
+
+// The same folders as play decks for capture (16.5; ext::CaptureDeckProvider): the tape's pictures and sound as its
+// recordings hold them, black and silence where it is blank.
+class FolderTapeCaptureProvider : public ext::CaptureDeckProvider {
+public:
+    ext::ProviderInfo info() const override;
+    std::vector<ext::DeckInfo> decks() const override;
+    std::unique_ptr<ext::DeckPlayback> openPlayback(const std::string& id, std::string* error) override;
+};
 
 class FolderTapeDeckProvider : public ext::DeckProvider {
 public:

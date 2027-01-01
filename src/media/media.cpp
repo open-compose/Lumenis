@@ -2547,6 +2547,7 @@ void registerProviders(ext::ProviderRegistry& registry) {
     registry.add(std::make_shared<XdcamDiskProvider>());
     // The Digital Cut tool's tapes kept in folders (docs/spec/digital-cut.md).
     registry.add(std::make_shared<FolderTapeDeckProvider>());
+    registry.add(std::make_shared<FolderTapeCaptureProvider>());
     // Speech to text for transcripts through whisper.cpp's whisper-cli (docs/spec/transcripts.md).
     registry.add(std::make_shared<WhisperProvider>());
     // Who spoke when, for the transcripts' Speaker IDs, through lumenis-diarize on sherpa-onnx (docs/spec/diarization.md).

@@ -13,6 +13,9 @@
 #include <QSaveFile>
 
 #include <algorithm>
+#include <cstring>
+#include <map>
+#include <memory>
 
 namespace lumenis::media {
 
@@ -175,7 +178,129 @@ private:
     std::unique_ptr<MediaWriter> writer_;
 };
 
+// A folder tape played back for capture: each recording's readers opened as needed.
+class FolderTapePlayback : public ext::DeckPlayback {
+public:
+    explicit FolderTapePlayback(QString folder) : folder_(std::move(folder)), recordings_(tapeRecordings(folder_)) {
+        tape_.name = tapeName(folder_).toStdString();
+        bool any = false;
+        for (const TapeRecording& r : recordings_) {
+            tape_.first = any ? std::min(tape_.first, r.in) : r.in;
+            tape_.end = std::max(tape_.end, r.in + r.length);
+            any = true;
+            const auto info = probe(QDir(folder_).filePath(r.file));
+            if (!info) continue;
+            if (r.video && tape_.width == 0) {
+                if (const StreamInfo* v = info->firstVideo()) {
+                    tape_.width = v->width;
+                    tape_.height = v->height;
+                    tape_.rateNum = static_cast<int>(v->frameRate.num());
+                    tape_.rateDen = static_cast<int>(std::max<std::int64_t>(v->frameRate.den(), 1));
+                }
+            }
+            if (tape_.channels == 0 && !info->audio().empty()) tape_.channels = info->audio().front()->channels;
+        }
+    }
+
+    ext::DeckTape tape() const override { return tape_; }
+
+    bool read(std::int64_t frame, std::vector<unsigned char>& rgba, int& width, int& height, std::vector<float>& sound,
+              std::string* error) override {
+        if (recordings_.isEmpty()) {
+            if (error) *error = QObject::tr("There is no tape in the deck.").toStdString();
+            return false;
+        }
+        width = std::max(tape_.width, 2);
+        height = std::max(tape_.height, 2);
+        QImage picture;
+        std::vector<float> heard;
+        const std::int64_t perFrameNum = 48000LL * tape_.rateDen;
+        // The last recording covering the frame is what the tape holds there (an insert edit covers what it overlaps).
+        for (int i = static_cast<int>(recordings_.size()) - 1; i >= 0; --i) {
+            const TapeRecording& r = recordings_.at(i);
+            if (frame < r.in || frame >= r.in + r.length) continue;
+            const QString file = QDir(folder_).filePath(r.file);
+            if (r.video && picture.isNull()) {
+                VideoReader& v = videoReader(file);
+                if (v.info().width > 0) picture = v.frame(frame - r.in);
+            }
+            if (!r.audio.isEmpty() && heard.empty() && tape_.channels > 0) {
+                AudioReader& a = audioReader(file);
+                const std::int64_t from = (frame - r.in) * perFrameNum / std::max(tape_.rateNum, 1);
+                const std::int64_t to = (frame - r.in + 1) * perFrameNum / std::max(tape_.rateNum, 1);
+                heard = a.samples(from, static_cast<int>(to - from));
+            }
+            if (!picture.isNull() && (!heard.empty() || tape_.channels == 0)) break;
+        }
+        QImage out(width, height, QImage::Format_RGBA8888);
+        out.fill(Qt::black);
+        if (!picture.isNull()) out = picture.convertToFormat(QImage::Format_RGBA8888).scaled(width, height);
+        rgba.resize(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
+        for (int y = 0; y < height; ++y) {
+            std::memcpy(rgba.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(width) * 4, out.constScanLine(y),
+                        static_cast<std::size_t>(width) * 4);
+        }
+        const std::int64_t count = (frame + 1) * perFrameNum / std::max(tape_.rateNum, 1) - frame * perFrameNum / std::max(tape_.rateNum, 1);
+        sound.assign(static_cast<std::size_t>(count) * static_cast<std::size_t>(std::max(tape_.channels, 0)), 0.0f);
+        std::copy_n(heard.begin(), std::min(heard.size(), sound.size()), sound.begin());
+        return true;
+    }
+
+private:
+    VideoReader& videoReader(const QString& file) {
+        auto& r = videos_[file];
+        if (!r) {
+            r = std::make_unique<VideoReader>();
+            r->open(file);
+        }
+        return *r;
+    }
+    AudioReader& audioReader(const QString& file) {
+        auto& r = audios_[file];
+        if (!r) {
+            r = std::make_unique<AudioReader>();
+            r->open(file);
+        }
+        return *r;
+    }
+
+    QString folder_;
+    QList<TapeRecording> recordings_;
+    ext::DeckTape tape_;
+    std::map<QString, std::unique_ptr<VideoReader>> videos_;
+    std::map<QString, std::unique_ptr<AudioReader>> audios_;
+};
+
 } // namespace
+
+QString tapeName(const QString& folder) {
+    const QString name = readTape(folder).value(QStringLiteral("name")).toString();
+    return name.isEmpty() ? QFileInfo(folder).fileName() : name;
+}
+
+void setTapeName(const QString& folder, const QString& name) {
+    QJsonObject tape = readTape(folder);
+    tape.insert(QStringLiteral("name"), name);
+    writeTape(folder, tape);
+}
+
+ext::ProviderInfo FolderTapeCaptureProvider::info() const {
+    return {"org.cutthulhu.folder-tape-capture", "Tapes kept in folders (capture)", ext::Category::Deck, ext::LicenseTier::OpenSource,
+            "Cutthulhu", "1"};
+}
+
+std::vector<ext::DeckInfo> FolderTapeCaptureProvider::decks() const {
+    return FolderTapeDeckProvider().decks();
+}
+
+std::unique_ptr<ext::DeckPlayback> FolderTapeCaptureProvider::openPlayback(const std::string& id, std::string* error) {
+    const QString folder = QString::fromStdString(id);
+    if (!QFileInfo(folder).isDir()) {
+        if (error) *error = QObject::tr("The deck %1 is not connected.").arg(QDir::toNativeSeparators(folder)).toStdString();
+        return nullptr;
+    }
+    return std::make_unique<FolderTapePlayback>(folder);
+}
 
 void setTapeDeckFolders(const QStringList& folders) { extraDecks() = folders; }
 

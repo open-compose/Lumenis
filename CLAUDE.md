@@ -1303,7 +1303,10 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   the MultiCam split, Thumbwheels `ui::ThumbWheel`) are done, so 16.1 is; 16.2, the lower edit timebase (`MonitorState::setEditTimebase`,
   `model::editTimebaseStep`, `ProjectSettings::lowerEditTimebase`, the Format tab's Edit Timebase), is done; 16.3a, AAF Edit
   Protocol, 16.3b, Windows Media through Media Foundation on Windows (`media::exportWindowsMedia`), and 16.3c, QuickTime Reference
-  movies (`media::writeReferenceMovie`, `MainWindow::exportReferenceMovie`), are done, so 16.3 is; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
+  movies (`media::writeReferenceMovie`, `MainWindow::exportReferenceMovie`), are done, so 16.3 is; 16.4 is blocked on Sony's
+  unpublished disc metadata (ROADMAP); 16.5a, capture from tape (docs/spec/capture.md: play decks `ext::CaptureDeckProvider`
+  with the folder tapes, `media::captureClip`, the Capture tool `capture_tool.*`, Batch Capture and Decompose in
+  `main_window_capture.cpp` and `model::decompose`; tests `tst_capture`, `tst_capture_ui`), is done; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

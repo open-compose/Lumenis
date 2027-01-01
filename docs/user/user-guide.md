@@ -292,7 +292,10 @@ CLF format cannot be installed. Cutthulhu built yourself with OpenColorIO instal
 ## 11. Hardware
 
 * **Video input and output cards** (AJA, Blackmagic Design) and tape decks are not supported yet: they need their
-  makers' development kits, and will come as modules.
+  makers' development kits, and will come as modules. Until then the Digital Cut tool records onto, and the Capture
+  tool (File > Input > Tape Capture) captures and logs from, "tapes" kept in folders: list the folders in the
+  `LUMENIS_TAPE_DECKS` environment variable, separated as in `PATH`. Clip > Batch Capture and Clip > Decompose work with
+  the clips logged or captured from them.
 * **Audio Punch-In** records from your computer's sound input. macOS asks for permission the first time.
 * **Control surfaces** (such as Avid Artist Color) are not supported yet.
 

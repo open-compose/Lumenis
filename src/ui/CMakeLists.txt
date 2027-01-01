@@ -90,6 +90,9 @@ add_library(lumenis_ui STATIC
     main_window_imf.cpp
     main_window_updates.cpp
     main_window_reference.cpp
+    main_window_capture.cpp
+    capture_tool.cpp
+    capture_dialogs.cpp
     imf_window.cpp
     update_check.cpp
     user_guide.cpp
@@ -192,6 +195,8 @@ add_library(lumenis_ui STATIC
     include/lumenis/ui/export_device_dialog.h
     include/lumenis/ui/export_volume_dialog.h
     include/lumenis/ui/digital_cut_tool.h
+    include/lumenis/ui/capture_tool.h
+    include/lumenis/ui/capture_dialogs.h
     include/lumenis/ui/video_output_tool.h
     include/lumenis/ui/subcap_dialogs.h
     include/lumenis/ui/ancdata_import_dialog.h

@@ -68,7 +68,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Input > Source Browser |  | p.132 | works | ☐ | | |
 | Input > Import Media |  | p.969 | works | ☐ | | |
 | Input > Link |  | p.328 | works | ☐ | | |
-| Input > Tape Capture | Ctrl+7 | p.115 | *later* | ☐ | | |
+| Input > Tape Capture | Ctrl+7 | p.115 | works | ☐ | | |
 | Input > Import EDL |  | p.951 | works | ☐ | | |
 | Output > Export to File |  | p.129 | works | ☐ | | |
 | Output > Export Bin |  | p.130 | works | ☐ | | |
@@ -130,7 +130,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Choose Columns |  | p.124 | works | ☐ | | |
 | Create Proxies |  | p.508 | works | ☐ | | |
 | Hide Column |  | p.268 | works | ☐ | | |
-| Go To Capture Mode |  | p.146 | *later* | ☐ | | |
+| Go To Capture Mode |  | p.146 | works | ☐ | | |
 | Include Bin in Transcription |  | p.447 | works | ☐ | | |
 | Exclude Bin from Transcription |  | p.447 | works | ☐ | | |
 | Select > Media Relatives |  | p.267 | works | ☐ | | |
@@ -166,11 +166,11 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | AutoSequence |  | p.499 | works | ☐ | | |
 | Spot to Timecode |  | p.497 | works | ☐ | | |
 | Sync Clips |  | p.497 | works | ☐ | | |
-| Batch Capture |  | p.179 | *later* | ☐ | | |
+| Batch Capture |  | p.179 | works | ☐ | | |
 | Batch Import |  | p.1098 | works | ☐ | | |
 | Batch Re-import |  | p.230 | works | ☐ | | |
 | Consolidate/Transcode |  | p.350 | works | ☐ | | |
-| Decompose |  | p.185 | *later* | ☐ | | |
+| Decompose |  | p.185 | works | ☐ | | |
 | Extract DNxHD Data |  | p.975 | works | ☐ | | |
 | Group Clips | Ctrl+Shift+G | p.1124 | works | ☐ | | |
 | Group of Groups |  | p.1125 | works | ☐ | | |
@@ -347,6 +347,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 243 menu commands, 221 of them working with a project open; the
+* 243 menu commands, 225 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

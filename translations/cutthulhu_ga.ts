@@ -1670,6 +1670,42 @@
         <source>QuickTime Reference: %1 cannot be written.</source>
         <translation type="unfinished">QuickTime Reference: ní féidir %1 a scríobh.</translation>
     </message>
+    <message>
+        <source>There is no tape in the deck.</source>
+        <translation type="unfinished">Níl aon téip sa deic.</translation>
+    </message>
+    <message>
+        <source>Mark an IN point before the OUT point.</source>
+        <translation type="unfinished">Marcáil pointe IN roimh an bpointe OUT.</translation>
+    </message>
+    <message>
+        <source>Select a track to capture.</source>
+        <translation type="unfinished">Roghnaigh rian le gabháil.</translation>
+    </message>
+    <message>
+        <source>There is no temporary folder to capture through.</source>
+        <translation type="unfinished">Níl fillteán sealadach ann le gabháil tríd.</translation>
+    </message>
+    <message>
+        <source>The tape has none of the tracks selected.</source>
+        <translation type="unfinished">Níl aon cheann de na rianta roghnaithe ar an téip.</translation>
+    </message>
+    <message>
+        <source>The capture was stopped.</source>
+        <translation type="unfinished">Stopadh an ghabháil.</translation>
+    </message>
+    <message>
+        <source>Nothing was captured.</source>
+        <translation type="unfinished">Níor gabhadh aon rud.</translation>
+    </message>
+    <message>
+        <source> frames</source>
+        <translation type="unfinished"> frámaí</translation>
+    </message>
+    <message>
+        <source>Handle Length</source>
+        <translation type="unfinished">Fad an Hanla</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -8579,6 +8615,29 @@
     </message>
 </context>
 <context>
+    <name>lumenis::ui::BatchCaptureDialog</name>
+    <message>
+        <source>Batch Capture</source>
+        <translation type="unfinished">Gabháil i mBaisc</translation>
+    </message>
+    <message>
+        <source>Offline media only</source>
+        <translation type="unfinished">Meáin as líne amháin</translation>
+    </message>
+    <message>
+        <source>All clips in a group edit</source>
+        <translation type="unfinished">Gach gearrthóg in eagarthóireacht ghrúpa</translation>
+    </message>
+    <message>
+        <source>Handle Length:</source>
+        <translation type="unfinished">Fad na hláimhseálacha:</translation>
+    </message>
+    <message>
+        <source>Extend handles beyond master clip edges</source>
+        <translation type="unfinished">Sín na láimhseálacha thar imill an mháistirghearrthóg</translation>
+    </message>
+</context>
+<context>
     <name>lumenis::ui::BatchImportDialog</name>
     <message>
         <source>Batch Import</source>
@@ -9166,6 +9225,205 @@ Dáta Cruthaithe: %4</translation>
     <message>
         <source>Frequency:</source>
         <translation type="unfinished">Minicíocht:</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::CaptureTool</name>
+    <message>
+        <source>Capture</source>
+        <translation type="unfinished">Gabháil</translation>
+    </message>
+    <message>
+        <source>Capture/Log Mode</source>
+        <translation type="unfinished">Mód Gabhála/Logála</translation>
+    </message>
+    <message>
+        <source>V</source>
+        <translation type="unfinished">I</translation>
+    </message>
+    <message>
+        <source>Capture the video track</source>
+        <translation type="unfinished">Gabh an rian físe</translation>
+    </message>
+    <message>
+        <source>A%1</source>
+        <translation type="unfinished">A%1</translation>
+    </message>
+    <message>
+        <source>Capture audio channel %1</source>
+        <translation type="unfinished">Gabh cainéal fuaime %1</translation>
+    </message>
+    <message>
+        <source>Record</source>
+        <translation type="unfinished">Taifead</translation>
+    </message>
+    <message>
+        <source>Record (F4)</source>
+        <translation type="unfinished">Taifead (F4)</translation>
+    </message>
+    <message>
+        <source>Message bar</source>
+        <translation type="unfinished">Barra teachtaireachtaí</translation>
+    </message>
+    <message>
+        <source>Client monitor</source>
+        <translation type="unfinished">Monatóir cliant</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Ainm</translation>
+    </message>
+    <message>
+        <source>Cmnt</source>
+        <translation type="unfinished">Trácht</translation>
+    </message>
+    <message>
+        <source>Res</source>
+        <translation type="unfinished">Taifeach</translation>
+    </message>
+    <message>
+        <source>Dual</source>
+        <translation type="unfinished">Dúbailte</translation>
+    </message>
+    <message>
+        <source>Single/Dual Drive Mode</source>
+        <translation type="unfinished">Mód tiomántáin aonair/dúbailte</translation>
+    </message>
+    <message>
+        <source>Video target drive</source>
+        <translation type="unfinished">Tiomántán sprice físe</translation>
+    </message>
+    <message>
+        <source>Audio target drive</source>
+        <translation type="unfinished">Tiomántán sprice fuaime</translation>
+    </message>
+    <message>
+        <source>Time remaining on the target drives</source>
+        <translation type="unfinished">An t-am atá fágtha ar na tiomántáin sprice</translation>
+    </message>
+    <message>
+        <source>Single</source>
+        <translation type="unfinished">Aonair</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation type="unfinished">%1 nóim</translation>
+    </message>
+    <message>
+        <source>|&lt;</source>
+        <translation type="unfinished">|&lt;</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation type="unfinished">Athchas</translation>
+    </message>
+    <message>
+        <source>&lt;</source>
+        <translation type="unfinished">&lt;</translation>
+    </message>
+    <message>
+        <source>Step Backward One Frame</source>
+        <translation type="unfinished">Céim Siar Fráma Amháin</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation type="unfinished">Stop</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation type="unfinished">Seinn</translation>
+    </message>
+    <message>
+        <source>&gt;</source>
+        <translation type="unfinished">&gt;</translation>
+    </message>
+    <message>
+        <source>Step Forward One Frame</source>
+        <translation type="unfinished">Céim ar Aghaidh Fráma Amháin</translation>
+    </message>
+    <message>
+        <source>&gt;|</source>
+        <translation type="unfinished">&gt;|</translation>
+    </message>
+    <message>
+        <source>Fast Forward</source>
+        <translation type="unfinished">Mearchasadh ar aghaidh</translation>
+    </message>
+    <message>
+        <source>Deck timecode</source>
+        <translation type="unfinished">Cód ama na deice</translation>
+    </message>
+    <message>
+        <source>Mark IN</source>
+        <translation type="unfinished">Marc ISTEACH</translation>
+    </message>
+    <message>
+        <source>Mark IN timecode</source>
+        <translation type="unfinished">Cód ama an phointe IN</translation>
+    </message>
+    <message>
+        <source>Go to IN</source>
+        <translation type="unfinished">Téigh go IN</translation>
+    </message>
+    <message>
+        <source>Mark OUT</source>
+        <translation type="unfinished">Marc AMACH</translation>
+    </message>
+    <message>
+        <source>Mark OUT timecode</source>
+        <translation type="unfinished">Cód ama an phointe OUT</translation>
+    </message>
+    <message>
+        <source>Clear IN/OUT</source>
+        <translation type="unfinished">Glan IN/OUT</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation type="unfinished">Fad</translation>
+    </message>
+    <message>
+        <source>Deck Selection</source>
+        <translation type="unfinished">Roghnú deice</translation>
+    </message>
+    <message>
+        <source>Source Tape Display</source>
+        <translation type="unfinished">Taispeáint na téipe foinse</translation>
+    </message>
+    <message>
+        <source>No Deck</source>
+        <translation type="unfinished">Gan Deic</translation>
+    </message>
+    <message>
+        <source>Check Decks</source>
+        <translation type="unfinished">Seiceáil Deiceanna</translation>
+    </message>
+    <message>
+        <source>No deck: connect a deck and choose Check Decks.</source>
+        <translation type="unfinished">Gan deic: ceangail deic agus roghnaigh Check Decks.</translation>
+    </message>
+    <message>
+        <source>No Tape</source>
+        <translation type="unfinished">Gan téip</translation>
+    </message>
+    <message>
+        <source>Select Tape</source>
+        <translation type="unfinished">Roghnaigh téip</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">Nua</translation>
+    </message>
+    <message>
+        <source>New Tape</source>
+        <translation type="unfinished">Téip nua</translation>
+    </message>
+    <message>
+        <source>Tape name:</source>
+        <translation type="unfinished">Ainm na téipe:</translation>
+    </message>
+    <message>
+        <source>Log</source>
+        <translation type="unfinished">Log</translation>
     </message>
 </context>
 <context>
@@ -10734,6 +10992,41 @@ The list is saved with the project via the Media Creation Settings.</source>
     <message>
         <source>Clear</source>
         <translation type="unfinished">Glan</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::DecomposeDialog</name>
+    <message>
+        <source>Decompose</source>
+        <translation type="unfinished">Dianscaoil</translation>
+    </message>
+    <message>
+        <source>Offline media only</source>
+        <translation type="unfinished">Meáin as líne amháin</translation>
+    </message>
+    <message>
+        <source>Captured clips only</source>
+        <translation type="unfinished">Gearrthóga gafa amháin</translation>
+    </message>
+    <message>
+        <source>Imported clips only</source>
+        <translation type="unfinished">Gearrthóga iompórtáilte amháin</translation>
+    </message>
+    <message>
+        <source>Captured and imported clips</source>
+        <translation type="unfinished">Gearrthóga gafa agus iompórtáilte</translation>
+    </message>
+    <message>
+        <source>Handle Length:</source>
+        <translation type="unfinished">Fad na hláimhseálacha:</translation>
+    </message>
+    <message>
+        <source>Extend handles beyond master clip edges</source>
+        <translation type="unfinished">Sín na láimhseálacha thar imill an mháistirghearrthóg</translation>
+    </message>
+    <message>
+        <source>Create New Sequence</source>
+        <translation type="unfinished">Cruthaigh Seicheamh Nua</translation>
     </message>
 </context>
 <context>
@@ -16214,6 +16507,98 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>A reference movie holds one picture track, and %1 and %2 both have material: mix the video down first (Video Mixdown).</source>
         <translation type="unfinished">Tá rian pictiúir amháin i scannán tagartha, agus tá ábhar ar %1 agus %2 araon: meascadh síos an físeán ar dtús (Video Mixdown).</translation>
+    </message>
+    <message>
+        <source>Capture</source>
+        <translation type="unfinished">Gabháil</translation>
+    </message>
+    <message>
+        <source>Capture: there is no tape in a deck. Choose a deck and its tape in the Capture tool.</source>
+        <translation type="unfinished">Gabháil: níl aon téip i ndeic. Roghnaigh deic agus a téip san uirlis Ghabhála.</translation>
+    </message>
+    <message>
+        <source>Capturing %1 from %2</source>
+        <translation type="unfinished">Ag gabháil %1 ó %2</translation>
+    </message>
+    <message>
+        <source>Capture: %1</source>
+        <translation type="unfinished">Gabháil: %1</translation>
+    </message>
+    <message>
+        <source>Captured %1.</source>
+        <translation type="unfinished">Gabhadh %1.</translation>
+    </message>
+    <message>
+        <source>Log: choose a tape first (the Source Tape Display button).</source>
+        <translation type="unfinished">Log: roghnaigh téip ar dtús (an cnaipe Taispeáint na téipe foinse).</translation>
+    </message>
+    <message>
+        <source>Log: mark an IN and an OUT point (or an IN point and a duration) to log a clip.</source>
+        <translation type="unfinished">Log: marcáil pointe IN agus pointe OUT (nó pointe IN agus fad) chun gearrthóg a logáil.</translation>
+    </message>
+    <message>
+        <source>Logged %1.</source>
+        <translation type="unfinished">Logáladh %1.</translation>
+    </message>
+    <message>
+        <source>Decompose: select one or more sequences in the bin.</source>
+        <translation type="unfinished">Decompose: roghnaigh seicheamh amháin nó níos mó sa bhosca.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Decompose: %n new master clip(s).</source>
+        <translation type="unfinished">
+            <numerusform>Decompose: %n mháistirghearrthóg nua.</numerusform>
+            <numerusform>Decompose: %n mháistirghearrthóg nua.</numerusform>
+            <numerusform>Decompose: %n mháistirghearrthóg nua.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Decompose: the sequences use no clips captured from tape or imported from files.</source>
+        <translation type="unfinished">Decompose: ní úsáideann na seichimh aon ghearrthóga a gabhadh ó théip nó a iompórtáladh ó chomhaid.</translation>
+    </message>
+    <message>
+        <source>Batch Capture</source>
+        <translation type="unfinished">Gabháil i mBaisc</translation>
+    </message>
+    <message>
+        <source>Load the tape %1 into a deck.</source>
+        <translation type="unfinished">Lódáil an téip %1 i ndeic.</translation>
+    </message>
+    <message>
+        <source>Mounted</source>
+        <translation type="unfinished">Suite</translation>
+    </message>
+    <message>
+        <source>Skip This Tape</source>
+        <translation type="unfinished">Scipeáil an téip seo</translation>
+    </message>
+    <message>
+        <source>Batch Capture: none of the selected items has logged clips to capture (offline media only: they all have media).</source>
+        <translation type="unfinished">Batch Capture: níl gearrthóga logáilte le gabháil ag aon cheann de na míreanna roghnaithe (meáin as líne amháin: tá meáin acu go léir).</translation>
+    </message>
+    <message>
+        <source>Capturing...</source>
+        <translation type="unfinished">Ag gabháil...</translation>
+    </message>
+    <message>
+        <source>Batch Capture: tape %1 skipped.</source>
+        <translation type="unfinished">Batch Capture: scipeáladh téip %1.</translation>
+    </message>
+    <message>
+        <source>Capturing %1 from %2 (%3 of %4)</source>
+        <translation type="unfinished">Ag gabháil %1 ó %2 (%3 as %4)</translation>
+    </message>
+    <message>
+        <source>Batch Capture: %1: %2</source>
+        <translation type="unfinished">Batch Capture: %1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Batch Capture: %n clip(s) captured.</source>
+        <translation type="unfinished">
+            <numerusform>Batch Capture: gabhadh %n ghearrthóg.</numerusform>
+            <numerusform>Batch Capture: gabhadh %n ghearrthóg.</numerusform>
+            <numerusform>Batch Capture: gabhadh %n ghearrthóg.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

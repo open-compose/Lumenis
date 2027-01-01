@@ -115,6 +115,7 @@
 #include "lumenis/ui/export_drag.h"
 #include "lumenis/ui/group_clips_dialog.h"
 #include "lumenis/ui/sync_clips_dialog.h"
+#include "lumenis/ui/capture_tool.h"
 #include "lumenis/ui/digital_cut_tool.h"
 #include "lumenis/ui/export_device_dialog.h"
 #include "lumenis/ui/export_volume_dialog.h"
@@ -2223,6 +2224,14 @@ void MainWindow::createTools() {
     panels_->addPanel(new Panel(QStringLiteral("VideoOutput"), tr("Video Output Tool"), videoOutput_));
     connect(videoOutput_, &VideoOutputTool::valuesChanged, this, [this](const QJsonObject& values) { storeVideoOutput(values, QString()); });
     connect(videoOutput_, &VideoOutputTool::saveAsRequested, this, [this](const QString& name) { storeVideoOutput(videoOutput_->values(), name); });
+    // File > Input > Tape Capture (16.5; docs/spec/capture.md).
+    captureTool_ = new CaptureTool;
+    panels_->addPanel(new Panel(QStringLiteral("Capture"), tr("Capture"), captureTool_));
+    connect(captureTool_, &CaptureTool::captureRequested, this, [this] { captureFromTool(); });
+    connect(captureTool_, &CaptureTool::logRequested, this, [this] { logFromTool(); });
+    connect(captureTool_, &CaptureTool::checkDecksRequested, this, [this] {
+        captureTool_->setDecks(providers_.usable<ext::CaptureDeckProvider>());
+    });
     // File > Output > Digital Cut (7.3a; docs/spec/digital-cut.md).
     digitalCut_ = new DigitalCutTool;
     panels_->addPanel(new Panel(QStringLiteral("DigitalCut"), tr("Digital Cut"), digitalCut_));
@@ -10046,6 +10055,10 @@ void MainWindow::installPanelHandlers() {
     handle("clip.consolidate_transcode", [this] { consolidateTranscode(); });
     // Clip > Batch Import (p.1098) and Batch Re-import (p.230, p.234): the same reimport.
     handle("clip.batch_import", [this] { batchImport(); });
+    handle("clip.batch_capture", [this] { batchCapture(); });
+    handle("clip.decompose", [this] { decomposeSelection(); });
+    handle("file.input.tape_capture", [this] { openCaptureTool(); });
+    handle("bin.go_to_capture_mode", [this] { openCaptureTool(); });
     handle("clip.batch_re_import", [this] { batchImport(); });
     handle("timeline.mixdown.audio.to_sequence", [this] { audioMixdown(); });
     handle("timeline.mixdown.video", [this] { videoMixdown(); });

@@ -1,10 +1,6 @@
 {
   "comment": "Commands dimmed on purpose (9.6; docs/spec/ui-inventory.md \"Unconnected items\"): declared and placed so the menus and palettes match the guides, but with no handler, so they stay dimmed. tst_command_wiring fails for any other command without a handler, and for an entry here that has one. Give each the reason; remove it when the command is made.",
   "commands": [
-    {"id": "file.input.tape_capture", "reason": "Capture from tape needs a deck and capture hardware (7.3c, hardware modules)."},
-    {"id": "clip.batch_capture", "reason": "Capture from tape needs a deck and capture hardware (7.3c)."},
-    {"id": "bin.go_to_capture_mode", "reason": "Capture from tape needs a deck and capture hardware (7.3c)."},
-    {"id": "clip.decompose", "reason": "Decompose makes offline clips for recapturing from tape (7.3c)."},
     {"id": "tools.video_input_tool", "reason": "Video input needs capture hardware (7.3c)."},
     {"id": "tools.new_deck_controller", "reason": "Deck control needs a deck (7.3c)."},
     {"id": "file.output.insert_edit_export", "reason": "Insert edit export writes to tape through a deck (7.3c)."},

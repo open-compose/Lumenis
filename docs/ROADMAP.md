@@ -2498,7 +2498,10 @@ Flag, Essence Marks as markers, proxies imported when a disc goes in, proxy and 
 and the Link setting's Volume Mounting and Quality tabs (p.311-312, p.1203) work from Sony's disc metadata (the clip
 flags OK, NG and KEEP, the disc's clip index), whose format Sony does not publish (a search found only camera manuals
 naming the flags); they stay dimmed until a public description or a vendor module comes, and the XDCAM disks of 7.2b stay
-export only.
+export only. 16.5 is in parts: 16.5a, the Capture tool with Capture and Log modes, Batch Capture and Decompose
+(docs/spec/capture.md: play decks `ext::CaptureDeckProvider` with the folder tapes built in, `media::captureClip`,
+`model::loggedClip`/`decompose`, `src/ui/capture_tool.*`, `main_window_capture.cpp`; tests `tst_capture`,
+`tst_capture_ui`), is done.
 
 ## 6. Immediate next steps
 

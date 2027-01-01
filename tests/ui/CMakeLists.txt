@@ -107,6 +107,7 @@ lumenis_add_test(tst_closed_captions_ui SOURCES tst_closed_captions_ui.cpp LIBS 
 lumenis_add_test(tst_timeline_find SOURCES tst_timeline_find.cpp LIBS ${ui_test_libs} lumenis::media)
 lumenis_add_test(tst_printing SOURCES tst_printing.cpp LIBS ${ui_test_libs} lumenis::media)
 lumenis_add_test(tst_batch_import SOURCES tst_batch_import.cpp LIBS ${ui_test_libs} lumenis::media)
+lumenis_add_test(tst_capture_ui SOURCES tst_capture_ui.cpp LIBS ${ui_test_libs} lumenis::media)
 lumenis_add_test(tst_graphics_import SOURCES tst_graphics_import.cpp LIBS ${ui_test_libs} lumenis::media)
 lumenis_add_test(tst_sequence_report SOURCES tst_sequence_report.cpp LIBS ${ui_test_libs} lumenis::media lumenis::interop)
 lumenis_add_test(tst_audio_cd SOURCES tst_audio_cd.cpp LIBS ${ui_test_libs} lumenis::media)

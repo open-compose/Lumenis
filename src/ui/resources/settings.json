@@ -754,13 +754,13 @@
         {
           "name": "Capture",
           "options": [
-            {"key": "captureResolution", "type": "choice", "choicesFrom": "resolutions", "style": "menu", "label": "Video Resolution", "default": "dnx_hq", "page": 1207, "later": true,
+            {"key": "captureResolution", "type": "choice", "choicesFrom": "resolutions", "style": "menu", "label": "Video Resolution", "default": "dnx_hq", "page": 1207,
              "choices": [{"value": "dnx_lb", "label": "Avid DNx LB"}, {"value": "dnx_sq", "label": "Avid DNx SQ"}, {"value": "dnx_hq", "label": "Avid DNx HQ"}, {"value": "dnx_hqx", "label": "Avid DNx HQX"}, {"value": "dnx_444", "label": "Avid DNx 444"}]},
-            {"key": "captureApplyResolution", "type": "applyToAll", "applies": "resolution", "label": "Apply to All", "page": 1207, "later": true},
-            {"key": "captureDualDrives", "type": "driveMode", "label": "Single/Dual Drives Mode", "default": true, "videoDrive": "captureVideoDrive", "audioDrive": "captureAudioDrive", "page": 135, "later": true},
-            {"key": "captureVideoDrive", "type": "drive", "label": "Video Drive", "default": "", "page": 1207, "later": true},
-            {"key": "captureAudioDrive", "type": "drive", "label": "Audio Drive", "default": "", "page": 1207, "later": true},
-            {"key": "captureApplyDrives", "type": "applyToAll", "applies": "drives", "label": "Apply to All", "page": 1207, "later": true}
+            {"key": "captureApplyResolution", "type": "applyToAll", "applies": "resolution", "label": "Apply to All", "page": 1207},
+            {"key": "captureDualDrives", "type": "driveMode", "label": "Single/Dual Drives Mode", "default": true, "videoDrive": "captureVideoDrive", "audioDrive": "captureAudioDrive", "page": 135},
+            {"key": "captureVideoDrive", "type": "drive", "label": "Video Drive", "default": "", "page": 1207},
+            {"key": "captureAudioDrive", "type": "drive", "label": "Audio Drive", "default": "", "page": 1207},
+            {"key": "captureApplyDrives", "type": "applyToAll", "applies": "drives", "label": "Apply to All", "page": 1207}
           ]
         },
         {

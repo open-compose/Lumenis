@@ -28,6 +28,8 @@
 #include "lumenis/model/script.h"
 #include "lumenis/model/script_sync.h"
 #include "lumenis/ui/batch_import_dialog.h"
+#include "lumenis/ui/capture_dialogs.h"
+#include "lumenis/ext/capture_deck.h"
 #include "lumenis/ui/update_check.h"
 #include "lumenis/ui/background_services.h"
 #include "lumenis/ui/audio_punch_in.h"
@@ -140,6 +142,8 @@ class LottieBrowser;
 class LottieEditor;
 class AudioPunchInTool;
 class DigitalCutTool;
+class CaptureTool;
+class BinDocument;
 class VideoOutputTool;
 class ExportCaptionsDialog;
 class MasterCaptionListDialog;
@@ -509,6 +513,29 @@ public:
     // current ones (Override clip settings with current settings). The new media take the clip's MobID; the clip
     // links to them. Returns how many.
     int runBatchImport(const BatchImportDialog& dialog);
+    // Capture from tape (16.5; main_window_capture.cpp; docs/spec/capture.md). File > Input > Tape Capture and Bin > Go
+    // To Capture Mode open the Capture tool with the play decks, the Capture tab's resolution and drives and the
+    // project's tapes.
+    void openCaptureTool();
+    CaptureTool& captureTool() { return *captureTool_; }
+    // The Capture tool's Record: the marked part of the tape (to its end, or until Record again, without an OUT) captured
+    // into the active bin. Nothing, with a message, when there is no tape or the capture fails.
+    std::optional<model::BinItem> captureFromTool();
+    // Log mode's Log: a logged clip of the marks in the active bin.
+    std::optional<model::BinItem> logFromTool();
+    // Clip > Batch Capture (p.179-181) of the active bin's selection, and its work without the dialog: the logged or
+    // captured clips (a sequence's decomposed first, a group's angles with groupEdits) captured from the decks holding
+    // their tapes, in start timecode order; each clip keeps its id and MobID and links to the new media. Returns how many.
+    int batchCapture();
+    int runBatchCapture(const QString& binId, const QStringList& itemIds, const BatchCaptureDialog::Options& options);
+    // Clip > Decompose (p.185-186) of the selected sequences; returns the new clips' count.
+    int decomposeSelection();
+    int runDecompose(const QString& binId, const QStringList& sequenceIds, const DecomposeDialog::Options& options);
+    enum class CaptureTapeChoice { Mounted, Skip, Cancel };
+    // Tests: replace the dialogs' exec() (true goes on) and the "Load the tape" question.
+    void setBatchCaptureHook(std::function<bool(BatchCaptureDialog&)> hook) { batchCaptureHook_ = std::move(hook); }
+    void setDecomposeHook(std::function<bool(DecomposeDialog&)> hook) { decomposeHook_ = std::move(hook); }
+    void setCaptureTapeHook(std::function<CaptureTapeChoice(const QString& tape)> hook) { captureTapeHook_ = std::move(hook); }
     enum class BatchImportChoice { OfflineOnly, AllClips, Cancel };
     // Tests: replace the message box and the dialog's exec() (true imports).
     void setBatchImportChoiceHook(std::function<BatchImportChoice()> hook) { batchImportChoiceHook_ = std::move(hook); }
@@ -1546,6 +1573,7 @@ private:
     AudioEqTool* audioEq_ = nullptr;
     AudioPunchInTool* audioPunchIn_ = nullptr;
     DigitalCutTool* digitalCut_ = nullptr;
+    CaptureTool* captureTool_ = nullptr;
     VideoOutputTool* videoOutput_ = nullptr;
     bool digitalCutHalted_ = false;
     TitleToolWindow::FontStore::Ask fontReplacementAsk_;
@@ -1919,6 +1947,11 @@ private:
     std::function<QString(const QString&)> reportFileHook_;
     std::function<void(const QString&)> openReportHook_;
     std::function<bool(BatchImportDialog&)> batchImportHook_;
+    std::function<bool(BatchCaptureDialog&)> batchCaptureHook_;
+    std::function<bool(DecomposeDialog&)> decomposeHook_;
+    std::function<CaptureTapeChoice(const QString&)> captureTapeHook_;
+    BinDocument* captureBin();
+    std::unique_ptr<ext::DeckPlayback> deckWithTape(const QString& tape, bool* cancelled);
     PrintTarget printTarget_ = PrintTarget::Bin;
     // Follows the window last used (printTarget_) and names File > Print Bin after it.
     void followPrintTarget(QWidget* focused);
