@@ -301,6 +301,7 @@ public:
             s.videoOptions << r.options;
             s.interlaced = projectInterlaced();
         }
+        if (r.codec == QLatin1String("ffv1")) s.videoOptions << r.options; // an alpha matte (alphaResolution())
         if (isDnxhd(r)) {
             // DNxHD's compression ID follows the rate, the raster and the depth; interlaced projects' fields as such.
             s.bitRate = r.bitRate;
@@ -1429,7 +1430,18 @@ QList<Resolution> resolutions() {
     return out;
 }
 
+Resolution alphaResolution(bool rle) {
+    Resolution r;
+    r.id = rle ? QStringLiteral("alpha_rle") : QStringLiteral("alpha_uncompressed");
+    r.name = rle ? QStringLiteral("Alpha RLE") : QStringLiteral("Alpha Uncompressed");
+    r.codec = QStringLiteral("ffv1");
+    r.pixelFormat = QStringLiteral("gray");
+    r.options = {{QStringLiteral("coder"), rle ? QStringLiteral("1") : QStringLiteral("0")}};
+    return r;
+}
+
 QString resolutionEncoder(const Resolution& resolution) {
+    if (resolution.codec == QLatin1String("ffv1")) return QStringLiteral("ffv1");
     if (resolution.codec == QLatin1String("prores")) return proresEncoder();
     if (resolution.codec == QLatin1String("mpeg2video") || resolution.codec == QLatin1String("dvvideo")) return resolution.codec;
     if (resolution.codec == QLatin1String("h264")) return QStringLiteral("libx264");

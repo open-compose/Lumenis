@@ -78,6 +78,17 @@ bool distributeClassicObjects(model::ClassicTitle& title, const QStringList& ids
 // over black (unpremultiplied, opaque), and the matte, its alpha as grey.
 QImage classicTitleFill(const model::ClassicTitle& title, const QSize& size, int page = 1);
 QImage classicTitleMatte(const model::ClassicTitle& title, const QSize& size, int page = 1);
+// "Controlling Character Mapping for Title Text" (FX Guide p.377): the Interface setting's Use Classic Character
+// Mapping, for text objects made in older versions, which kept Greek as the Symbol font's letters and characters typed
+// with Alt key sequences as Windows-1252 codes. Off at start; the Title Tool lays text out through classicCharacters()
+// while it is on.
+void setClassicCharacterMapping(bool on);
+bool classicCharacterMapping();
+// `text` in a `family` font as the classic mapping shows it: code points U+0080 to U+009F (the raw bytes of Alt key
+// sequences) as their Windows-1252 characters (U+20AC euro, U+2122 trade mark ...), and in the Symbol font the Latin
+// letters as the Greek its classic encoding put there (Adobe's Symbol encoding: a alpha, b beta, c chi ...). The same
+// length: each character stays one UTF-16 unit, so formatted runs keep their places.
+QString classicCharacters(const QString& text, const QString& family);
 // "Using Filtering for HD Titles" (p.376): the console's HDTitleFilter toggles a filter for titles made from then on
 // ("The command does not affect media already created"); off at start. With it on, the precomputes of titles in an HD
 // raster (720 lines or more) are softened vertically ([1 2 1] / 4 over lines, ours), which keeps a downconverted SD

@@ -947,6 +947,7 @@ EffectEditor::Options EffectEditor::options() const {
     o.updatePositionWhilePlaying = updateWhilePlaying_;
     o.showModeMenu = showModeMenu_;
     o.realTimeUpdate = realTimeUpdate_;
+    o.thumbwheels = thumbwheels_;
     o.mode = mode_;
     return o;
 }
@@ -957,6 +958,15 @@ void EffectEditor::setOptions(const Options& o) {
     showModeMenu_ = o.showModeMenu;
     realTimeUpdate_ = o.realTimeUpdate;
     mode_ = o.mode;
+    if (thumbwheels_ != o.thumbwheels) {
+        thumbwheels_ = o.thumbwheels;
+        // The controls made again, as the other kind.
+        if (current_) {
+            const model::Effect shown = *current_;
+            rebuild(&shown);
+            refresh();
+        }
+    }
     if (indentRows_ != o.indentRows || largeText_ != o.largeText) {
         indentRows_ = o.indentRows;
         largeText_ = o.largeText;
@@ -1379,8 +1389,7 @@ void EffectEditor::keyPressEvent(QKeyEvent* event) {
     QWidget::keyPressEvent(event);
 }
 
-// The Effect Editor shortcut menu's options (p.131-132), as the setting has them. Thumbwheels wait for their
-// controls (the guide describes them only in the Help).
+// The Effect Editor shortcut menu's options (p.131-132), as the setting has them.
 QMenu* EffectEditor::effectEditorMenu() {
     auto* menu = new QMenu(this);
     menu->setObjectName(QStringLiteral("effectEditorMenu"));
@@ -1398,7 +1407,7 @@ QMenu* EffectEditor::effectEditorMenu() {
     };
     toggle(tr("Indent Rows"), indentRows_, [](Options& o, bool v) { o.indentRows = v; });
     toggle(tr("Large Text"), largeText_, [](Options& o, bool v) { o.largeText = v; });
-    toggle(tr("Thumbwheels"), false, [](Options&, bool) {})->setEnabled(false);
+    toggle(tr("Thumbwheels"), thumbwheels_, [](Options& o, bool v) { o.thumbwheels = v; });
     toggle(tr("Real-Time Update"), realTimeUpdate_, [](Options& o, bool v) { o.realTimeUpdate = v; });
     toggle(tr("Set Position To Keyframe"), positionToKeyframe_, [](Options& o, bool v) { o.setPositionToKeyframe = v; });
     toggle(tr("Update Position While Playing"), updateWhilePlaying_, [](Options& o, bool v) { o.updatePositionWhilePlaying = v; });

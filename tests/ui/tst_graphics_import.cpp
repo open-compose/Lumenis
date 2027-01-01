@@ -19,6 +19,7 @@
 
 #include <QDir>
 #include <QTemporaryDir>
+#include <QDirIterator>
 #include <QTest>
 
 using namespace lumenis;
@@ -141,6 +142,19 @@ private slots:
         QCOMPARE(media.binId, binId);
         QVERIFY(bin->bin().item(media.fill) && bin->bin().item(media.matte));
         QCOMPARE(bin->bin().item(media.fill)->kind, model::BinItemKind::RenderedEffect);
+        // The matte is lossless whatever the picture's resolution (Alpha Encoding, p.1196; media::alphaResolution()).
+        auto matteCodecs = [&] {
+            QStringList codecs;
+            QDirIterator files(drive, {QStringLiteral("*.mxf")}, QDir::Files, QDirIterator::Subdirectories);
+            while (files.hasNext()) {
+                const QString file = files.next();
+                if (const auto info = media::probe(file); info && !info->streams.empty() && file.contains(QStringLiteral("matte"), Qt::CaseInsensitive)) {
+                    codecs << info->streams.front().codec;
+                }
+            }
+            return codecs;
+        };
+        QCOMPARE(matteCodecs(), QStringList{QStringLiteral("ffv1")});
         // In the Source monitor over black: the red half keyed, the transparent half shows what lies below.
         Composer& composer = window.composer();
         composer.loadDefault(binId, key);

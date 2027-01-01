@@ -105,6 +105,12 @@ QList<Resolution> resolutions();
 // and its profile; empty when there is none.
 QString resolutionEncoder(const Resolution& resolution);
 QString resolutionProfile(const Resolution& resolution);
+// The Import setting's Alpha Encoding (p.1196): the resolution an imported alpha channel's matte precompute is made in,
+// never the picture's lossy one. "Uncompressed" keeps every matte value as it is, "RLE" ("used to reduce storage size
+// and bandwidth during playback ... lossless data compression"). Ours: FFmpeg's MXF writer takes no uncompressed
+// picture, so both are FFV1, lossless, in 8-bit grey: Uncompressed with its quickest coding (Golomb-Rice), RLE with its
+// range coder, which keeps a matte's runs of one value smaller.
+Resolution alphaResolution(bool rle);
 // The resolution media copied or probed as `codec` with FFmpeg's `profile` is in (for relinking by quality); nullptr
 // when it is none of ours.
 const Resolution* resolutionOfProbed(const QString& codec, const QString& profile);

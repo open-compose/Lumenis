@@ -2429,6 +2429,66 @@ effect (`src/model/lottie_effect.*`, `media::lottiePicture` in the compositor) a
 (`LottieEditor`, text layers and fonts in `src/media/lottie_text.cpp`, `EffectEditor::applyLottieEdit`), so 15.8 and
 Phase 15 are, but the owner's eight-channel polyWAV and licensed Lottie animations with text layers.
 
+### Phase 16 — The optional items left
+
+The owner's request (2027-01-01, for 2027.1): "add all the optional items that we lack such as 'Symphony Option only'
+options and any others", before the 2027.1 release (the owner chose this phase first). What was still dimmed then: 39
+settings options marked `"later"`, the 22 commands in `tests/data/dimmed_commands.json`, and, of the Symphony Option
+items (docs/spec/symphony-audit.md), only control surfaces. Each step reads its guide pages first (2025.12 Editing Guide
+unless marked); an item whose pages turn out to need hardware, a licence or Avid's services stays dimmed with its reason.
+
+**Steps:**
+
+- **16.1, settings options that need nothing new**, in parts: the Link setting's Quality tab (Link and
+  Consolidate/Transcode Preference for video and audio, p.1203, now that MultiRez media exists, 8.6) and Volume Mounting
+  tab (Automatically link to volumes, Do not check for modifications, Enable Linked Media Management, p.1203); the Render
+  setting's Effects Quality Render Using (p.1214-1215); the Features tab's Render On-the-Fly (p.1223); the Import
+  setting's Alpha Encoding (p.1196); the Media Creation setting's Auto-index local drives (p.1207, p.1046); the Video
+  Display setting's Use Enhanced Precision in Viewer Calculations and Bypass Framing & LUT FX in performance-critical
+  modes (p.1224); the Title setting's Use Classic Character Mapping (FX Guide p.377); the Effect Editor's Thumbwheels
+  (p.1171, described only in the Help: ours).
+- **16.2, the lower edit timebase for high frame rate projects** (p.1192-1193, p.1289): 50p and 60p projects edited at
+  25p and 30p, the Project Default option and each project's own choice.
+- **16.3, more export formats**: Windows Media through FFmpeg's ASF muxer and its WMV and WMA encoders, QuickTime
+  Reference movies (a MOV whose tracks point at the media files), and AAF's Edit Protocol option (p.1175).
+- **16.4, XDCAM import options** (p.1199, p.1203): Only import clips with Good Shot Flag, Force import of both Proxy &
+  High-resolution, Enable Legacy XDCAM import, on the XDCAM disks of 7.2b.
+- **16.5, capture from tape** through the deck hook of 7.3a (`ext::DeckProvider`, folder tapes in tests), in parts: the
+  Capture tool and Go to Capture Mode, Batch Capture, Decompose, the Deck Controller, Insert Edit export, Modify Pulldown
+  Phase, the Media Creation setting's Capture tab, Enable Confidence View (p.1224); a video input hook
+  (`ext::VideoInputProvider`) for the Video Input Tool; Generate LTC on Playback (p.1192) and MultiCam Mode Client
+  Monitor (p.1161) through the video output hook of 7.3b; Full Quality 10-bit with a card and Use Enhanced Precision in
+  Viewer Calculations (p.404, p.1224). Real decks and cards come with the AJA and Blackmagic modules
+  (7.3c).
+- **16.6, control surfaces**, the last Symphony Option item (p.699; FX Guide ch.25): an `ext::ControlSurfaceProvider`
+  hook, and Mackie Control and HUI over MIDI as our own provider (open protocols), with separate solo and mute buttons.
+  Avid Artist Color speaks EUCON, whose SDK is restricted: only the hook.
+- **16.7, the NRCS Tool** (the News Option, p.1002-1034, p.1211): stories and rundowns from a newsroom system over MOS,
+  the open protocol ENPS speaks, with a MOS server of our own in tests; Build Sequence, associated sequences, read time,
+  loaded cues and Enlarge/Reduce HeadFrames. iNEWS's protocol is Avid's and unpublished: a provider hook.
+- **16.8, BXF** (p.861, p.906-908): Make New BXF Template, importing a BXF schedule into a sequence of primary and
+  non-primary events, and Send To exporting it back; first, whether the format can be read from public sources (SMPTE
+  ST 2021's schema).
+- **16.9, OMF** (the Export setting's OMFI 1.0 and 2.0, the Media Type OMF options): Avid published the OMF Interchange
+  Specification 2.1; first, whether it and open samples are enough for a reader and writer checked outside our code.
+- **16.10, stereo correction effects** (Refresh Sequence > Stereo Correction Effects, 8.6d3), once the guides' pages
+  say what they are.
+
+**Stays out**, with the reasons kept in `dimmed_commands.json` and settings.json: Interplay Transfer, Production
+Management, Remote Assets and Restrictions (Avid's own services); Remote Play (no documented protocol); `.avp` projects
+and `.avs` settings files (3.5: no samples or seat); the Dual Copy Engine (p.1225, hardware); Filter Network Drives
+Based on Resolution (p.1207, what Avid's shared storage knows).
+
+**Status (Phase 16, 2027-01-01):** planned. 16.1 is in parts. 16.1a is done: the Trim setting's Render On-the-Fly
+(docs/spec/trim-settings.md), Effects Quality Render Using with the Effect Editor's HQ button (HQ 3D Warps drawn at twice
+the size; docs/spec/rendering.md), Alpha Encoding (lossless FFV1 mattes, docs/spec/graphics-import.md) and Use Classic
+Character Mapping (docs/spec/title-tool.md). The Link setting's Quality and Volume Mounting tabs move to 16.4, with the
+volumes they are about (XDCAM and P2 media with several resolutions). 16.1b is done: Auto-index local drives with the
+drive watcher and Manual Storage Scan (docs/spec/ui-inventory.md "Drive Filtering & Indexing"), Bypass FrameFlex & LUT FX
+in the MultiCam split (docs/spec/multicamera.md) and Thumbwheels (`ui::ThumbWheel`, docs/spec/effect-keyframes.md), so
+16.1 is. Use Enhanced Precision in Viewer Calculations joins 16.5: it acts only at Full Quality 10-bit, which the guide
+offers only with input/output hardware (p.404).
+
 ## 6. Immediate next steps
 
 Updated 2026-11-17, after the first release (2026.1, Phase 12's status). The steps that build software are done; what
@@ -2462,7 +2522,7 @@ is left is mostly checks only a person can do, decisions, and work that waits on
 10. Keeping the hosted runners' benchmark baselines current (10.1c, docs/spec/performance.md): record them again from
     CI's logs after a change that makes a benchmark much faster (the step's notices say which). The audio mix on macOS
     and Windows, about twice Linux's time, is profiled only if editors report slow audio (10.1b).
-11. Phase 15, Media Composer 2026.12's additions, is done (planned 2026-12-15: bin options, AutoSequence and Spot to Timecode, clip note fields, the Script window, Titler+ templates in the Effect Palette, Custom Media Paths, Adaptive audio tracks, Lottie). Phase 14, speaker identification in transcripts, is done but the owner's interviews. Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
+11. Phase 16, the optional items left (planned 2027-01-01, before the 2027.1 release: settings options, capture, control surfaces, the NRCS Tool, BXF, OMF). Phase 15, Media Composer 2026.12's additions, is done (planned 2026-12-15: bin options, AutoSequence and Spot to Timecode, clip note fields, the Script window, Titler+ templates in the Effect Palette, Custom Media Paths, Adaptive audio tracks, Lottie). Phase 14, speaker identification in transcripts, is done but the owner's interviews. Phase 13, the GPU path: the Illusion FX when one is reported slow (G1 to G5 are done; the owner's `--gpu-info` results are in docs/spec/gpu.md), with playback runs on their machines.
 12. Fixes from what users of 2026.1 and 2026.2 report (GitHub issues, crash reports), each with a BUILDING.md entry and
     a check, released as 2026.3 and on (Actions > Release on `main`, BUILDING.md "Releases").
 

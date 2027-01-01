@@ -141,6 +141,8 @@ public:
         // its release makes; off, the picture changes on the release only ("the update can be slow for complex
         // effects").
         bool realTimeUpdate = true;
+        // Thumbwheels (p.1171): the variable controls drawn as thumbwheels (ThumbWheel) rather than sliders.
+        bool thumbwheels = false;
         KeyframeMode mode = KeyframeMode::OpenGroups;
         bool operator==(const Options&) const = default;
     };
@@ -685,6 +687,8 @@ private:
     QLabel* title_ = nullptr;
     QLabel* titleIcon_ = nullptr;
     QToolButton* promote3D_ = nullptr;
+    // The HQ button (FX Guide p.153): checkable for 3D effects, green when the effect renders in Highest Quality.
+    QToolButton* hq_ = nullptr;
     // Direct manipulation.
     QHash<int, QToolButton*> handleButtons_; // media::HandleTool -> its button
     media::HandleTool handleTool_ = media::HandleTool::None;
@@ -837,6 +841,7 @@ private:
     bool largeText_ = false;
     bool updateWhilePlaying_ = false;
     bool realTimeUpdate_ = true;
+    bool thumbwheels_ = false;
     // Applies Indent Rows and Large Text to the controls built.
     void applyLook();
 };

@@ -206,7 +206,12 @@ live in the Effect Preview monitor's position bar and come with Effect mode (6.2
 
 * A User setting, "Effect Editor": Indent Rows, Large Text ("12-point size"), Set Position To
   Keyframe, Update Position While Playing ("deselected by default"), Show Add Keyframe Mode Menu, and
-  the Add Keyframe button commands. Thumbwheels stay dimmed: the guide describes them only in the Help.
+  the Add Keyframe button commands.
+* **Thumbwheels** (p.1171; 16.1b): "variable controls appear as thumbwheels" in place of sliders, from the setting or the
+  shortcut menu. The guide describes them only in the Help, so the control is ours (`ui::ThumbWheel`, a QSlider so the
+  editor treats it as one): a wheel seen edge on whose ridges turn with the value; a sideways drag turns it one step for
+  every two pixels whatever the range, the value set on the release (one undo step, Real Time Update previewing as a
+  slider's drag does). Test `tst_effect_keyframes_ui options`.
 * **Real Time Update** (on by default): "Media Composer updates the rendered effect image in real time.
   Because the update can be slow for complex effects, you have the option to deselect real-time updating"
   (p.1171). On, dragging a slider previews the effect as it goes in the monitors and the Effect Preview

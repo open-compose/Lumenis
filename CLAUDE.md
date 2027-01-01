@@ -1296,7 +1296,11 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   through `MainWindow::lottieAction`; tests `tst_lottie`, `tst_lottie_ui`), is done. 15.8c, the Lottie Editor
   (`LottieEditor` in `lottie_dialogs.*`; text layers, keyframe times and the system's fonts loaded into ThorVG by name in
   `src/media/lottie_text.cpp`; `EffectEditor::lottieShown`/`applyLottieEdit`; tests `tst_lottie textLayers`,
-  `tst_lottie_ui lottieEditor`/`applyEdits`), is done, so 15.8 and Phase 15 are. Every GPU operation returns nothing
+  `tst_lottie_ui lottieEditor`/`applyEdits`), is done, so 15.8 and Phase 15 are. Phase 16, the optional items left (ROADMAP: 16.1 settings
+  options ... 16.10 stereo correction effects), has started; 16.1a (Trim's Render On-the-Fly, Effects Quality Render Using
+  and HQ `model::highQuality`, Alpha Encoding `media::alphaResolution`, Classic Character Mapping
+  `media::classicCharacters`) and 16.1b (Auto-index `MainWindow::checkNewDrives`, Bypass FrameFlex & LUT FX in
+  the MultiCam split, Thumbwheels `ui::ThumbWheel`) are done, so 16.1 is; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

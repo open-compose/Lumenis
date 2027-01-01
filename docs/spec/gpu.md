@@ -191,8 +191,8 @@ frame 159 ms against 206 ms. `lumenis_bench` has `optical_flow_1080p` and `fluid
 |---|---|---|
 | Disable GPU effects | Render setting, p.1216 | `media::gpu::setEnabled(false)`: nothing runs on the GPU; the device stays made |
 | Open GL Hardware Preview DVE effects with: Open GL board / Software OpenGL | Video Display setting, p.1224 | Software OpenGL asks QRhi for a software renderer (WARP on Windows, a CPU device such as llvmpipe on Linux; macOS has none, so its card is used); the device is made again |
-| Use Enhanced Precision in Viewer Calculations | Video Display, p.1224 | still dimmed: the guide does not say what it does, and the monitors' picture is 8-bit whatever the card computes |
-| Effects Quality Render Using | Render, p.1215 | still dimmed: the guide does not say what the qualities are; our effects have one quality, the same on the card and the processor |
+| Use Enhanced Precision in Viewer Calculations | Video Display, p.1224 | still dimmed: "only in effect when the Timeline quality is set to 10-bits", and Full Quality 10-bit is offered only with input/output hardware (p.404; Phase 16) |
+| Effects Quality Render Using | Render, FX Guide p.153-154 | the HQ of 3D effects (16.1a, docs/spec/rendering.md): an HQ 3D Warp is drawn on the processor at twice the size |
 | Dual Copy Engine | Video Display, p.1225 | still dimmed: "loading data to GPU from multiple threads" (p.1225); QRhi has one thread to a device and no separate copy queues |
 
 ## Checking it

@@ -16071,6 +16071,22 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>Lottie Effect: %1 is not a Lottie animation that can be read.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Effects Quality</source>
+        <translation type="unfinished">Cáilíocht na nÉifeachtaí</translation>
+    </message>
+    <message>
+        <source>Drive online, not indexed (Auto-index is off): %1</source>
+        <translation type="unfinished">Tiomántán ar líne, gan innéacsú (tá innéacsú uathoibríoch múchta): %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Indexed %1: %n media file(s) on the drives.</source>
+        <translation type="unfinished">
+            <numerusform>Innéacsaithe %1: %n chomhad meán ar na tiomántáin.</numerusform>
+            <numerusform>Innéacsaithe %1: %n chomhad meán ar na tiomántáin.</numerusform>
+            <numerusform>Innéacsaithe %1: %n comhad meán ar na tiomántáin.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -26111,6 +26127,10 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>Warn when Set Multichannel cannot change every selected clip</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manual Storage Scan</source>
+        <translation type="unfinished">Scanadh Stórála de Láimh</translation>
     </message>
 </context>
 <context>

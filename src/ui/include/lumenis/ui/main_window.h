@@ -1214,6 +1214,11 @@ public:
     // File > Media > Load Media Database and Refresh Media Directories.
     // Managed clips in bins opened after are pointed at their files.
     void loadMediaDatabase();
+    // Open bins' offline managed clips find their files in the media database.
+    void relinkOfflineClips();
+    // The drive watcher's check, every few seconds: a drive that came online is indexed when the Media Creation setting's
+    // Auto-index local drives as they come online is on (p.1207; 16.1b). Public for tests.
+    void checkNewDrives();
     const media::MediaDatabase& mediaDatabase() const { return mediaDb_; }
     // Playback's sound (2.3): whether it plays, and its clock: the output
     // sample heard now, counted from where play started.
@@ -1765,6 +1770,9 @@ private:
     // its Type before they render, as one undo step of their own ("Changes to motion effect types are
     // permanent", p.174). True when any changed.
     bool applyTimewarpRenderTypes(const QList<model::RenderTarget>& targets);
+    // The Render setting's Effects Quality Render Using on the 3D effects a render covers (FX Guide p.153-154); true when
+    // it changed one.
+    bool applyEffectsQuality(const QList<model::RenderTarget>& targets);
     // The bin a new clip made from `binId`'s clip goes in: that bin when it is open and writable, else
     // the open bin the user picks (the active one when it is the only one). Null when none is open.
     BinDocument* binForNewClip(const QString& binId);
@@ -1775,6 +1783,9 @@ private:
     QString lastRenderDrive_; // the drive the last Render Effect dialog chose (Alt-click renders there)
     bool lastRenderBackground_ = false; // and whether it chose Background Process
     bool renderOnTheFly_ = true; // Composer > Render On-the-Fly
+    // The Trim setting's Render On-the-Fly (p.1223): off, the trim pictures show their frames without effects, so
+    // trimming is quicker; Composer > Render On-the-Fly still rules the monitors outside Trim mode. On by default.
+    bool trimRenderOnTheFly_ = true;
     bool highlightRenderAreas_ = true; // the Timeline setting Highlight Suggested Render Areas After Playback
     std::function<int(const QStringList&)> binChoiceHook_;
     std::function<void(const QString&)> revealHook_;
@@ -1843,6 +1854,9 @@ private:
     QList<DmfAsset> dmfAssets_;
     QHash<QString, QString> dmfSeen_; // entry path -> how it looked on the last scan
     QTimer* dmfTimer_ = nullptr;
+    // The drives the media database last saw (checkNewDrives()) and the timer that looks again.
+    QStringList knownDrives_;
+    QTimer* driveWatch_ = nullptr;
     DynamicMediaFoldersWindow* dmfWindow_ = nullptr;
     std::function<bool(SourceSettingsDialog&)> sourceSettingsHook_;
     std::function<bool(DmfProfileEditor&)> dmfProfileEditorHook_;

@@ -16017,6 +16017,21 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
         <source>Lottie Effect: %1 is not a Lottie animation that can be read.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Effects Quality</source>
+        <translation type="unfinished">Effektqualität</translation>
+    </message>
+    <message>
+        <source>Drive online, not indexed (Auto-index is off): %1</source>
+        <translation type="unfinished">Laufwerk online, nicht indiziert (automatisches Indizieren ist aus): %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Indexed %1: %n media file(s) on the drives.</source>
+        <translation type="unfinished">
+            <numerusform>Indiziert %1: %n Mediendatei auf den Laufwerken.</numerusform>
+            <numerusform>Indiziert %1: %n Mediendateien auf den Laufwerken.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -26051,6 +26066,10 @@ Mediendateien werden nicht gelöscht.</translation>
     <message>
         <source>Warn when Set Multichannel cannot change every selected clip</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manual Storage Scan</source>
+        <translation type="unfinished">Manuelle Speicherprüfung</translation>
     </message>
 </context>
 <context>

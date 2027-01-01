@@ -3,6 +3,7 @@
 
 #include "lumenis/model/shown_names.h"
 #include "lumenis/ui/theme.h"
+#include "lumenis/ui/thumbwheel.h"
 
 #include "lumenis/model/subcap.h"
 
@@ -373,7 +374,15 @@ EffectEditor::EffectEditor(Timeline& timeline, QWidget* parent) : QWidget(parent
     side->addWidget(offButton(QStringLiteral("effectDualSplit"), tr("Dual Split"), this, GlyphIcon::DualSplit));
     side->addWidget(offButton(QStringLiteral("effectPlayLoop"), tr("Play Loop"), this, GlyphIcon::PlayLoop));
     side->addWidget(offButton(QStringLiteral("effectPlay"), tr("Play"), this, GlyphIcon::Play));
-    side->addWidget(offButton(QStringLiteral("effectHQ"), tr("HQ"), this, GlyphIcon::HighQuality));
+    // HQ (FX Guide p.153): "appears in the Effect Editor for 3D effects that have an HQ rendering option" (ours: every 3D
+    // Warp); on, the effect renders in Highest Quality (model::highQuality). Dimmed for other effects.
+    hq_ = offButton(QStringLiteral("effectHQ"), tr("HQ"), this, GlyphIcon::HighQuality);
+    hq_->setCheckable(true);
+    hq_->setToolTip(tr("HQ"));
+    connect(hq_, &QToolButton::clicked, this, [this](bool on) {
+        if (!changeShown(tr("HQ"), [on](model::Effect& e) { model::setHighQuality(e, on); })) syncHandleButtons();
+    });
+    side->addWidget(hq_);
     // The Tracking Tool button (p.253): the Tracking window.
     QToolButton* trackingTool = offButton(QStringLiteral("effectTracking"), tr("Tracking Tool"), this, GlyphIcon::TrackingTool);
     trackingTool->setToolTip(tr("Tracking Tool"));
@@ -1140,7 +1149,7 @@ void EffectEditor::rebuild(const model::Effect* effect) {
                     row->addWidget(press);
                     row->addStretch(1);
                 } else if (p.kind == QLatin1String("slider")) {
-                    auto* s = new QSlider(Qt::Horizontal, box);
+                    QSlider* s = thumbwheels_ ? new ThumbWheel(box) : new QSlider(Qt::Horizontal, box);
                     s->setObjectName(QStringLiteral("param:") + k);
                     s->setRange(p.sliderPosition(p.min), p.sliderPosition(p.max));
                     s->setValue(defaultInt(p));

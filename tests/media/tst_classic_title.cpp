@@ -60,6 +60,33 @@ class TestClassicTitle : public QObject {
 private slots:
     // Font replacement (Editing Guide p.993-994; 8.7d1): the unknown fonts of a title, the Site setting's mapping on
     // them, replacing and redefining a replacement, and the replacements kept with the title.
+    // Use Classic Character Mapping (FX Guide p.377): Alt key codes as Windows-1252, the Symbol font's letters as Greek,
+    // the length kept; off, nothing changes.
+    void classicCharacterMapping() {
+        const QString typed = QStringLiteral("a") + QChar(0x99) + QChar(0x80) + QStringLiteral("Z");
+        QCOMPARE(media::classicCharacters(typed, QStringLiteral("Arial")),
+                 QStringLiteral("a") + QChar(0x2122) + QChar(0x20AC) + QStringLiteral("Z"));
+        QCOMPARE(media::classicCharacters(QStringLiteral("abgdW 1"), QStringLiteral("symbol")),
+                 QString(QChar(0x03B1)) + QChar(0x03B2) + QChar(0x03B3) + QChar(0x03B4) + QChar(0x03A9) + QStringLiteral(" 1"));
+        QCOMPARE(media::classicCharacters(QString(QChar(0x81)), QStringLiteral("Arial")), QString(QChar(0x81)));
+        QVERIFY(!media::classicCharacterMapping());
+        // A Symbol-font title draws other shapes with the mapping on.
+        model::ClassicTitle title;
+        model::ClassicObject text;
+        text.kind = model::ClassicKind::Text;
+        text.text = QStringLiteral("abc");
+        text.family = QStringLiteral("Symbol");
+        text.size = 60;
+        text.rect = QRectF(100, 100, 600, 200);
+        title.objects << text;
+        const QImage plain = media::classicTitleFill(title, QSize(320, 180));
+        media::setClassicCharacterMapping(true);
+        const QImage mapped = media::classicTitleFill(title, QSize(320, 180));
+        media::setClassicCharacterMapping(false);
+        QCOMPARE(media::classicTitleFill(title, QSize(320, 180)), plain);
+        QVERIFY(mapped != plain);
+    }
+
     void fontReplacement() {
         model::ClassicTitle t;
         model::ClassicObject text;

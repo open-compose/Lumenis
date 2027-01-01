@@ -25,7 +25,8 @@ model::TitleObject unplacedText(const model::ClassicObject& o) {
     model::TitleObject t;
     t.kind = model::TitleObjectKind::Text;
     t.id = o.id;
-    t.text = o.text;
+    // Older titles' characters as they were meant, with Use Classic Character Mapping (FX Guide p.377).
+    t.text = classicCharacterMapping() ? classicCharacters(o.text, o.family) : o.text;
     t.size = QSizeF(std::max(1.0, o.rect.width()), 0.0);
     t.font.family = o.family;
     t.font.style = model::classicStyle(o.bold, o.italic);
@@ -481,7 +482,39 @@ QImage classicTitleMatte(const model::ClassicTitle& title, const QSize& size, in
 
 namespace {
 std::atomic<bool> hdFilter{false};
+std::atomic<bool> classicMapping{false};
 } // namespace
+
+void setClassicCharacterMapping(bool on) {
+    classicMapping = on;
+}
+
+bool classicCharacterMapping() {
+    return classicMapping;
+}
+
+QString classicCharacters(const QString& text, const QString& family) {
+    // Windows-1252's 0x80-0x9F (0 where it has no character: left as it is).
+    static constexpr char16_t kCp1252[32] = {
+        0x20AC, 0,      0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0,      0x017D, 0,
+        0,      0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0,      0x017E, 0x0178};
+    // The Symbol encoding's letters, A-Z then a-z.
+    static constexpr char16_t kSymbolUpper[26] = {0x0391, 0x0392, 0x03A7, 0x0394, 0x0395, 0x03A6, 0x0393, 0x0397, 0x0399,
+                                                  0x03D1, 0x039A, 0x039B, 0x039C, 0x039D, 0x039F, 0x03A0, 0x0398, 0x03A1,
+                                                  0x03A3, 0x03A4, 0x03A5, 0x03C2, 0x03A9, 0x039E, 0x03A8, 0x0396};
+    static constexpr char16_t kSymbolLower[26] = {0x03B1, 0x03B2, 0x03C7, 0x03B4, 0x03B5, 0x03C6, 0x03B3, 0x03B7, 0x03B9,
+                                                  0x03D5, 0x03BA, 0x03BB, 0x03BC, 0x03BD, 0x03BF, 0x03C0, 0x03B8, 0x03C1,
+                                                  0x03C3, 0x03C4, 0x03C5, 0x03D6, 0x03C9, 0x03BE, 0x03C8, 0x03B6};
+    const bool symbol = family.compare(QLatin1String("Symbol"), Qt::CaseInsensitive) == 0;
+    QString out = text;
+    for (QChar& c : out) {
+        const char16_t u = c.unicode();
+        if (u >= 0x80 && u <= 0x9F && kCp1252[u - 0x80] != 0) c = QChar(kCp1252[u - 0x80]);
+        else if (symbol && u >= u'A' && u <= u'Z') c = QChar(kSymbolUpper[u - u'A']);
+        else if (symbol && u >= u'a' && u <= u'z') c = QChar(kSymbolLower[u - u'a']);
+    }
+    return out;
+}
 
 void setHdTitleFilter(bool on) {
     hdFilter = on;

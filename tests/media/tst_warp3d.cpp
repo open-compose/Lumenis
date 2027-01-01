@@ -2,6 +2,7 @@
 // (p.289; lumenis/model/promote3d.h): where the picture lands for each parameter, and that a promoted effect
 // looks as the 2D one did.
 #include "lumenis/media/compositor.h"
+#include "lumenis/media/gpu.h"
 #include "lumenis/model/effect_keyframes.h"
 #include "lumenis/model/promote3d.h"
 
@@ -113,6 +114,40 @@ private slots:
         p = render(warp({{QStringLiteral("Target"), QJsonObject{{QStringLiteral("Size"), 50}}}}));
         QCOMPARE(at(p, 5, 54), 'k');
         QCOMPARE(at(p, 60, 54), 'r');
+    }
+
+    // HQ (FX Guide p.153): the layer drawn at twice the size and averaged down. The same picture inside, smoother edges:
+    // a rotated plane's edge has more in-between pixels than the standard render's, and the GPU leaves it to the
+    // processor.
+    void highQuality() {
+        const model::Effect standard = warp({{QStringLiteral("Rotation"), QJsonObject{{QStringLiteral("Z"), 17}}},
+                                             {QStringLiteral("Scaling (3D)"), QJsonObject{{QStringLiteral("X"), 60}, {QStringLiteral("Y"), 60}}}});
+        model::Effect hq = standard;
+        QVERIFY(!model::highQuality(hq));
+        model::setHighQuality(hq, true);
+        QVERIFY(model::highQuality(hq));
+        QVERIFY(hq != standard);
+        QVERIFY(gpu::warp3dOf(standard, 0.5, model::EffectSpan(10), kW, kH));
+        QVERIFY(!gpu::warp3dOf(hq, 0.5, model::EffectSpan(10), kW, kH));
+        const Picture a = render(standard);
+        const Picture b = render(hq);
+        QCOMPARE(b.width(), kW);
+        QCOMPARE(b.height(), kH);
+        QCOMPARE(at(b, kW / 2 - 20, kH / 2), at(a, kW / 2 - 20, kH / 2));
+        QCOMPARE(at(b, kW / 2 + 20, kH / 2), at(a, kW / 2 + 20, kH / 2));
+        // Pixels part background, part picture: more of them along HQ's edges.
+        auto mixed = [](const Picture& p) {
+            int n = 0;
+            for (int y = 0; y < kH; ++y) {
+                for (int x = 0; x < kW; ++x) {
+                    if (at(p, x, y) == '?') ++n;
+                }
+            }
+            return n;
+        };
+        QVERIFY2(mixed(b) > mixed(a), qPrintable(QStringLiteral("%1 %2").arg(mixed(b)).arg(mixed(a))));
+        model::setHighQuality(hq, false);
+        QCOMPARE(hq, standard);
     }
 
     void cornerPinShadowBorder() {

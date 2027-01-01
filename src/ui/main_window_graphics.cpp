@@ -60,6 +60,8 @@ std::optional<model::BinItem> MainWindow::importMatteKeyClip(const model::BinIte
         error);
     if (!fill) return std::nullopt;
     creation.progress = [&](double done) { return !progress || progress(0.5 + done / 2); };
+    // The matte in the Import setting's Alpha Encoding, lossless either way (p.1196; media::alphaResolution()).
+    creation.resolution = media::alphaResolution(importSettings.value(QStringLiteral("alphaEncoding")).toString() == QLatin1String("rle"));
     const auto matte = media::renderedVideoClip(
         clip.name + QStringLiteral(".matte"), rate, source.frames,
         [&](std::int64_t f) { return media::mattePicture(source.frame(f), handling); }, creation, model::BinItemKind::RenderedEffect,

@@ -154,9 +154,14 @@ and Save after Render in `renderTargetsNow`; the Media Tool's Precompute Clips i
   * Timewarps Render Using and Motion Effects Render Using (Original Preference, Duplicated Field, Both
     Fields, Interpolated Field, VTR-Style; Timewarps also Blended Interpolated and Blended VTR), Use frame
     blending in Motion Adapters: Timewarps' since 6.5c, Motion Effects' since 11.3f (docs/spec/motion-effects.md). Effects Quality
-    Render Using (Quality Set In Each Effect, Standard Quality, Highest Quality, p.154) and the Effect
-    Editor's HQ button: until the 3D effects that have an HQ render (6.7). Disable GPU effects: dimmed, as
-    in the guide's picture; our effects run on the CPU.
+    Render Using (Quality Set In Each Effect, Standard Quality, Highest Quality, FX Guide p.153-154; 16.1a) and the Effect
+    Editor's HQ button: HQ is kept in the effect (`model::highQuality`, "HQ": true in its parameters, so a change is an undo
+    step and makes its render out of date) and offered for every 3D effect. An HQ 3D Warp draws its layer at twice the size
+    from the foreground enlarged and averages each four pixels into one (`placedLayer` in warp3d.cpp), four times the work,
+    on the processor (`gpu::warp3dOf` refuses it). When a render starts, Standard Quality or Highest Quality set HQ on every
+    3D effect it covers, one undo step that a cancelled render keeps ("If you cancel the render, HQ settings for individual
+    effects do not revert", p.154; `MainWindow::applyEffectsQuality`). Tests `tst_warp3d highQuality`,
+    `tst_effect_keyframes_ui promoteTo3D`, `tst_render_ui`. Disable GPU effects: 13, docs/spec/gpu.md.
 * Save after Render (Media Creation, Render tab, p.1208): "Media Composer saves open bins after you
   perform a render operation", an interrupted render that is kept too.
 * Precompute clips (FX Guide p.154-156). Each render's precomputes go into the bin of the sequence it

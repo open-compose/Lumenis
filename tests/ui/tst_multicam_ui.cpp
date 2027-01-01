@@ -4,6 +4,7 @@
 // a group edited into a sequence with "(G)" in the Timeline. The Group Clips dialog's options too.
 #include "lumenis/ext/provider.h"
 #include "lumenis/media/media.h"
+#include "lumenis/model/color_adapter.h"
 #include "lumenis/model/group_clip.h"
 #include "lumenis/model/sequence.h"
 #include "lumenis/core/project_format.h"
@@ -193,6 +194,27 @@ private slots:
         QVERIFY(near(colourAt(composer, MonitorId::Source, 15, quad, QPoint(32, 18)).red(), 75));
         QVERIFY(near(colourAt(composer, MonitorId::Source, 15, quad, QPoint(96, 18)).green(), 45));
         QCOMPARE(colourAt(composer, MonitorId::Source, 15, quad, QPoint(32, 54)), QColor(Qt::black));
+        // Bypass FrameFlex & LUT FX in performance-critical modes (p.1224; 16.1b): A's clip with a colour adapter shows as
+        // its media has it in the split while the option is on (the default), with the adapter when it is off.
+        {
+            const model::BinItem original = *bin->bin().item(*groupId);
+            model::BinItem withLut = original;
+            model::GroupClip g = *model::groupOf(withLut);
+            model::ColorEncoding encoding;
+            encoding.transformations = {QStringLiteral("Gamma 2.6 to Linear")};
+            model::setColorEncoding(g.angles[0].clip, encoding);
+            model::setGroup(withLut, g);
+            bin->replaceItem(withLut);
+            composer.loadDefault(binId, withLut);
+            const QColor plain = colourAt(composer, MonitorId::Source, 15, quad, QPoint(32, 18));
+            QVERIFY(near(plain.red(), 75));
+            window.settings().setValue(QStringLiteral("Video Display"), QStringLiteral("bypassFrameFlex"), false);
+            const QColor adapted = colourAt(composer, MonitorId::Source, 15, quad, QPoint(32, 18));
+            QVERIFY2(adapted.red() < plain.red() - 20, qPrintable(adapted.name()));
+            window.settings().setValue(QStringLiteral("Video Display"), QStringLiteral("bypassFrameFlex"), true);
+            bin->replaceItem(original);
+            composer.loadDefault(binId, original);
+        }
         // One bank of four: Swap Cam Bank stays on it.
         commands.action(QStringLiteral("mcam.swap_cam_bank"))->trigger();
         QCOMPARE(composer.groupBank(), 0);

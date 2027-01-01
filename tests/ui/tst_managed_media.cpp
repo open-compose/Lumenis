@@ -211,6 +211,56 @@ private slots:
         media::setWithdrawnMediaFolders({});
     }
 
+    // The Media Creation setting's Auto-index local drives as they come online (p.1207; 16.1b): a drive that comes online
+    // is indexed at once and its clips come online; off, it waits for a scan (Manual Storage Scan, Refresh Media
+    // Directories).
+    void autoIndexDrives() {
+        QTemporaryDir dir;
+        const QString movie = dir.filePath(QStringLiteral("Logo.mov"));
+        QVERIFY(writeMovie(movie, 6));
+        const QString first = dir.filePath(QStringLiteral("First"));
+        const QString second = dir.filePath(QStringLiteral("Second"));
+        QVERIFY(QDir().mkpath(first) && QDir().mkpath(second));
+        media::setExtraMediaDrives({first});
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Drives"));
+        project.settings.name = QStringLiteral("Drives");
+        project.settings.format.editRate = Rational(25);
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        window.settings().setValue(QStringLiteral("Media Creation"), QStringLiteral("importVideoDrive"), first);
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        const QStringList ids = window.importFiles(binId, {movie});
+        QCOMPARE(ids.size(), 1);
+        auto clip = [&] { return *bin->bin().item(ids.first()); };
+        QVERIFY(!MediaFrames::instance()->isOffline(clip()));
+        // The media moves to a drive not yet online: the clip goes offline.
+        QVERIFY(QDir().rename(first + QStringLiteral("/Avid MediaFiles"), second + QStringLiteral("/Avid MediaFiles")));
+        window.loadMediaDatabase();
+        MediaFrames::instance()->clear();
+        QVERIFY(MediaFrames::instance()->isOffline(clip()));
+        // Off (the default): the drive comes online and is not indexed.
+        media::setExtraMediaDrives({first, second});
+        window.checkNewDrives();
+        QVERIFY(MediaFrames::instance()->isOffline(clip()));
+        // On: the next drive that comes online is.
+        media::setExtraMediaDrives({first});
+        window.checkNewDrives();
+        window.settings().setValue(QStringLiteral("Media Creation"), QStringLiteral("autoIndex"), true);
+        media::setExtraMediaDrives({first, second});
+        window.checkNewDrives();
+        QVERIFY(!MediaFrames::instance()->isOffline(clip()));
+        QVERIFY(QDir::cleanPath(media::linkOf(clip())->path).startsWith(QDir::cleanPath(second) + QLatin1Char('/')));
+        media::setExtraMediaDrives({});
+    }
+
     void importsSeveralClipsAtOnce() {
         QTemporaryDir dir;
         QStringList files;

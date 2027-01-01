@@ -16017,6 +16017,21 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>Lottie Effect: %1 is not a Lottie animation that can be read.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Effects Quality</source>
+        <translation type="unfinished">Qualité des effets</translation>
+    </message>
+    <message>
+        <source>Drive online, not indexed (Auto-index is off): %1</source>
+        <translation type="unfinished">Lecteur en ligne, non indexé (l&apos;indexation automatique est désactivée) : %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Indexed %1: %n media file(s) on the drives.</source>
+        <translation type="unfinished">
+            <numerusform>Indexé %1 : %n fichier de média sur les lecteurs.</numerusform>
+            <numerusform>Indexé %1 : %n fichiers de média sur les lecteurs.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -26051,6 +26066,10 @@ Les fichiers média ne sont pas supprimés.</translation>
     <message>
         <source>Warn when Set Multichannel cannot change every selected clip</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manual Storage Scan</source>
+        <translation type="unfinished">Analyse manuelle du stockage</translation>
     </message>
 </context>
 <context>

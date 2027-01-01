@@ -22,6 +22,7 @@
 #include "lumenis/ui/ancdata_import_dialog.h"
 
 #include "lumenis/model/safe_color_limiter.h"
+#include "lumenis/media/classic_title.h"
 #include "lumenis/media/dynamic_media_folders.h"
 #include "lumenis/media/display_color.h"
 #include "lumenis/media/target_mask.h"
@@ -389,6 +390,11 @@ MainWindow::MainWindow(CommandRegistry& commands, const ext::ProviderRegistry& p
     // The background services (8.4a) read their options from the user's settings, so they start after these exist.
     setUpBackgroundServices();
     setUpDynamicMediaFolders();
+    // Drives that come online (Auto-index, p.1207).
+    driveWatch_ = new QTimer(this);
+    driveWatch_->setInterval(4000);
+    connect(driveWatch_, &QTimer::timeout, this, &MainWindow::checkNewDrives);
+    driveWatch_->start();
     setUpImf();
     setUpTitleTemplates();
 }
@@ -774,7 +780,8 @@ void MainWindow::createPanels() {
                 if (size.width() > proxy.width() || size.height() > proxy.height()) c.size = size.scaled(proxy, Qt::KeepAspectRatio);
             }
             fillComposition(c, *loaded);
-            c.effects = renderOnTheFly_ || composer_->isPlaying();
+            // In Trim mode the Trim setting's Render On-the-Fly decides instead (p.1223).
+            c.effects = (composer_->trimDisplay().on ? trimRenderOnTheFly_ : renderOnTheFly_) || composer_->isPlaying();
             // The Video Display setting's Maximum Real Time Streams while playing (p.1224), unless Ignore Real Time Stream
             // Counts.
             if (composer_->isPlaying() && !settings_->flag(QStringLiteral("Video Display"), QStringLiteral("ignoreStreamCounts"))) {
@@ -1612,6 +1619,8 @@ SettingsWindow* MainWindow::showSettings() {
             if (tool == QLatin1String("installLut")) installLutFile();
             // The Media Creation setting's Set Custom Media Paths (What's New 2026.12 p.8).
             if (tool == QLatin1String("setCustomMediaPaths")) setCustomMediaPaths();
+            // Manual Storage Scan: "index local drives and folders" now (p.1207).
+            if (tool == QLatin1String("manualStorageScan")) loadMediaDatabase();
             // A Bin Layout setting: opened (p.92).
             if (tool == QLatin1String("binLayout")) {
                 const model::SettingsFile& f = settings_->file(model::SettingsScope::Project);
@@ -2029,6 +2038,7 @@ void MainWindow::createTools() {
         static const char* const modes[] = {"activeParameter", "activeGroup", "openGroups", "enabledGroups", "openGraphs", "allParameters"};
         settings_->setValue(kind, QStringLiteral("indentRows"), o.indentRows);
         settings_->setValue(kind, QStringLiteral("largeText"), o.largeText);
+        settings_->setValue(kind, QStringLiteral("thumbwheels"), o.thumbwheels);
         settings_->setValue(kind, QStringLiteral("setPositionToKeyframe"), o.setPositionToKeyframe);
         settings_->setValue(kind, QStringLiteral("updatePositionWhilePlaying"), o.updatePositionWhilePlaying);
         settings_->setValue(kind, QStringLiteral("showAddKeyframeModeMenu"), o.showModeMenu);
@@ -2544,6 +2554,10 @@ QImage MainWindow::groupSplitImage(const model::BinItem& group, std::int64_t at,
     bool anyOffline = false;
     // "Press the Ctrl key to activate the display of clip names in the multi-split displays" (p.1134).
     const bool names = QGuiApplication::queryKeyboardModifiers() & Qt::ControlModifier;
+    // The Video Display setting's Bypass FrameFlex & LUT FX in performance-critical modes (p.1224; 16.1b): on (the
+    // default), the angles show as their media holds them; off, with their clips' FrameFlex and colour adapters ("If you
+    // want to include the FrameFlex or LUT effect during these performance critical modes, deselect this option").
+    const bool adapters = !settings_->flag(QStringLiteral("Video Display"), QStringLiteral("bypassFrameFlex"));
     for (int k = 0; k < split; ++k) {
         const QRect r((k % side) * cell.width(), (k / side) * cell.height(), cell.width(), cell.height());
         // A Multi-angle View menu's choice for this place (p.1134): another angle, or the sequence itself.
@@ -2562,7 +2576,9 @@ QImage MainWindow::groupSplitImage(const model::BinItem& group, std::int64_t at,
         if (media::isLinked(clip)) {
             if (frames_->isOffline(clip)) {
                 anyOffline = true;
-            } else if (const QImage frame = frames_->frame(clip, at, cell); !frame.isNull()) {
+            } else if (const QImage frame = adapters ? adaptedFrame(clip, at, cell, model::spatialAdapterOf(clip), model::colorAdapterOf(clip))
+                                                      : frames_->frame(clip, at, cell);
+                       !frame.isNull()) {
                 const QSize fitted = frame.size().scaled(cell, Qt::KeepAspectRatio);
                 p.drawImage(QRect(r.topLeft() + QPoint((cell.width() - fitted.width()) / 2, (cell.height() - fitted.height()) / 2), fitted),
                             frame);
@@ -4685,7 +4701,14 @@ void MainWindow::loadMediaDatabase() {
     mediaDb_.clear();
     mediaDb_.scan(roots);
     QApplication::restoreOverrideCursor();
-    // Open bins' managed clips that are offline find their files.
+    knownDrives_ = roots;
+    relinkOfflineClips();
+    // Console only: how many media files the drives hold.
+    ConsoleLog::instance().append(tr("Media database: %n media file(s) on the drives.", "", mediaDb_.fileCount()));
+}
+
+// Open bins' managed clips that are offline find their files in the media database.
+void MainWindow::relinkOfflineClips() {
     int found = 0;
     for (BinDocument* doc : binContainer_->openDocuments()) {
         for (const model::BinItem& item : doc->bin().items) {
@@ -4701,8 +4724,30 @@ void MainWindow::loadMediaDatabase() {
     if (found > 0) frames_->clear();
     resolutionCache_.clear(); // the MultiRez display and bin headings look at the media again (8.6b-c)
     coverageCache_.clear();
-    // Console only: how many media files the drives hold.
-    ConsoleLog::instance().append(tr("Media database: %n media file(s) on the drives.", "", mediaDb_.fileCount()));
+}
+
+// "Auto-index local drives as they come online (using filtering rules)" (p.1207; 16.1b): the drive watcher notices a
+// drive that was not there before (media::searchedMediaDrives(), so Filter Out System Drive and Launch Drive leave
+// theirs out) and, with the option on, indexes its Avid MediaFiles at once and brings the clips it holds online; off, it
+// says so in the Console and the drive waits for Manual Storage Scan or File > Media > Refresh Media Directories.
+void MainWindow::checkNewDrives() {
+    const QStringList now = media::searchedMediaDrives();
+    QStringList added;
+    for (const QString& drive : now) {
+        if (!knownDrives_.contains(drive)) added << drive;
+    }
+    knownDrives_ = now;
+    if (added.isEmpty() || !project_) return;
+    if (!settings_->flag(QStringLiteral("Media Creation"), QStringLiteral("autoIndex"))) {
+        // Console only: a drive came online and the setting leaves it unindexed until a scan is asked for.
+        ConsoleLog::instance().append(tr("Drive online, not indexed (Auto-index is off): %1").arg(added.join(QStringLiteral(", "))));
+        return;
+    }
+    mediaDb_.scan(added);
+    relinkOfflineClips();
+    // Console only: what the Media Indexer found.
+    ConsoleLog::instance().append(tr("Indexed %1: %n media file(s) on the drives.", "", mediaDb_.fileCount())
+                                      .arg(added.join(QStringLiteral(", "))));
 }
 
 // Each file is imported on its own: one that fails is reported in the Console and the rest go on.
@@ -7265,7 +7310,7 @@ QJsonObject MainWindow::importSettingsSnapshot() const {
     // The Import setting's options that importClipMedia() reads (p.1196-1199).
     QJsonObject o;
     for (const char* key : {"frameImportDuration", "convertSampleRate", "skipPullRates", "convertBitDepth", "bwfAlignment",
-                            "centerPanMono", "alphaChannel", "dilateFill", "applyGain", "importGain", "cdOnly", "imageSize",
+                            "centerPanMono", "alphaChannel", "dilateFill", "alphaEncoding", "applyGain", "importGain", "cdOnly", "imageSize",
                             "colorScaling"}) {
         const QString k = QString::fromLatin1(key);
         o.insert(k, settings_->value(QStringLiteral("Import"), k));
@@ -7778,7 +7823,10 @@ void MainWindow::renderTargetsNow(const model::LoadedClip& loaded, const model::
                                   bool background) {
     // Timewarps take the Render setting's type first; then the render starts again from the sequence
     // as it is now.
-    if (applyTimewarpRenderTypes(targets)) {
+    // Both run (each may change the sequence), then the render starts again from the sequence as it is.
+    const bool timewarps = applyTimewarpRenderTypes(targets);
+    const bool quality = applyEffectsQuality(targets);
+    if (timewarps || quality) {
         if (const model::LoadedClip* now = composer_->state(MonitorId::Record).current()) {
             renderTargetsNow(*now, model::Sequence::fromItem(now->item), targets, std::move(creation), rerender, background);
         }
@@ -7896,6 +7944,30 @@ bool MainWindow::applyTimewarpRenderTypes(const QList<model::RenderTarget>& targ
                 model::setTimewarp(e, tw);
                 any = true;
             }
+        }
+        return any;
+    });
+}
+
+// The Render setting's Effects Quality Render Using (FX Guide p.153-154): "Once Media Composer begins rendering, it
+// changes all affected HQ settings to the Effects Quality Render Using value in the active Render setting. If you cancel
+// the render, HQ settings for individual effects do not revert". Quality Set In Each Effect leaves them; Standard
+// Quality and Highest Quality set every 3D effect the render covers, as one undo step.
+bool MainWindow::applyEffectsQuality(const QList<model::RenderTarget>& targets) {
+    const QString quality = settings_->text(QStringLiteral("Render"), QStringLiteral("effectsQualityRenderUsing"));
+    if (quality != QLatin1String("standard") && quality != QLatin1String("highest")) return false;
+    const bool hq = quality == QLatin1String("highest");
+    return timeline_->changeRecordSequence(tr("Effects Quality"), [&](model::Sequence& s) {
+        bool any = false;
+        for (const model::RenderTarget& target : targets) {
+            model::Track* t = s.track(target.track);
+            if (!t || target.segment < 0 || target.segment >= t->segments.size()) continue;
+            model::Segment& seg = t->segments[target.segment];
+            model::Effect* e = target.transition ? (seg.transition ? &seg.transition->effect : nullptr)
+                                                 : (seg.effect ? &*seg.effect : nullptr);
+            if (!e || !media::is3DEffect(*e) || model::highQuality(*e) == hq) continue;
+            model::setHighQuality(*e, hq);
+            any = true;
         }
         return any;
     });
@@ -9644,6 +9716,7 @@ void MainWindow::applySettings() {
         e.updatePositionWhilePlaying = s.flag(fx, QStringLiteral("updatePositionWhilePlaying"));
         e.showModeMenu = s.flag(fx, QStringLiteral("showAddKeyframeModeMenu"));
         e.realTimeUpdate = s.flag(fx, QStringLiteral("realTimeUpdate"));
+        e.thumbwheels = s.flag(fx, QStringLiteral("thumbwheels"));
         const QString mode = s.text(fx, QStringLiteral("addKeyframeCommand"));
         static const char* const modes[] = {"activeParameter", "activeGroup", "openGroups", "enabledGroups", "openGraphs", "allParameters"};
         for (int i = 0; i < 6; ++i) {
@@ -9666,6 +9739,10 @@ void MainWindow::applySettings() {
                                                     : Timeline::Options::SmallTrim::Never;
     o.dualImagePlay = s.flag(trim, QStringLiteral("dualImagePlay"));
     o.syncRollers = s.flag(trim, QStringLiteral("syncRollers"));
+    if (const bool fly = s.flag(trim, QStringLiteral("renderOnTheFly")); fly != trimRenderOnTheFly_) {
+        trimRenderOnTheFly_ = fly;
+        if (composer_) composer_->refreshDisplay();
+    }
     // The Correction setting (Editing Guide p.1164-1167; FX Guide p.606-609).
     {
         const QString cc = QStringLiteral("Correction");
@@ -9720,6 +9797,9 @@ void MainWindow::applySettings() {
     toolTips_->enabled = s.flag(ui, QStringLiteral("showToolTips"));
     // ToolTips Delay, in seconds (p.1200).
     setToolTipDelay(s.value(ui, QStringLiteral("toolTipDelay")).toInt() * 1000);
+    // Use Classic Character Mapping (FX Guide p.377): the Title Tool's text as older versions mapped it. "Open the Title
+    // Tool, switch to a different font, and then switch back" is not needed here: every layout reads it.
+    media::setClassicCharacterMapping(s.flag(ui, QStringLiteral("classicCharacterMapping")));
     composer_->setSourceRecordColors(s.flag(ui, QStringLiteral("composerColors")));
     // "Popup monitor timelines will also be green" (p.383).
     for (PopUpMonitor* p : popUpMonitors()) p->setSourceColors(composer_->sourceRecordColors());

@@ -374,7 +374,7 @@
           "options": [
             {"key": "indentRows", "type": "bool", "label": "Indent Rows", "default": true, "page": 1171},
             {"key": "largeText", "type": "bool", "label": "Large Text", "default": false, "page": 1171},
-            {"key": "thumbwheels", "type": "bool", "label": "Thumbwheels", "default": false, "page": 1171, "later": true},
+            {"key": "thumbwheels", "type": "bool", "label": "Thumbwheels", "default": false, "page": 1171},
             {"key": "realTimeUpdate", "type": "bool", "label": "Real Time Update", "default": true, "page": 1171},
             {"key": "setPositionToKeyframe", "type": "bool", "label": "Set Position To Keyframe", "default": true, "page": 1171},
             {"key": "updatePositionWhilePlaying", "type": "bool", "label": "Update Position While Playing", "default": false, "page": 1171},
@@ -663,7 +663,7 @@
             {"key": "alphaChannel", "type": "choice", "style": "radio", "label": "Alpha Channel", "default": "ignore", "page": 1196,
              "choices": [{"value": "invert", "label": "Invert on import (white = opaque)"}, {"value": "noInvert", "label": "Do not invert (black = opaque)"}, {"value": "ignore", "label": "Ignore"}]},
             {"key": "dilateFill", "type": "bool", "label": "Dilate Fill", "default": false, "page": 1196},
-            {"key": "alphaEncoding", "type": "choice", "style": "radio", "label": "Alpha Encoding", "default": "uncompressed", "page": 1196, "later": true,
+            {"key": "alphaEncoding", "type": "choice", "style": "radio", "label": "Alpha Encoding", "default": "uncompressed", "page": 1196,
              "choices": [{"value": "uncompressed", "label": "Uncompressed"}, {"value": "rle", "label": "RLE"}]},
             {"key": "frameImportDuration", "type": "int", "label": "Frame Import Duration", "suffix": "seconds", "min": 1, "max": 3600, "default": 10, "page": 1196},
             {"key": "autodetectSequences", "type": "bool", "label": "Autodetect Sequentially Numbered Files", "default": true, "page": 1197}
@@ -826,7 +826,8 @@
             {"key": "filterNetworkDrives", "type": "bool", "label": "Filter Network Drives Based on Resolution", "default": false, "page": 1207, "later": true},
             {"key": "filterSystemDrive", "type": "bool", "label": "Filter Out System Drive", "default": false, "page": 1207},
             {"key": "filterLaunchDrive", "type": "bool", "label": "Filter Out Launch Drive", "default": false, "page": 1207},
-            {"key": "autoIndex", "type": "bool", "label": "Auto-index local drives as they come online (using filtering rules)", "default": false, "page": 1207, "later": true}
+            {"key": "autoIndex", "type": "bool", "label": "Auto-index local drives as they come online (using filtering rules)", "default": false, "page": 1207},
+            {"key": "manualStorageScan", "type": "button", "label": "Manual Storage Scan", "page": 1207}
           ]
         }
       ]
@@ -845,7 +846,7 @@
             {"key": "launchLastProject", "type": "bool", "label": "Automatically Launch Last Project at Startup", "default": false, "page": 1200},
             {"key": "checkForUpdates", "type": "bool", "label": "Check for Updates at Startup", "default": true, "ours": true},
             {"key": "toolPaletteLabels", "type": "bool", "label": "Show Labels in Tool Palette", "default": false, "page": 392},
-            {"key": "classicCharacterMapping", "type": "bool", "label": "Use Classic Character Mapping", "default": false, "page": 377, "guide": "fx", "later": true},
+            {"key": "classicCharacterMapping", "type": "bool", "label": "Use Classic Character Mapping", "default": false, "page": 377, "guide": "fx"},
             {"key": "workspaceMove", "type": "choice", "style": "radio", "label": "When moving to a workspace", "default": "known", "page": 1200,
              "choices": [{"value": "known", "label": "Load the last known state"}, {"value": "saved", "label": "Load the last saved state"}]},
             {"key": "language", "type": "choice", "style": "menu", "label": "Language (when Cutthulhu starts again)", "default": "en",
@@ -1026,7 +1027,7 @@
             {"key": "motionEffectsRenderUsing", "type": "choice", "style": "menu", "label": "Motion Effects Render Using", "default": "original", "page": 1215,
              "choices": [{"value": "original", "label": "Original Preference"}, {"value": "duplicated", "label": "Duplicated Field"}, {"value": "both", "label": "Both Fields"},
                          {"value": "interpolated", "label": "Interpolated Field"}, {"value": "vtr", "label": "VTR-Style"}]},
-            {"key": "effectsQualityRenderUsing", "type": "choice", "style": "menu", "label": "Effects Quality Render Using", "default": "eachEffect", "page": 1215, "later": true,
+            {"key": "effectsQualityRenderUsing", "type": "choice", "style": "menu", "label": "Effects Quality Render Using", "default": "eachEffect", "page": 153, "guide": "fx",
              "choices": [{"value": "eachEffect", "label": "Quality Set In Each Effect"}, {"value": "standard", "label": "Standard Quality"}, {"value": "highest", "label": "Highest Quality"}]},
             {"key": "renderCompletionSound", "type": "choice", "style": "menu", "label": "Render Completion Sound", "default": "none", "page": 1216,
              "choices": [{"value": "none", "label": "None"}, {"value": "systemBeep", "label": "System Beep"}, {"value": "renderSound", "label": "Render Sound"}]},
@@ -1211,7 +1212,7 @@
             {"key": "confidenceView", "type": "bool", "label": "Enable Confidence View", "default": false, "page": 1224, "later": true},
             {"key": "highQualityScaling", "type": "bool", "label": "High-Quality Scaling for Real-Time Decode", "default": true, "page": 1224},
             {"key": "enhancedPrecision", "type": "bool", "label": "Use Enhanced Precision in Viewer Calculations", "default": false, "page": 1224, "later": true},
-            {"key": "bypassFrameFlex", "type": "bool", "label": "Bypass Framing & LUT FX in performance-critical modes", "default": true, "page": 1224, "later": true},
+            {"key": "bypassFrameFlex", "type": "bool", "label": "Bypass Framing & LUT FX in performance-critical modes", "default": true, "page": 1224},
             {"key": "dualCopyEngine", "type": "bool", "label": "Dual Copy Engine", "default": false, "page": 1225, "later": true},
             {"key": "realTimeStreams", "type": "int", "label": "Maximum Real Time Streams", "min": 1, "max": 64, "default": 16, "page": 1225},
             {"key": "ignoreStreamCounts", "type": "bool", "label": "Ignore Real Time Stream Counts", "default": false, "page": 1225}
@@ -1254,7 +1255,7 @@
              "choices": [{"value": "never", "label": "Never use Small Trim mode"}, {"value": "goTo", "label": "\"Go to Transition\" uses Small Trim mode"},
                          {"value": "always", "label": "Always use Small Trim mode"}]},
             {"key": "autoFocus", "type": "bool", "label": "Auto focus when entering Trim mode", "default": false, "page": 1223},
-            {"key": "renderOnTheFly", "type": "bool", "label": "Render On-the-Fly", "default": true, "page": 1223, "later": true},
+            {"key": "renderOnTheFly", "type": "bool", "label": "Render On-the-Fly", "default": true, "page": 1223},
             {"key": "dualImagePlay", "type": "bool", "label": "Dual Image Play", "default": false, "page": 1223},
             {"key": "jklTrim", "type": "bool", "label": "J-K-L Trim", "default": true, "page": 1223},
             {"key": "syncRollers", "type": "bool", "label": "Sync Rollers for Sync Locked Tracks", "default": false, "page": 1224}

@@ -5,6 +5,7 @@
 // when the mode returns.
 #include "lumenis/ext/provider.h"
 #include "lumenis/ext/shared_storage.h"
+#include "lumenis/media/compositor.h"
 #include "lumenis/media/copy_media.h"
 #include "lumenis/media/display_color.h"
 #include "lumenis/media/dynamic_relink.h"
@@ -13,6 +14,7 @@
 #include "lumenis/media/media.h"
 #include "lumenis/model/effect_render.h"
 #include "lumenis/model/project_store.h"
+#include "lumenis/model/promote3d.h"
 #include "lumenis/model/sequence.h"
 #include "lumenis/model/proxy.h"
 #include "lumenis/model/stereo_clip.h"
@@ -372,6 +374,65 @@ private slots:
         window.clearRenders(false);
         settle();
         QVERIFY(!model::isRendered(recordSequence(composer), pipTarget(recordSequence(composer))));
+
+        // The Trim setting's Render On-the-Fly (p.1223): in Trim mode it, not the Composer's, decides whether the
+        // pictures show their effects; outside Trim mode the Composer's still does.
+        {
+            const QSize small(64, 36);
+            const QImage withEffects = composer.pictureAt(MonitorId::Record, 5, small);
+            Composer::TrimDisplay trim;
+            trim.on = true;
+            composer.setTrimDisplay(trim);
+            QCOMPARE(composer.pictureAt(MonitorId::Record, 5, small), withEffects);
+            window.settings().setValue(QStringLiteral("Trim"), QStringLiteral("renderOnTheFly"), false);
+            settle();
+            const QImage plain = composer.pictureAt(MonitorId::Record, 5, small);
+            QVERIFY(plain != withEffects);
+            fly->trigger(); // the Composer's off changes nothing in Trim mode ...
+            QCOMPARE(composer.pictureAt(MonitorId::Record, 5, small), plain);
+            window.settings().setValue(QStringLiteral("Trim"), QStringLiteral("renderOnTheFly"), true);
+            settle();
+            QCOMPARE(composer.pictureAt(MonitorId::Record, 5, small), withEffects);
+            composer.setTrimDisplay(Composer::TrimDisplay{}); // ... and rules outside it
+            QCOMPARE(composer.pictureAt(MonitorId::Record, 5, small), plain);
+            fly->trigger();
+            QCOMPARE(composer.pictureAt(MonitorId::Record, 5, small), withEffects);
+        }
+
+        // The Render setting's Effects Quality Render Using (FX Guide p.153-154): Highest Quality turns HQ on for the 3D
+        // effects a render covers, and it stays on; Quality Set In Each Effect leaves each as it is.
+        {
+            auto pip = [&] {
+                const model::Sequence now = recordSequence(composer);
+                return *model::effectOf(now, pipTarget(now));
+            };
+            const model::Effect original = pip();
+            QVERIFY(window.timeline().changeRecordSequence(QStringLiteral("3D"), [](model::Sequence& s) {
+                model::Segment& seg = s.track(QStringLiteral("V1"))->segments[pipTarget(s).segment];
+                seg.effect = model::promoteTo3D(*seg.effect);
+                return true;
+            }));
+            QVERIFY(media::is3DEffect(pip()) && !model::highQuality(pip()));
+            window.renderEffects(true, false, true);
+            settle();
+            QVERIFY(!model::highQuality(pip()));
+            window.clearRenders(false);
+            settle();
+            window.settings().setValue(QStringLiteral("Render"), QStringLiteral("effectsQualityRenderUsing"), QStringLiteral("highest"));
+            window.renderEffects(true, false, true);
+            settle();
+            QVERIFY(model::highQuality(pip()));
+            QVERIFY(model::isRendered(recordSequence(composer), pipTarget(recordSequence(composer))));
+            window.settings().setValue(QStringLiteral("Render"), QStringLiteral("effectsQualityRenderUsing"), QStringLiteral("eachEffect"));
+            window.clearRenders(false);
+            settle();
+            QVERIFY(window.timeline().changeRecordSequence(QStringLiteral("PIP"), [&](model::Sequence& s) {
+                s.track(QStringLiteral("V1"))->segments[pipTarget(s).segment].effect = original;
+                return true;
+            }));
+            settle();
+            QCOMPARE(pip(), original);
+        }
         QString message;
         window.setExpertRenderHook([&](ExpertRenderDialog& dialog) {
             message = dialog.message()->text();

@@ -540,8 +540,8 @@ FX Guide, What's New, ReadMe) and against a seat when there is one:
   multiformat check boxes; Wrong Format for media made at another raster than
   the project's (our resolutions are codecs, which play at any raster); the HD
   title filter's [1 2 1] / 4 vertical kernel from 720 lines, off at start of
-  each session; Use Classic Character Mapping dimmed (titles keep Unicode
-  text, so there are no older mappings to return to).
+  each session; Use Classic Character Mapping (16.1a: Alt key codes as
+  Windows-1252 and the Symbol font's letters as Greek, docs/spec/title-tool.md).
 * Revising titles in sequences (docs/spec/title-tool.md, 6.8e2): no Marquee
   prompt, the Edit Title button above the parameter groups, Place in Timeline
   dimmed while revising, a segment whose clip's bin is closed saved as a new
@@ -3018,8 +3018,17 @@ The guide calls it Managed Media, unlike Linked Media (p.361).
   and Filter Out Launch Drive leave the drives on the operating system's
   volume and on the application's volume out of every drive menu and choice
   (`media::setDriveFilters`, `filteredDrives`). Filter Network Drives Based on
-  Resolution (whether a network drive can play a resolution back) and the
-  Media Indexer's Auto-index stay dimmed: neither has a way to know here.
+  Resolution (whether a network drive can play a resolution back) stays
+  dimmed: nothing here knows. Auto-index local drives as they come online
+  (16.1b): a drive watcher (`MainWindow::checkNewDrives`, every four seconds)
+  sees a drive that came online among the searched drives, so the filters
+  apply; with the option on its Avid MediaFiles are indexed at once
+  (`MediaDatabase::scan` of that drive) and offline clips in open bins find
+  their files (`relinkOfflineClips`); off, the Console says so and the drive
+  waits for Manual Storage Scan (the tab's button, which reads every drive
+  again, as File > Media > Refresh Media Directories does). "On indexing
+  failure" is about the Media Indexer service's messages: left out. Test
+  `tst_managed_media autoIndexDrives`.
 * Later: drive groups and DisabledRes.txt (p.135–136).
 
 ### Import (p.211–216, settings p.1194–1199)

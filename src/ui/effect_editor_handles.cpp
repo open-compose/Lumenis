@@ -16,6 +16,7 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QJsonObject>
+#include <QSignalBlocker>
 #include <QToolButton>
 
 #include <algorithm>
@@ -58,6 +59,12 @@ void EffectEditor::syncHandleButtons() {
     if (!threeD && handleTool_ != media::HandleTool::None) {
         handleTool_ = media::HandleTool::None;
         for (QToolButton* b : std::as_const(handleButtons_)) b->setChecked(false);
+    }
+    // HQ follows the effect shown (FX Guide p.153).
+    if (hq_) {
+        const QSignalBlocker quiet(hq_);
+        hq_->setEnabled(threeD);
+        hq_->setChecked(threeD && model::highQuality(*current_));
     }
     // An OFX plug-in's overlay shows with Outline/Path too (p.162).
     outline_->setEnabled(current_ && (media::hasEffectOutline(*current_) || media::ofxHasOverlay(*current_) || model::isFramingEffect(*current_)));

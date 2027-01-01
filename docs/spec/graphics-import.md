@@ -19,7 +19,10 @@ File Formats", p.989 (alpha in graphics), FX Guide p.474 (Matte Key). Code: `src
   channel (FFmpeg's, `media::pixelFormatHasAlpha`), and PICT pictures with a pixel that is not opaque.
 * **Dilate Fill** "bleeds the fill just a bit along the edges where transparent alpha meets non-transparent alpha" (ours:
   each transparent pixel next to a visible one takes their mean colour, `media::fillPicture`).
-* **Alpha Encoding** (Uncompressed or RLE) is dimmed: our precomputes are the Media Creation setting's resolution.
+* **Alpha Encoding** (Uncompressed or RLE, p.1196; 16.1a): the matte precompute is never the picture's lossy resolution.
+  FFmpeg's MXF writer takes no uncompressed picture, so both are FFV1, lossless, in 8-bit grey (`media::alphaResolution`):
+  Uncompressed with its quickest coding (Golomb-Rice), RLE with its range coder, smaller for a matte's runs of one value.
+  The fill stays in the Media Creation setting's resolution. Test `tst_graphics_import importing` (the matte's codec).
 
 ## Matte Key clips (ours, after the Title Effect clip)
 

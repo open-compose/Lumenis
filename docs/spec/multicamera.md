@@ -58,6 +58,10 @@ the Group menu and multigroups are in 8.1b; the rest follows in 8.1c (docs/ROADM
     (`MainWindow::groupSplitImage`).
   * Ours: the selected angle is outlined in yellow.
 * Swap Cam Bank steps to the next bank of four or nine angles, then back to the first (p.1128).
+* The Video Display setting's Bypass FrameFlex & LUT FX in performance-critical modes (p.1224, "multicam split,
+  render-on-the-fly"; on by default; 16.1b): on, the split shows each angle as its media holds it; off, with its clip's
+  FrameFlex and colour adapters (`MainWindow::groupSplitImage` through `adaptedFrame`). Ours: Render On-the-Fly shows the
+  sequence as it plays, its adapters included, either way. Test `tst_multicam_ui groupClipsInTheApplication`.
 * "Only the first four clips are shown in the Quad Split display and only the first nine clips are
   shown in the Nine Split display" (p.1131). Ours: further banks are shown with Swap Cam Bank.
 * Multi-angle View menus, clicking an angle, the numeric keypad, clip names and the Group menu are 8.1b.

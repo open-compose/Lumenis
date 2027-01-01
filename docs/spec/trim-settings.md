@@ -27,7 +27,10 @@ Code:
   deselect the J-K-L Trim option", p.658).
 * Features tab: Never use Small Trim mode (the default, p.649), "Go to Transition" uses Small Trim
   mode, Always use Small Trim mode, Dual Image Play and Sync Rollers for Sync Locked Tracks; below.
-* Still dimmed: Render On-the-Fly (Phase 6, effects).
+* Render On-the-Fly (p.1223; 16.1a): "Media Composer displays the results of effects as soon as you create them. This might
+  slow down the editing of the sequence". In Trim mode this option, not Composer > Render On-the-Fly, decides whether the
+  trim pictures show their effects (`MainWindow::trimRenderOnTheFly_` in the picture resolver); playing shows them either
+  way. Test `tst_render_ui`.
 
 ## Play Loop (p.649, p.656-657, p.659-660)
 

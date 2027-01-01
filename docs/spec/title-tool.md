@@ -362,7 +362,13 @@ Tests: `tst_classic_title`, `tst_title_tool`, `tst_title_clips`. Title Effect cl
   raster is not the project's (`Composition::raster`, set by `MainWindow::fillComposition`).
 * HDTitleFilter: `ConsoleWindow::run` toggles `media::setHdTitleFilter`; `renderClassicTitleMedia` then filters fill and
   matte of rasters of 720 lines or more with `media::hdTitleFiltered` (a [1 2 1] / 4 vertical kernel).
-* Use Classic Character Mapping is listed dimmed (settings.json's `"guide": "fx"` marks its page as the FX Guide's).
+* Use Classic Character Mapping (16.1a; p.377: "Greek text objects created in older versions do not display correctly",
+  "characters ... you enter using Alt key sequences"): the Interface setting's option sets `media::setClassicCharacterMapping`,
+  and the Title Tool lays text out through `media::classicCharacters`: code points U+0080-U+009F, the raw bytes of Alt key
+  sequences, as Windows-1252's characters, and in the Symbol font the Latin letters as the Greek of Adobe's Symbol encoding
+  (a alpha, b beta, c chi ...). Each character stays one UTF-16 unit, so formatted runs keep their places. Ours: the
+  guide's "switch to a different font, and then switch back" is not needed, every layout reads the option. Test
+  `tst_classic_title classicCharacterMapping`.
 * Tests: `tst_title_clips` (`titleMedia`).
 
 ## 6.8e3b: titles promoted to 3D

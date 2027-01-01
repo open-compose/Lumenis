@@ -16017,6 +16017,21 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
         <source>Lottie Effect: %1 is not a Lottie animation that can be read.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Effects Quality</source>
+        <translation type="unfinished">Qualità degli effetti</translation>
+    </message>
+    <message>
+        <source>Drive online, not indexed (Auto-index is off): %1</source>
+        <translation type="unfinished">Unità online, non indicizzata (indicizzazione automatica disattivata): %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Indexed %1: %n media file(s) on the drives.</source>
+        <translation type="unfinished">
+            <numerusform>Indicizzato %1: %n file multimediale sulle unità.</numerusform>
+            <numerusform>Indicizzato %1: %n file multimediali sulle unità.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -26051,6 +26066,10 @@ I file media non vengono eliminati.</translation>
     <message>
         <source>Warn when Set Multichannel cannot change every selected clip</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Manual Storage Scan</source>
+        <translation type="unfinished">Scansione manuale dell&apos;archiviazione</translation>
     </message>
 </context>
 <context>

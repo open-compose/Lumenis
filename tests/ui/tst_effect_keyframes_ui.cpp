@@ -9,6 +9,7 @@
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/effect_editor.h"
 #include "lumenis/ui/effect_palette.h"
+#include "lumenis/ui/thumbwheel.h"
 #include "lumenis/ui/timeline.h"
 
 #include <QAction>
@@ -539,7 +540,7 @@ private slots:
             return nullptr;
         };
         QVERIFY(action("Indent Rows") && action("Indent Rows")->isChecked());
-        QVERIFY(action("Thumbwheels") && !action("Thumbwheels")->isEnabled());
+        QVERIFY(action("Thumbwheels") && action("Thumbwheels")->isEnabled() && !action("Thumbwheels")->isChecked());
         action("Large Text")->trigger();
         QVERIFY(rig.editor.options().largeText);
         QCOMPARE(rig.editor.font().pointSize(), 12);
@@ -554,6 +555,26 @@ private slots:
         rig.editor.setOptions(o);
         QSlider* level = rig.editor.slider(QStringLiteral("Foreground"), QStringLiteral("Level"));
         QCOMPARE(level->parentWidget()->layout()->contentsMargins().left(), 0);
+        QVERIFY(!qobject_cast<ThumbWheel*>(level));
+        // Thumbwheels (p.1171): the controls become thumbwheels; dragging one turns it a step for every two pixels and
+        // sets the value on the release, one undo step.
+        action("Thumbwheels")->trigger();
+        QVERIFY(rig.editor.options().thumbwheels);
+        auto* wheel = qobject_cast<ThumbWheel*>(rig.editor.slider(QStringLiteral("Foreground"), QStringLiteral("Level")));
+        QVERIFY(wheel);
+        settle();
+        const int before = wheel->value();
+        const QPoint from(wheel->width() / 2, wheel->height() / 2);
+        QTest::mousePress(wheel, Qt::LeftButton, Qt::NoModifier, from);
+        QMouseEvent move(QEvent::MouseMove, QPointF(from + QPoint(-20, 0)), wheel->mapToGlobal(QPointF(from + QPoint(-20, 0))),
+                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(wheel, &move);
+        QCOMPARE(wheel->value(), std::max(wheel->minimum(), before - 10));
+        QTest::mouseRelease(wheel, Qt::LeftButton, Qt::NoModifier, from + QPoint(-20, 0));
+        settle();
+        QVERIFY(rig.effect().parameters.contains(QStringLiteral("Foreground")));
+        action("Thumbwheels")->trigger();
+        QVERIFY(!qobject_cast<ThumbWheel*>(rig.editor.slider(QStringLiteral("Foreground"), QStringLiteral("Level"))));
     }
 
     // Real Time Update (p.1171): a slider being dragged shows the effect as it goes (pictureOverride) and stores it on
@@ -604,6 +625,9 @@ private slots:
         Rig rig;
         rig.at(0);
         QVERIFY(rig.editor.addKeyframes(EffectEditor::KeyframeMode::AllParameters));
+        // HQ (FX Guide p.153) is for 3D effects only.
+        auto* hq = rig.editor.findChild<QToolButton*>(QStringLiteral("effectHQ"));
+        QVERIFY(hq && !hq->isEnabled());
         QToolButton* button = rig.editor.promote3DButton();
         QVERIFY(button->isEnabled());
         button->click();
@@ -614,6 +638,16 @@ private slots:
         QVERIFY(!model::keyframesOf(rig.effect(), QStringLiteral("Foreground (3D)"), QStringLiteral("Opac.")).keys.isEmpty());
         QVERIFY(!button->isEnabled());
         QVERIFY(!rig.editor.promoteTo3D());
+        // HQ on: the effect renders in Highest Quality, an undo step.
+        QVERIFY(hq->isEnabled() && !hq->isChecked());
+        hq->click();
+        settle();
+        QVERIFY(model::highQuality(rig.effect()));
+        QVERIFY(hq->isChecked());
+        QVERIFY(rig.undo());
+        settle();
+        QVERIFY(!model::highQuality(rig.effect()));
+        QVERIFY(!hq->isChecked());
         // Stamp Image and Clear (p.585) keep the position's time in the effect.
         rig.at(49);
         QVERIFY(rig.editor.stampImage());

@@ -831,7 +831,7 @@ Look lookOf(const model::Effect& e, double time, const model::EffectSpan& span, 
 
 // The foreground placed by the effect at `time`, on a transparent picture: spill, key and defocus, then the
 // plane or the shape with its border and highlight.
-Picture placedLayer(const model::Effect& e, const Picture& source, double time, const model::EffectSpan& span) {
+Picture standardLayer(const model::Effect& e, const Picture& source, double time, const model::EffectSpan& span) {
     const int w = source.width();
     const int h = source.height();
     Picture fg = source;
@@ -868,6 +868,45 @@ Picture placedLayer(const model::Effect& e, const Picture& source, double time, 
     return layer;
 }
 
+// `p` at twice its size, each new pixel sampled between the old ones.
+Picture enlarged(const Picture& p) {
+    Picture big = Picture::uninitialized(p.width() * 2, p.height() * 2);
+    detail::parallelRange(static_cast<std::size_t>(big.height()), [&](std::size_t from, std::size_t to) {
+        for (int y = static_cast<int>(from); y < static_cast<int>(to); ++y) {
+            for (int x = 0; x < big.width(); ++x) detail::sample(p, (x + 0.5) / 2.0, (y + 0.5) / 2.0, big.pixel(x, y));
+        }
+    }, 16);
+    return big;
+}
+
+// `big` (twice `w` x `h`) at `w` x `h`, each pixel the mean of the four it covers.
+Picture halved(const Picture& big, int w, int h) {
+    Picture out = Picture::uninitialized(w, h);
+    detail::parallelRange(static_cast<std::size_t>(h), [&](std::size_t from, std::size_t to) {
+        for (int y = static_cast<int>(from); y < static_cast<int>(to); ++y) {
+            for (int x = 0; x < w; ++x) {
+                const float* a = big.pixel(2 * x, 2 * y);
+                const float* b = big.pixel(2 * x + 1, 2 * y);
+                const float* c = big.pixel(2 * x, 2 * y + 1);
+                const float* d = big.pixel(2 * x + 1, 2 * y + 1);
+                float* o = out.pixel(x, y);
+                for (int k = 0; k < 4; ++k) o[k] = (a[k] + b[k] + c[k] + d[k]) * 0.25f;
+            }
+        }
+    }, 16);
+    return out;
+}
+
+// The effect's layer, standard or HQ (FX Guide p.153): "HQ rendering produces a superior image but takes longer". Ours:
+// HQ draws the layer at twice the size from the foreground enlarged, then averages each four pixels into one, so the
+// plane's and the shapes' edges are smooth and detail shrunk by the placement does not shimmer; four times the work.
+Picture placedLayer(const model::Effect& e, const Picture& source, double time, const model::EffectSpan& span) {
+    if (!model::highQuality(e) || source.isNull()) return standardLayer(e, source, time, span);
+    model::Effect plain = e;
+    model::setHighQuality(plain, false);
+    return halved(standardLayer(plain, enlarged(source), time, span), source.width(), source.height());
+}
+
 // A cheap hash of a pixel and a copy's number, 0 to 1, for Trail's sparkle.
 float sparkle(int x, int y, int k) {
     auto v = static_cast<std::uint32_t>(x) * 73856093u ^ static_cast<std::uint32_t>(y) * 19349663u ^ static_cast<std::uint32_t>(k) * 83492791u;
@@ -881,6 +920,8 @@ float sparkle(int x, int y, int k) {
 
 std::optional<gpu::Warp3d> gpu::warp3dOf(const model::Effect& e, double time, const model::EffectSpan& span, int w, int h) {
     if (!is3DEffect(e) || w <= 0 || h <= 0) return std::nullopt;
+    // HQ (FX Guide p.153) is drawn at twice the size on the processor.
+    if (model::highQuality(e)) return std::nullopt;
     const QString fgCat = QStringLiteral("Foreground (3D)");
     // What the card does not take: the foreground worked on before it is placed (Spill Suppression, the key types,
     // Defocus), a shape, Corner Tracking, Erode/Expand, Shadow and Trail, and Stamp (G3's walk refuses stamped tracks).
