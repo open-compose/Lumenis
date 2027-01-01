@@ -8,8 +8,10 @@ Settings are opened with **File > Settings**. In this guide, "Settings > Transcr
 Transcript setting's Transcription Model option. Some settings belong to the project and some to you as a user; the
 Settings window lists them together.
 
-Cutthulhu is not made by Avid and is not affiliated with Avid Technology, Inc. Avid and Media Composer are trademarks of
-Avid Technology, Inc.; they are used here only to compare the two programs.
+Cutthulhu is not made, sponsored or endorsed by Avid Technology, Inc., and is not affiliated with it. Avid's product and
+feature names appear in this guide only to identify them, so that you can find their counterparts in Cutthulhu. They
+are trademarks of Avid Technology, Inc.; the Trademarks section at the end lists them, with the other companies' marks
+this guide mentions.
 
 ## 1. Versions and updates
 
@@ -17,13 +19,16 @@ Avid Technology, Inc.; they are used here only to compare the two programs.
 * **Help > Check for Updates...** tells you when a newer version is out and links to it. Cutthulhu never downloads or
   installs anything itself. It also checks once at start-up unless you turn off **Settings > Interface > General >
   Check for Updates at Startup**.
+* This guide is installed with Cutthulhu, and **Help > User Guide** opens it. It is also beside the program: in the
+  Start menu's Cutthulhu folder on Windows, on the disk image next to the application on macOS, and in the
+  applications menu next to Cutthulhu on Linux (and in Cutthulhu's own right-click menu there).
 * Releases are on the project's GitHub Releases page, with a checksum for every file (`SHA256SUMS.txt`). The packages
   are not signed; INSTALL.md, beside each release, says how to let each operating system open them.
 
 ## 2. Names that differ
 
 Cutthulhu uses its own names for features whose Media Composer names are trademarks. The features work as Media
-Composer's guides describe them.
+Composer's guides describe them. Every name in the Media Composer column is a trademark of Avid Technology, Inc.
 
 | Media Composer | Cutthulhu |
 | --- | --- |
@@ -49,7 +54,9 @@ Composer's guides describe them.
 | AVX plug-ins | OpenFX (OFX) plug-ins (section 8) |
 | AAX plug-ins | CLAP plug-ins (section 8) |
 
-Features that Media Composer marks "Symphony Option only" are not in Cutthulhu.
+Cutthulhu is one product: the features Media Composer's guides mark "Symphony Option" are included, among them
+the full colour correction (relationship corrections, Secondary and Channels groups, shapes, Spot Color Correction)
+and Universal Mastering. What is still missing needs hardware: control surfaces (section 11).
 
 **Help > Find Command...** finds any command by name, and the Command Palette works as in Media Composer.
 
@@ -327,3 +334,23 @@ Environment variables are for diagnosing problems and for unusual setups. Most p
 Separate several folders with `:` on macOS and Linux, and `;` on Windows. On Windows, set variables in System
 Properties > Environment Variables. On macOS, a program opened from the Finder does not see variables set in a
 Terminal; start Cutthulhu from the Terminal (`open -a Cutthulhu`) after setting them, or use `launchctl setenv`.
+
+## Trademarks
+
+Cutthulhu is not made, sponsored or endorsed by Avid Technology, Inc., or by any other company named here, and is not
+affiliated with them. Their names appear in this guide only to identify their products, features and formats.
+
+Avid, Media Composer, Symphony, Interplay, Avid NEXIS, Avid Artist, Avid DNxHD, Avid DNxHR, AVX, AAX,
+AudioSuite, AutoCut, AutoSync, AniMatte, ExpertRender, FluidMotion, FluidBlur, FluidColorMap, FluidMorph, FluidFilm,
+FrameFlex, Illusion FX, Intraframe, MultiGroup, MultiRez, Avid Pan & Zoom, PhraseFind, PlasmaWipe, ScriptSync,
+SpectraGraph, SpectraMatte, SubCap and Titler+ are trademarks or registered trademarks of Avid Technology, Inc. or its
+subsidiaries in the United States and/or other countries.
+
+Apple, macOS, Finder, Final Cut Pro, ProRes, VideoToolbox and Metal are trademarks of Apple Inc., registered in the U.S. and other
+countries. Microsoft, Windows, File Explorer and Direct3D are trademarks of the Microsoft group of companies. Linux is
+the registered trademark of Linus Torvalds in the U.S. and other countries. GitHub is a trademark of GitHub, Inc.
+AJA is a trademark of AJA Video Systems, Inc. Blackmagic Design is a trademark of Blackmagic Design Pty. Ltd. XAVC is a
+trademark of Sony Group Corporation. Vulkan is a registered trademark of the Khronos Group Inc. OpenGL is a registered
+trademark of Hewlett Packard Enterprise, used under license by the Khronos Group Inc. NVIDIA is a trademark of NVIDIA
+Corporation. AMD is a trademark of Advanced Micro Devices, Inc. Intel is a trademark of Intel Corporation or its
+subsidiaries. Other names are trademarks of their respective owners.

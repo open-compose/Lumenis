@@ -54,7 +54,8 @@ for p in libqwayland.so libqwayland-egl.so libqwayland-generic.so libqoffscreen.
 done
 export EXTRA_PLATFORM_PLUGINS="$(IFS=';'; echo "${extra[*]}")"
 
-desktop="$(ls "$appdir"/usr/share/applications/*.desktop | head -n1)"
+# The program's own entry, not the user guide's (cmake/UserGuide.cmake installs <id>.user-guide.desktop beside it).
+desktop="$(ls "$appdir"/usr/share/applications/*.desktop | grep -v '\.user-guide\.desktop$' | head -n1)"
 # The tools are AppImages themselves; CI containers often lack FUSE.
 export APPIMAGE_EXTRACT_AND_RUN=1
 (cd "$build_dir" && PATH="$tools:$PATH" "$tools/linuxdeploy" \

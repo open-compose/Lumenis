@@ -215,6 +215,11 @@
       "status": "absent"
     },
     {
+      "name": "AAX",
+      "source": "Avid's plug-in format for Pro Tools and Media Composer (Avid Audio eXtension), a related product name; named only in the user guide's comparison",
+      "status": "absent"
+    },
+    {
       "name": "EUCON",
       "source": "Editing Guide p.781, FX Guide p.734 (TM); Avid's trademark list (avid.com/legal/trademarks-and-other-notices), from the owner, 2026-11-12",
       "status": "absent"

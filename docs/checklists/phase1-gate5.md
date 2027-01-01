@@ -339,6 +339,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 |---|---|---|---|---|---|---|
 | About Cutthulhu |  |  | works | ☐ | | |
 | Shortcuts |  | p.97 | works | ☐ | | |
+| User Guide |  |  | works | ☐ | | |
 | Find Command... | Ctrl+Shift+P |  | works | ☐ | | |
 | Check for Updates... |  |  | works | ☐ | | |
 | About Qt |  |  | works | ☐ | | |
@@ -346,6 +347,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 242 menu commands, 220 of them working with a project open; the
+* 243 menu commands, 221 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

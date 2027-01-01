@@ -223,6 +223,7 @@
     {"id": "script.color.purple", "text": "Purple"},
     {"id": "help.about", "text": "About %PRODUCT%", "role": "about"},
     {"id": "help.shortcuts", "text": "Shortcuts"},
+    {"id": "help.user_guide", "text": "User Guide"},
     {"id": "help.find_command", "text": "Find Command...", "shortcut": "Ctrl+Shift+P"},
     {"id": "help.check_updates", "text": "Check for Updates..."},
     {"id": "help.about_qt", "text": "About Qt", "role": "aboutQt"},

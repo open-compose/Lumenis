@@ -1485,6 +1485,20 @@ settings paths in bold so they are checked. To see the PDF: `pip install markdow
 `scripts/make-user-guide.py --out guide.pdf` (it finds Chrome or Chromium, or takes `--chrome`). CI's "User guide
 (PDF)" job keeps it as the artifact `user-guide`; the release workflow attaches it to the draft release.
 
+The packages install it beside the program (`cmake/UserGuide.cmake`, given the PDF as `-DLUMENIS_USER_GUIDE_PDF`):
+`share/doc/cutthulhu/Cutthulhu User Guide.pdf` on Windows and Linux, `Contents/Resources` and the disk image's top
+level on macOS. The .msi adds a Start menu shortcut to it in the Cutthulhu folder (CPack's
+`CPACK_START_MENU_SHORTCUTS` on the installed file); Linux has a second desktop entry,
+`org.opencompose.cutthulhu.user-guide.desktop`, and a "User Guide" action in the program's own, both running
+`cutthulhu --user-guide`. Help > User Guide opens the same file (`ui::userGuidePath`), or the guide on GitHub in a
+build without it. So CI's and the release's Linux, macOS and Windows jobs wait for the user guide job and take its PDF;
+their installer gates check the file, the desktop entries (`desktop-file-validate`) and the Start menu shortcut
+(`scripts/check-windows-user-guide.ps1`).
+
+The guide names Avid's and other companies' marks only to identify their products; its closing "Trademarks" section
+says whose each one is, and the check fails for a mark the guide names that the section does not (the marks in
+`tests/data/trademarks.json`, and the other companies' names in the script's `OTHER_MARKS`: add a new one there).
+
 Read the draft on the Releases page and publish it; the update check (below) then offers it to everyone on an older
 version. Nothing is signed (no certificates; INSTALL.md says how each OS lets the packages run).
 

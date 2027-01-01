@@ -8,7 +8,9 @@ and environment variables, so it goes out of date when those change. `--check` r
   does not have (an option's label may be followed by "> <choice>" or "...");
 * the last part of a menu path in bold ("**Help > Check for Updates...**") is not a command's text in
   src/ui/resources/commands.json;
-* an environment variable in backquotes (`LUMENIS_...`, `CUTTHULHU_...`) is not read anywhere in src/ or app/.
+* an environment variable in backquotes (`LUMENIS_...`, `CUTTHULHU_...`) is not read anywhere in src/ or app/;
+* a trademark the guide names (tests/data/trademarks.json's marks, and the other companies' names in OTHER_MARKS) is
+  not in its closing "Trademarks" section, which says whose each one is.
 
 ctest user_guide_facts runs the check (it needs only Python).
 
@@ -117,11 +119,34 @@ def check_variables(text, problems):
             problems.append(f"{name}: not read anywhere in src/ or app/")
 
 
+TRADEMARKS_HEADING = "## Trademarks"
+
+# Names of other companies' products and technologies the guide may mention that tests/data/trademarks.json does not
+# hold (it lists marks that could collide with our own names); each needs its owner's notice too.
+OTHER_MARKS = ["macOS", "Finder", "Metal", "VideoToolbox", "Microsoft", "Windows", "File Explorer", "Direct3D", "Linux",
+               "GitHub", "AJA", "Blackmagic Design", "XAVC", "Vulkan", "OpenGL", "NVIDIA", "AMD", "Intel"]
+
+
+def check_trademarks(text, problems):
+    """Every trademark the guide names is in its Trademarks section, which gives each its owner."""
+    if TRADEMARKS_HEADING not in text:
+        problems.append(f"no {TRADEMARKS_HEADING!r} section naming the trademarks the guide uses")
+        return
+    body, notice = text.split(TRADEMARKS_HEADING, 1)
+    marks = json.loads((ROOT / "tests" / "data" / "trademarks.json").read_text(encoding="utf-8"))["marks"]
+    names = [m["name"] for m in marks if m.get("status") != "descriptive"] + OTHER_MARKS
+    for name in sorted(set(names)):
+        pattern = r"(?<![\w])" + re.escape(name) + r"(?![\w])"
+        if re.search(pattern, body) and not re.search(pattern, notice):
+            problems.append(f"{name} is a trademark the guide names but its Trademarks section does not")
+
+
 def check(text):
     problems = []
     check_settings(text, problems)
     check_commands(text, problems)
     check_variables(text, problems)
+    check_trademarks(text, problems)
     for p in problems:
         print(f"user guide: {p}", file=sys.stderr)
     if problems:

@@ -3925,6 +3925,10 @@
         <source>Op1a-MXF Mixdown</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>User Guide</source>
+        <translation type="unfinished">Guide de l&apos;utilisateur</translation>
+    </message>
 </context>
 <context>
     <name>effects</name>

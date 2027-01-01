@@ -83,14 +83,15 @@ jobs:
             echo "says how to let each operating system run them. SHA256SUMS.txt holds every file's checksum."
             echo "H.264 and HEVC go through the operating system's codecs (docs/spec/release-codecs.md)."
             echo "Cutthulhu-${{ steps.version.outputs.version }}-User-Guide.pdf is for editors who know Media Composer: what differs, and where"
-            echo "models, plug-ins and tools go."
+            echo "models, plug-ins and tools go. Each package also installs it beside the program, with a shortcut where the program is started."
           } > notes.md
           gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Cutthulhu ${{ steps.version.outputs.version }}" \
             --notes-file notes.md --generate-notes
 
   macos:
     name: macOS arm64 (.dmg)
-    needs: prepare
+    # Its packages carry the user guide beside the program (cmake/UserGuide.cmake).
+    needs: [prepare, user-guide]
     # The oldest macOS runner GitHub offers; the binary still runs on macOS 12
     # and later (CMAKE_OSX_DEPLOYMENT_TARGET in CMakePresets.json).
     runs-on: macos-15
@@ -116,9 +117,15 @@ jobs:
         run: scripts/build-whisper.sh "$HOME/whisper-bundle"
       - name: Speaker diarization engine (sherpa-onnx, lumenis-diarize and its models)
         run: scripts/build-diarization.sh "$HOME/diarization-bundle"
+      - name: The user guide PDF (from the user-guide job)
+        uses: actions/download-artifact@v4
+        with:
+          name: user-guide
+          path: guide
       - name: Configure
         run: >-
           cmake --preset dist-macos -DFFMPEG_ROOT="$HOME/ffmpeg-release" -DPRODUCT_VERSION="$VERSION"
+          -DLUMENIS_USER_GUIDE_PDF="$GITHUB_WORKSPACE/guide/Cutthulhu-$VERSION-User-Guide.pdf"
           -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle" -DLUMENIS_DIARIZATION_BUNDLE="$HOME/diarization-bundle"
       - name: Build
         run: cmake --build --preset dist-macos
@@ -142,6 +149,9 @@ jobs:
           ls "$app"/Contents/Frameworks/libavcodec*.dylib
           "$app/Contents/MacOS/Cutthulhu" --version
           "$app/Contents/MacOS/Cutthulhu" --smoke-test
+          # The user guide beside the application on the disk image, and in the bundle for Help > User Guide.
+          test -f "$mnt/Cutthulhu User Guide.pdf"
+          test -f "$app/Contents/Resources/Cutthulhu User Guide.pdf"
           # The transcription engine it carries: found by the application, and transcribing speech (Metal).
           "$app/Contents/MacOS/Cutthulhu" --list-providers | tee providers.txt
           grep -E 'org\.ggml\.whisper-cli .* available$' providers.txt
@@ -166,7 +176,8 @@ jobs:
 
   windows:
     name: Windows x64 (.msi, .zip)
-    needs: prepare
+    # Its packages carry the user guide beside the program (cmake/UserGuide.cmake).
+    needs: [prepare, user-guide]
     runs-on: windows-2022
     env:
       TAG: v${{ needs.prepare.outputs.version }}
@@ -204,10 +215,16 @@ jobs:
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-diarization.ps1 -OutDir "$env:USERPROFILE\diarization-bundle"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: The user guide PDF (from the user-guide job)
+        uses: actions/download-artifact@v4
+        with:
+          name: user-guide
+          path: guide
       - name: Configure
         shell: pwsh
         run: >-
           cmake --preset dist -DPRODUCT_VERSION="$env:VERSION" -DLUMENIS_WHISPER_BUNDLE="$env:USERPROFILE/whisper-bundle"
+          -DLUMENIS_USER_GUIDE_PDF="$env:GITHUB_WORKSPACE/guide/Cutthulhu-$env:VERSION-User-Guide.pdf"
           -DLUMENIS_DIARIZATION_BUNDLE="$env:USERPROFILE/diarization-bundle"
       - name: Build
         run: cmake --build --preset dist
@@ -246,6 +263,9 @@ jobs:
           # The speaker diarization engine it carries.
           python scripts/check-diarization.py --program "$dir\diarization\lumenis-diarize.exe" --models "$dir\diarization"
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          # The user guide beside the program and its Start menu shortcut.
+          & scripts\check-windows-user-guide.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $p = Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn' -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
       - name: Upload to the draft release
@@ -264,7 +284,8 @@ jobs:
 
   linux-appimage:
     name: Linux x64 (AppImage)
-    needs: prepare
+    # Its packages carry the user guide beside the program (cmake/UserGuide.cmake).
+    needs: [prepare, user-guide]
     runs-on: ubuntu-24.04
     env:
       TAG: v${{ needs.prepare.outputs.version }}
@@ -294,9 +315,15 @@ jobs:
         run: scripts/build-whisper.sh "$HOME/whisper-bundle"
       - name: Speaker diarization engine (sherpa-onnx, lumenis-diarize and its models)
         run: scripts/build-diarization.sh "$HOME/diarization-bundle"
+      - name: The user guide PDF (from the user-guide job)
+        uses: actions/download-artifact@v4
+        with:
+          name: user-guide
+          path: guide
       - name: Configure
         run: >-
           cmake --preset dist -DFFMPEG_ROOT="$HOME/ffmpeg-release" -DPRODUCT_VERSION="$VERSION"
+          -DLUMENIS_USER_GUIDE_PDF="$GITHUB_WORKSPACE/guide/Cutthulhu-$VERSION-User-Guide.pdf"
           -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle" -DLUMENIS_DIARIZATION_BUNDLE="$HOME/diarization-bundle"
       - name: Build
         run: cmake --build --preset dist
@@ -315,6 +342,7 @@ jobs:
           ls build/dist/squashfs-root/usr/lib/libavcodec.so*
           ! ls build/dist/squashfs-root/usr/lib/ | grep -q 'libx26'
           ls build/dist/squashfs-root/usr/plugins/tls/
+          test -f "build/dist/squashfs-root/usr/share/doc/cutthulhu/Cutthulhu User Guide.pdf"
           QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 "$appimage" --smoke-test
           # The transcription engine it carries: found by the application, and transcribing speech.
           APPIMAGE_EXTRACT_AND_RUN=1 "$appimage" --list-providers | tee providers.txt
@@ -342,7 +370,8 @@ jobs:
 
   linux-packages:
     name: Linux x64 (.deb, .tar.gz)
-    needs: prepare
+    # Its packages carry the user guide beside the program (cmake/UserGuide.cmake).
+    needs: [prepare, user-guide]
     runs-on: ubuntu-24.04
     env:
       TAG: v${{ needs.prepare.outputs.version }}
@@ -357,9 +386,15 @@ jobs:
         run: scripts/build-whisper.sh "$HOME/whisper-bundle"
       - name: Speaker diarization engine (sherpa-onnx, lumenis-diarize and its models)
         run: scripts/build-diarization.sh "$HOME/diarization-bundle"
+      - name: The user guide PDF (from the user-guide job)
+        uses: actions/download-artifact@v4
+        with:
+          name: user-guide
+          path: guide
       - name: Configure
         run: >-
           cmake --preset dist -DPRODUCT_VERSION="$VERSION" -DLUMENIS_WHISPER_BUNDLE="$HOME/whisper-bundle"
+          -DLUMENIS_USER_GUIDE_PDF="$GITHUB_WORKSPACE/guide/Cutthulhu-$VERSION-User-Guide.pdf"
           -DLUMENIS_DIARIZATION_BUNDLE="$HOME/diarization-bundle"
       - name: Build
         run: cmake --build --preset dist
@@ -380,6 +415,11 @@ jobs:
           python3 scripts/check-whisper.py --cli /usr/libexec/cutthulhu/whisper/whisper-cli --model /usr/libexec/cutthulhu/whisper/ggml-base.bin
           # The speaker diarization engine it carries.
           python3 scripts/check-diarization.py --program /usr/libexec/cutthulhu/diarization/lumenis-diarize --models /usr/libexec/cutthulhu/diarization
+          # The user guide beside the program, and its menu entry (cmake/UserGuide.cmake).
+          test -f "/usr/share/doc/cutthulhu/Cutthulhu User Guide.pdf"
+          sudo apt-get install -y --no-install-recommends desktop-file-utils
+          desktop-file-validate /usr/share/applications/org.opencompose.cutthulhu.desktop \
+            /usr/share/applications/org.opencompose.cutthulhu.user-guide.desktop
           sudo apt-get remove -y cutthulhu
           test ! -e /usr/bin/cutthulhu
           test ! -e /usr/libexec/cutthulhu
@@ -405,6 +445,13 @@ jobs:
         run: |
           pip install --quiet markdown
           python3 scripts/make-user-guide.py --version "$VERSION" --out "Cutthulhu-$VERSION-User-Guide.pdf"
+      - name: Keep the PDF for the packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: user-guide
+          path: Cutthulhu-${{ needs.prepare.outputs.version }}-User-Guide.pdf
+          retention-days: 7
+          if-no-files-found: error
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}

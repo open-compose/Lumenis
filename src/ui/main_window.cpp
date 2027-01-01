@@ -148,6 +148,7 @@
 #include "lumenis/ui/set_font_dialog.h"
 #include "lumenis/ui/shortcuts_window.h"
 #include "lumenis/ui/tool_windows.h"
+#include "lumenis/ui/user_guide.h"
 #include "lumenis/ui/workspace.h"
 #include "lumenis/ui/workspace_bar.h"
 
@@ -9769,6 +9770,10 @@ void MainWindow::installHandlers() {
     commands_.setHandler(QStringLiteral("help.about"), [this] { showAbout(); });
     commands_.setHandler(QStringLiteral("help.about_qt"), [] { QApplication::aboutQt(); });
     commands_.setHandler(QStringLiteral("help.check_updates"), [this] { checkForUpdates(true); });
+    // The guide the packages install beside the program (cmake/UserGuide.cmake), else the one on GitHub.
+    commands_.setHandler(QStringLiteral("help.user_guide"), [] {
+        QDesktopServices::openUrl(userGuideUrl(QCoreApplication::applicationDirPath()));
+    });
 }
 
 // Handlers for commands that need the panels but not a project: workspaces, tools, media, windows,

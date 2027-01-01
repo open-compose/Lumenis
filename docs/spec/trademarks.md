@@ -95,6 +95,18 @@ What we found and did:
 A trademark search by a person, in the register itself, is still needed before a public release; this check only
 keeps known marks out of the strings.
 
+## The user guide's notice
+
+The user guide (docs/user/user-guide.md) names Avid's marks in the Media Composer column of its "Names that differ"
+table and elsewhere, to tell editors which of our features is which of theirs: nominative use, naming only as much as
+identifies the product or feature, with no suggestion of sponsorship. Its introduction says Cutthulhu is not made,
+sponsored or endorsed by Avid Technology, Inc., and its closing "Trademarks" section attributes every Avid mark it
+names ("trademarks or registered trademarks of Avid Technology, Inc. or its subsidiaries in the United States and/or
+other countries", the form that claims no registration we have not seen) and the other companies' marks with their
+owners. `scripts/make-user-guide.py --check` (ctest `user_guide_facts`) fails when the guide names a mark from
+`trademarks.json`, or from its own list of other companies' names, that the section leaves out. A lawyer's reading
+before a wider release is still advised (above).
+
 ## Our names
 
 | Avid's | Ours |

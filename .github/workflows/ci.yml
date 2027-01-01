@@ -25,6 +25,8 @@ permissions:
 jobs:
   linux:
     name: Linux x64 (system Qt)
+    # Its packages carry the user guide (cmake/UserGuide.cmake), made once by the user-guide job.
+    needs: user-guide
     runs-on: ubuntu-24.04
     env:
       # tst_gpu must find a device: Mesa's software Vulkan under Xvfb on Linux, Direct3D's on Windows.
@@ -52,8 +54,14 @@ jobs:
             exit 1
           fi
 
+      - name: The user guide PDF (from the user-guide job, for the packages)
+        uses: actions/download-artifact@v4
+        with:
+          name: user-guide
+          path: guide
+
       - name: Configure
-        run: cmake --preset ci ${CHECK_PYTHON:+-DPython3_EXECUTABLE="$CHECK_PYTHON"}
+        run: cmake --preset ci -DLUMENIS_USER_GUIDE_PDF="$GITHUB_WORKSPACE/guide/Cutthulhu-User-Guide.pdf" ${CHECK_PYTHON:+-DPython3_EXECUTABLE="$CHECK_PYTHON"}
 
       - name: Build
         run: cmake --build --preset ci
@@ -111,8 +119,14 @@ jobs:
           sudo apt-get install -y ./build/ci/*.deb
           cutthulhu --version
           QT_QPA_PLATFORM=offscreen cutthulhu --smoke-test
+          # The user guide beside the program, and its menu entry (cmake/UserGuide.cmake).
+          test -f "/usr/share/doc/cutthulhu/Cutthulhu User Guide.pdf"
+          sudo apt-get install -y --no-install-recommends desktop-file-utils
+          desktop-file-validate /usr/share/applications/org.opencompose.cutthulhu.desktop \
+            /usr/share/applications/org.opencompose.cutthulhu.user-guide.desktop
           sudo apt-get remove -y cutthulhu
           test ! -e /usr/bin/cutthulhu
+          test ! -e "/usr/share/doc/cutthulhu/Cutthulhu User Guide.pdf"
           QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 ./build/ci/*.AppImage --smoke-test
 
       - name: AppImage on Wayland
@@ -246,6 +260,8 @@ jobs:
     # is not supported", 2026-11-16); macos-26 the
     # newest (Xcode 26, which dropped the AGL framework).
     name: macOS arm64 (${{ matrix.os }})
+    # Its package carries the user guide (cmake/UserGuide.cmake), made once by the user-guide job.
+    needs: user-guide
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -299,8 +315,14 @@ jobs:
             exit 1
           fi
 
+      - name: The user guide PDF (from the user-guide job, for the packages)
+        uses: actions/download-artifact@v4
+        with:
+          name: user-guide
+          path: guide
+
       - name: Configure
-        run: cmake --preset ci-macos ${CHECK_PYTHON:+-DPython3_EXECUTABLE="$CHECK_PYTHON"}
+        run: cmake --preset ci-macos -DLUMENIS_USER_GUIDE_PDF="$GITHUB_WORKSPACE/guide/Cutthulhu-User-Guide.pdf" ${CHECK_PYTHON:+-DPython3_EXECUTABLE="$CHECK_PYTHON"}
 
       - name: Build
         run: cmake --build --preset ci-macos
@@ -358,6 +380,9 @@ jobs:
           codesign --verify --deep "$mnt/Cutthulhu.app"
           # Without it macOS gives the microphone only silence (Audio Punch-In; BUILDING.md).
           plutil -extract NSMicrophoneUsageDescription raw "$mnt/Cutthulhu.app/Contents/Info.plist"
+          # The user guide beside the application on the disk image, and in the bundle for Help > User Guide.
+          test -f "$mnt/Cutthulhu User Guide.pdf"
+          test -f "$mnt/Cutthulhu.app/Contents/Resources/Cutthulhu User Guide.pdf"
           "$app" --version
           "$app" --smoke-test
           # The volume can still be busy for a moment after the app quits (Spotlight indexing it, "Resource busy",
@@ -375,6 +400,8 @@ jobs:
 
   windows:
     name: Windows x64
+    # Its packages carry the user guide (cmake/UserGuide.cmake), made once by the user-guide job.
+    needs: user-guide
     runs-on: windows-2022
     env:
       # tst_gpu must find a device: Mesa's software Vulkan under Xvfb on Linux, Direct3D's on Windows.
@@ -442,6 +469,12 @@ jobs:
             exit 1
           }
 
+      - name: The user guide PDF (from the user-guide job, for the packages)
+        uses: actions/download-artifact@v4
+        with:
+          name: user-guide
+          path: guide
+
       - name: Configure
         shell: pwsh
         run: |
@@ -449,7 +482,7 @@ jobs:
           # by an if into a string, which @ then splats character by character.
           $python = @()
           if ($env:CHECK_PYTHON) { $python += "-DPython3_EXECUTABLE=$env:CHECK_PYTHON" }
-          cmake --preset ci @python
+          cmake --preset ci "-DLUMENIS_USER_GUIDE_PDF=$env:GITHUB_WORKSPACE/guide/Cutthulhu-User-Guide.pdf" @python
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build
@@ -529,6 +562,8 @@ jobs:
           $out = & $exe --smoke-test | Out-String
           Write-Host $out
           if ($LASTEXITCODE -ne 0 -or $out -notmatch 'smoke-test: ok') { exit 1 }
+          & scripts\check-windows-user-guide.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $p = Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn' -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
           if (Test-Path $exe) { Write-Error 'uninstall left cutthulhu.exe behind'; exit 1 }

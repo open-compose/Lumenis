@@ -3926,6 +3926,10 @@
         <source>Op1a-MXF Mixdown</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>User Guide</source>
+        <translation type="unfinished">Treoir Úsáideora</translation>
+    </message>
 </context>
 <context>
     <name>effects</name>

@@ -39,6 +39,7 @@
 #include "lumenis/ui/effect_palette.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/select_project_dialog.h"
+#include "lumenis/ui/user_guide.h"
 #include "lumenis/ui/settings.h"
 #include "lumenis/ui/settings_window.h"
 #include "lumenis/ui/soak.h"
@@ -109,7 +110,7 @@
 // --export-otio, --export-fcpxml, --import-aaf, --import-avb, --import-edl, --import-ale, --import-otio,
 // --import-fcpxml,
 // --dump-aaf, --dump-avb, --rewrite-avb, --write-media and --framemd5 need no display (isHeadlessInvocation()); --dump-menus,
-// --measure-playback, --screenshot and --smoke-test open the main window; --project or Select
+// --measure-playback, --screenshot and --smoke-test open the main window; --user-guide opens the user guide and exits; --project or Select
 // Project start a normal session. The scripts that run these are in scripts/ (decode-corpus.py,
 // check-mxf.py, measure-playback.py, structdiff.py, aaf-dump.py, make-checklist.py);
 // BUILDING.md describes them. Module search paths are in module_paths.cpp and
@@ -420,6 +421,11 @@ int main(int argc, char** argv) {
         QStringLiteral("gpu-info"),
         QStringLiteral("Say which graphics device the GPU path uses (or why none), time a 1080p blend on it and on the "
                        "processor, then exit (docs/spec/gpu.md)."));
+    const QCommandLineOption userGuide(
+        QStringLiteral("user-guide"),
+        QStringLiteral("Open the user guide the package installed beside the program (or the one on GitHub), then exit; "
+                       "the Linux menus' \"%1 User Guide\" entry runs this (cmake/UserGuide.cmake).")
+            .arg(QString::fromUtf8(lumenis::branding::kProductName)));
     const QCommandLineOption listProviders(
         QStringLiteral("list-providers"), QStringLiteral("List loaded modules and extension providers, then exit."));
     const QCommandLineOption smokeTest(
@@ -578,6 +584,7 @@ int main(int argc, char** argv) {
     parser.addOption(mediaResolution);
     parser.addOption(listProviders);
     parser.addOption(gpuInfo);
+    parser.addOption(userGuide);
     parser.addOption(probeMedia);
     parser.addOption(frameMd5);
     parser.addOption(shuffle);
@@ -1206,6 +1213,17 @@ int main(int argc, char** argv) {
 
     // From here on the main window exists: only GUI invocations get this far, so app is a QApplication.
     auto& guiApp = static_cast<QApplication&>(*app);
+    // --user-guide: open the guide and leave. The desktop may hand the file over asynchronously (xdg-open, a portal),
+    // so the event loop runs a moment before the program ends.
+    if (parser.isSet(userGuide)) {
+        const QUrl guide = lumenis::ui::userGuideUrl(QCoreApplication::applicationDirPath());
+        if (!QDesktopServices::openUrl(guide)) {
+            std::fprintf(stderr, "Could not open %s\n", qPrintable(guide.toString()));
+            return 1;
+        }
+        QTimer::singleShot(2000, &guiApp, &QCoreApplication::quit);
+        return guiApp.exec();
+    }
     lumenis::ui::applyTheme(guiApp);
     // Warnings and errors also go to Tools > Console (p.101).
     lumenis::ui::ConsoleLog::installMessageHandler();

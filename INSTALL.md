@@ -7,6 +7,12 @@ Installers are also produced by the build (see [BUILDING.md](BUILDING.md)) and
 by CI. Each release also carries `Cutthulhu-<version>-User-Guide.pdf`, made from
 [docs/user/user-guide.md](docs/user/user-guide.md): for editors who know Media
 Composer, what differs in Cutthulhu and where models, plug-ins and tools go.
+Every package installs it too, as "Cutthulhu User Guide.pdf", and Help > User
+Guide opens it: on Windows in `share\doc\cutthulhu` of the installation folder,
+with a shortcut in the Start menu's Cutthulhu folder; on macOS in the
+application bundle and beside it on the disk image; on Linux in
+`/usr/share/doc/cutthulhu`, with a "Cutthulhu User Guide" entry beside
+Cutthulhu's in the applications menu.
 
 The packages are **not signed** (Cutthulhu is free, and signing certificates
 cost money), so each operating system asks once before it runs them. The

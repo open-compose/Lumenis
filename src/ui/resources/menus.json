@@ -440,6 +440,7 @@
       "items": [
         "help.about",
         "help.shortcuts",
+        "help.user_guide",
         "help.find_command",
         "help.check_updates",
         "help.about_qt"
