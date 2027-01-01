@@ -2493,7 +2493,12 @@ setEditTimebase`, `model::editTimebaseStep`; docs/spec/ui-inventory.md "Format t
 Protocol (the Header's operational pattern, `aaf::ExportOptions::editProtocol`; docs/spec/aaf.md), and 16.3b, Windows
 Media through Windows' own encoders (`media::exportWindowsMedia`, Media Foundation; docs/spec/movie-export.md), are done;
 16.3c, QuickTime Reference movies (`media::writeReferenceMovie` with alias records, `MainWindow::exportReferenceMovie`;
-docs/spec/movie-export.md), is done, so 16.3 is.
+docs/spec/movie-export.md), is done, so 16.3 is. 16.4 is blocked (2027-01-01): the Import setting's XDCAM tab (Good Shot
+Flag, Essence Marks as markers, proxies imported when a disc goes in, proxy and high-resolution pairs, p.223-230, p.1199)
+and the Link setting's Volume Mounting and Quality tabs (p.311-312, p.1203) work from Sony's disc metadata (the clip
+flags OK, NG and KEEP, the disc's clip index), whose format Sony does not publish (a search found only camera manuals
+naming the flags); they stay dimmed until a public description or a vendor module comes, and the XDCAM disks of 7.2b stay
+export only.
 
 ## 6. Immediate next steps
 
