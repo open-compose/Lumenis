@@ -603,15 +603,18 @@ private slots:
         QVERIFY2(info && info->firstVideo() && !info->audio().empty(), qPrintable(error));
         QCOMPARE(info->firstVideo()->codec, QStringLiteral("dnxhd"));
         QCOMPARE(info->audio().front()->codec, QStringLiteral("pcm_s24le"));
-        VideoReader reader;
-        QVERIFY(reader.open(ref));
-        auto grey = [&](std::int64_t f) { return qRed(reader.frame(f).pixel(128, 72)); };
-        QVERIFY2(std::abs(grey(0) - 80) <= 6, qPrintable(QString::number(grey(0))));
-        QVERIFY2(std::abs(grey(3) - 140) <= 6, qPrintable(QString::number(grey(3))));
-        QVERIFY2(std::abs(grey(4) - 20) <= 6, qPrintable(QString::number(grey(4))));
-        AudioReader heard;
-        QVERIFY(heard.open(ref));
-        QVERIFY(heard.samples(0, 1920).size() >= 1920);
+        {
+            // The readers close the media before the move (Windows cannot rename a folder with a file open in it).
+            VideoReader reader;
+            QVERIFY(reader.open(ref));
+            auto grey = [&](std::int64_t f) { return qRed(reader.frame(f).pixel(128, 72)); };
+            QVERIFY2(std::abs(grey(0) - 80) <= 6, qPrintable(QString::number(grey(0))));
+            QVERIFY2(std::abs(grey(3) - 140) <= 6, qPrintable(QString::number(grey(3))));
+            QVERIFY2(std::abs(grey(4) - 20) <= 6, qPrintable(QString::number(grey(4))));
+            AudioReader heard;
+            QVERIFY(heard.open(ref));
+            QVERIFY(heard.samples(0, 1920).size() >= 1920);
+        }
 
         // Moved together, the movie still finds its media (the alias records' relative places).
         QVERIFY(QDir().rename(dir.filePath(QStringLiteral("Media")), dir.filePath(QStringLiteral("Moved/Media"))) ||

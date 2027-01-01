@@ -70,7 +70,8 @@ private slots:
                  QString(QChar(0x03B1)) + QChar(0x03B2) + QChar(0x03B3) + QChar(0x03B4) + QChar(0x03A9) + QStringLiteral(" 1"));
         QCOMPARE(media::classicCharacters(QString(QChar(0x81)), QStringLiteral("Arial")), QString(QChar(0x81)));
         QVERIFY(!media::classicCharacterMapping());
-        // A Symbol-font title draws other shapes with the mapping on.
+        // With the mapping on, a Symbol-font title draws what its Greek letters draw. (Whether the plain Latin letters
+        // look different depends on the system's Symbol font: Windows' own draws them as Greek too.)
         model::ClassicTitle title;
         model::ClassicObject text;
         text.kind = model::ClassicKind::Text;
@@ -84,7 +85,10 @@ private slots:
         const QImage mapped = media::classicTitleFill(title, QSize(320, 180));
         media::setClassicCharacterMapping(false);
         QCOMPARE(media::classicTitleFill(title, QSize(320, 180)), plain);
-        QVERIFY(mapped != plain);
+        model::ClassicTitle greek = title;
+        greek.objects.first().text = media::classicCharacters(QStringLiteral("abc"), QStringLiteral("Symbol"));
+        QVERIFY(greek.objects.first().text != QLatin1String("abc"));
+        QCOMPARE(mapped, media::classicTitleFill(greek, QSize(320, 180)));
     }
 
     void fontReplacement() {
