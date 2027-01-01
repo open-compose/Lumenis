@@ -160,8 +160,8 @@ private slots:
         QCOMPARE(media::applyVideoInput(grey, l), grey);
         l.values.insert(QStringLiteral("gain"), 120.0);
         QCOMPARE(qRed(media::applyVideoInput(grey, l).pixel(0, 0)), 120);
-        l.values.insert(QStringLiteral("black"), 10.0); // +10 IRE: a tenth of the range
-        QCOMPARE(qRed(media::applyVideoInput(grey, l).pixel(0, 0)), std::min(255, 120 + 26));
+        l.values.insert(QStringLiteral("black"), 10.0); // +10 IRE: a tenth of the range, 25.5 levels (rounding either way)
+        QVERIFY(std::abs(qRed(media::applyVideoInput(grey, l).pixel(0, 0)) - 146) <= 1);
         // Saturation 0 leaves the luma's grey.
         model::VideoInputLevels flat;
         flat.values.insert(QStringLiteral("saturation"), 0.0);
