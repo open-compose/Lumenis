@@ -106,7 +106,8 @@ Tests: `tst_stereo viewValues`/`viewPictures`/`parallaxAndGuides`, `tst_render_u
 * Refresh Sequence > Stereo Correction Effects (p.478): "Refreshes the sequence so that all source-side effects applied
   to stereoscopic clips in the bins are updated accordingly in the sequence." Neither guide describes such effects (the
   FX Guide's S3D category lists none, p.37), and our clips carry no source-side effects, so the command is in the menu
-  dimmed (no handler) until they come (watch list).
+  dimmed (no handler) until they come (watch list). Rechecked for 16.10 (2027-01-01) in the 2026.12 guides: still
+  undescribed, as is the "S3D Depth Transition" the FX Guide names once among the Quick Transition choices (p.66).
 * "2048 x 1080 S3D (stereoscopic)" (p.562): the "2K DCI Full S3D" preset in core/project_format, the 2K DCI Full raster;
   ours: choosing it in the Select Project dialog turns Stereoscopic on as Full when it is Off.
 * "Media Composer can only play back interlaced stereoscopic material using one of the Full Quality options. When you are

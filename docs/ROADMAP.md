@@ -2509,7 +2509,10 @@ Mode Client Monitor, Generate LTC on Playback through `ext::VideoOutputAncillary
 is; Use Enhanced Precision stays dimmed (Full Quality 10-bit needs hardware, p.404). 16.6a, the control surface hook
 (`ext::ControlSurfaceProvider`), the Controller setting with Edit Settings and the bridge to the Audio Mixer and commands
 (`main_window_surface.cpp`; docs/spec/control-surfaces.md), is done; 16.6b, Mackie Control over MIDI, waits for its public
-description (the hosts serving it are not reachable here yet).
+description (the hosts serving it are not reachable here yet). 16.10 stays out (2027-01-01): the 2025.12 and 2026.12 guides
+say only that Refresh Sequence > Stereo Correction Effects "refreshes the sequence so that all source-side effects applied
+to stereoscopic clips in the bins are updated" (p.478) and name an "S3D Depth Transition" once among the Quick Transition
+choices (FX Guide p.66); neither describes the effects, so there is nothing to build from (docs/spec/stereoscopic.md).
 
 ## 6. Immediate next steps
 
