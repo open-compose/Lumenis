@@ -16032,6 +16032,10 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
             <numerusform>Indiziert %1: %n Mediendateien auf den Laufwerken.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Edit Timebase</source>
+        <translation type="unfinished">Schnitt-Zeitbasis</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -18093,6 +18097,18 @@ Mediendateien werden nicht gelöscht.</translation>
     <message>
         <source>No project is open.</source>
         <translation type="unfinished">Es ist kein Projekt geöffnet.</translation>
+    </message>
+    <message>
+        <source>%1 fps (project rate)</source>
+        <translation type="unfinished">%1 fps (Projektrate)</translation>
+    </message>
+    <message>
+        <source>%1 fps</source>
+        <translation type="unfinished">%1 fps</translation>
+    </message>
+    <message>
+        <source>Edit Timebase:</source>
+        <translation type="unfinished">Schnitt-Zeitbasis:</translation>
     </message>
 </context>
 <context>

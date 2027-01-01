@@ -733,7 +733,7 @@
             {"key": "ntscHasSetup", "type": "bool", "label": "NTSC Has Setup", "default": true, "page": 1192},
             {"key": "windowsFileNames", "type": "bool", "label": "Use Windows compatible file names", "default": true, "page": 1192, "always": true},
             {"key": "generateLtc", "type": "bool", "label": "Generate LTC on Playback", "default": false, "page": 1192, "later": true},
-            {"key": "lowerEditTimebase", "type": "bool", "label": "Project Default: Use lower edit timebase in high frame rate projects.", "default": false, "page": 1192, "later": true}
+            {"key": "lowerEditTimebase", "type": "bool", "label": "Project Default: Use lower edit timebase in high frame rate projects.", "default": false, "page": 1192}
           ]
         }
       ]

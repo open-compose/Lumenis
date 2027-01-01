@@ -16087,6 +16087,10 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
             <numerusform>Innéacsaithe %1: %n comhad meán ar na tiomántáin.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Edit Timebase</source>
+        <translation type="unfinished">Bonn Ama Eagarthóireachta</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -18152,6 +18156,18 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>No project is open.</source>
         <translation type="unfinished">Níl aon tionscadal oscailte.</translation>
+    </message>
+    <message>
+        <source>%1 fps (project rate)</source>
+        <translation type="unfinished">%1 fps (ráta an tionscadail)</translation>
+    </message>
+    <message>
+        <source>%1 fps</source>
+        <translation type="unfinished">%1 fps</translation>
+    </message>
+    <message>
+        <source>Edit Timebase:</source>
+        <translation type="unfinished">Bonn Ama Eagarthóireachta:</translation>
     </message>
 </context>
 <context>

@@ -32,6 +32,9 @@ struct ProjectSettings {
     // sequence at 1/4 or 1/16 of the project's resolution ("you can play your sequence at 1/4 or 1/16 of the current
     // project resolution", p.526). Only high-resolution projects have it (proxyModes).
     int proxy = 0;
+    // The Format tab's Edit timebase (p.1289-1290; 16.2): edit at half the project's rate ("when editing 50p and 60p
+    // projects, the editing timebase is set to 25p and 30p"), playing at its own. Only where editTimebaseStep() offers it.
+    bool lowerEditTimebase = false;
     // The Format tab's Mask Margins (p.550-551; 8.5e3).
     MaskMargins mask;
     // ACES projects' Output Color Space (the Format tab, p.559-560; 8.5e4b2): "select the color space you want for your
@@ -48,6 +51,12 @@ struct ProjectSettings {
 // pixels in width by 120 pixels in height" (p.65, p.355: "in a 960x540 project, only 1/4-proxy (480x270) will be
 // available and not 1/16-proxy (240x135)").
 QList<int> proxyModes(const ProjectFormat& format);
+// The edit timebase a format offers (p.1289-1290, 16.2): 2 project frames per editing frame for high-resolution formats
+// ("Not available" for SD and HD) whose rate halves to a standard one ("Media Composer will accommodate frame rates that
+// are divisible by 2": 47.952, 48, 50, 59.94, 60 and the rates above), else 1.
+int editTimebaseStep(const ProjectFormat& format);
+// The step a project edits by: editTimebaseStep() when its lowerEditTimebase is on, else 1.
+int projectEditStep(const ProjectSettings& settings);
 // The raster pictures and renders are made at in a proxy mode: half the project's width and height for 1/4, a quarter
 // for 1/16 (even); the project's raster for none or a mode the format does not offer.
 QSize proxyRaster(const ProjectSettings& settings);

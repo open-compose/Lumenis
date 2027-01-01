@@ -111,6 +111,50 @@ private slots:
         QCOMPARE(r.tracking(TrackingFormat::Master), QStringLiteral("01:00:00:00"));
     }
 
+    // A lower edit timebase (p.1192-1193, p.1289-1290; 16.2): 50p edited at 25p. Marks take whole editing frames (an IN the
+    // first of its two frames, an OUT the last), steps go by editing frames, the timecode is 25p's; positions are not
+    // moved (playback passes every frame), and a clip at another rate edits frame by frame.
+    void editTimebase() {
+        MonitorState m;
+        BinItem c = clip(QStringLiteral("Race"), 500);
+        c.editRate = Rational(50);
+        m.load({}, c);
+        QCOMPARE(m.editStep(), 1);
+        m.setEditTimebase(Rational(50), 2);
+        QCOMPARE(m.editStep(), 2);
+        m.setPosition(51);
+        QCOMPARE(m.position(), std::int64_t(51));
+        QCOMPARE(m.editFrame(51), std::int64_t(50));
+        QCOMPARE(m.tracking(TrackingFormat::Absolute), QStringLiteral("00:00:01:00"));
+        QCOMPARE(m.tracking(TrackingFormat::Duration), QStringLiteral("00:00:10:00"));
+        m.markIn();
+        QCOMPARE(*m.in(), std::int64_t(50));
+        m.step(4);
+        QCOMPARE(m.position(), std::int64_t(54));
+        m.markOut();
+        QCOMPARE(*m.out(), std::int64_t(55));
+        QCOMPARE(m.inOutDuration(), std::int64_t(6));
+        QCOMPARE(m.tracking(TrackingFormat::InOut), QStringLiteral("00:00:00:03"));
+        // The last editing frame's OUT stays on the clip.
+        m.setPosition(499);
+        m.markOut();
+        QCOMPARE(*m.out(), std::int64_t(499));
+        // A 25p clip in the same project: frame by frame.
+        BinItem other = clip(QStringLiteral("Slow"), 100);
+        m.load({}, other);
+        QCOMPARE(m.editStep(), 1);
+        m.setPosition(7);
+        m.markIn();
+        QCOMPARE(*m.in(), std::int64_t(7));
+        // No lower timebase: as before.
+        m.load({}, c);
+        m.setEditTimebase(Rational(50), 1);
+        QCOMPARE(m.editStep(), 1);
+        m.setPosition(51);
+        m.markIn();
+        QCOMPARE(*m.in(), std::int64_t(51));
+    }
+
     void dropFrameTracking() {
         // A clip whose Start is drop-frame is tracked in drop-frame timecode.
         MonitorState m;

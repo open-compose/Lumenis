@@ -765,6 +765,7 @@ model::ProjectSettings SelectProjectDialog::settingsFromForm(QString* error) con
     s.colorDepth = colorDepth_->currentText();
     s.stereoscopic = stereoscopic_->currentText();
     s.filmType = film_->isChecked() ? filmType_->currentText() : QString();
+    s.lowerEditTimebase = lowerEditTimebaseDefault_ && model::editTimebaseStep(s.format) > 1;
     return s;
 }
 

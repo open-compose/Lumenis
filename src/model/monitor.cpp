@@ -140,6 +140,23 @@ void MonitorState::setPosition(std::int64_t frame) {
     if (LoadedClip* c = currentMutable()) c->position = std::clamp<std::int64_t>(frame, 0, lastPosition());
 }
 
+void MonitorState::setEditTimebase(const Rational& projectRate, int step) {
+    timebaseRate_ = projectRate;
+    timebaseStep_ = std::max(step, 1);
+}
+
+int MonitorState::editStep() const {
+    const LoadedClip* c = current();
+    if (!c || timebaseStep_ <= 1 || !(c->item.editRate == timebaseRate_)) return 1;
+    return timebaseStep_;
+}
+
+std::int64_t MonitorState::editFrame(std::int64_t frame) const {
+    const int step = editStep();
+    if (step <= 1 || frame <= 0) return frame;
+    return frame / step * step;
+}
+
 void MonitorState::setExtension(std::int64_t frames) {
     extension_ = std::max<std::int64_t>(frames, 0);
     setPosition(position());
@@ -155,7 +172,7 @@ std::int64_t MonitorState::lastPosition() const {
 }
 
 void MonitorState::step(std::int64_t frames) {
-    setPosition(position() + frames);
+    setPosition(editFrame(position()) + frames);
 }
 
 ClipMarks MonitorState::marks() const {
@@ -177,7 +194,7 @@ bool MonitorState::setMarks(const QString& itemId, const ClipMarks& marks) {
 
 void MonitorState::markIn() {
     if (LoadedClip* c = currentMutable()) {
-        c->in = c->position;
+        c->in = editFrame(c->position);
         // An IN after the OUT clears the OUT.
         if (c->out && *c->out < *c->in) c->out.reset();
     }
@@ -185,7 +202,8 @@ void MonitorState::markIn() {
 
 void MonitorState::markOut() {
     if (LoadedClip* c = currentMutable()) {
-        c->out = c->position;
+        // The editing frame's last project frame (16.2), never past the end.
+        c->out = std::min(editFrame(c->position) + editStep() - 1, lastPosition());
         if (c->in && *c->in > *c->out) c->in.reset();
     }
 }
@@ -227,14 +245,14 @@ bool MonitorState::goToOut() {
 
 void MonitorState::markAudioIn() {
     if (LoadedClip* c = currentMutable()) {
-        c->audioIn = c->position;
+        c->audioIn = editFrame(c->position);
         if (c->audioOut && *c->audioOut < *c->audioIn) c->audioOut.reset();
     }
 }
 
 void MonitorState::markAudioOut() {
     if (LoadedClip* c = currentMutable()) {
-        c->audioOut = c->position;
+        c->audioOut = std::min(editFrame(c->position) + editStep() - 1, lastPosition());
         if (c->audioIn && *c->audioIn > *c->audioOut) c->audioIn.reset();
     }
 }
@@ -329,8 +347,16 @@ QString MonitorState::tracking(TrackingFormat format) const {
     // in the monitor" (p.385).
     const LoadedClip* c = current();
     if (!c) return {};
+    // At the editing rate with a lower edit timebase (16.2): 50p's frame 50 is 25p's 00:00:01:00.
+    const int step = editStep();
+    TimecodeFormat timecode = formatOf(c->item);
+    if (step > 1 && timecode.nominalFps % step == 0) {
+        timecode.nominalFps /= step;
+        timecode.dropFrame = timecode.dropFrame && timecode.nominalFps % 30 == 0;
+    }
     auto tc = [&](std::int64_t frames) {
-        return QString::fromStdString(Timecode(std::max<std::int64_t>(frames, 0), formatOf(c->item)).toString());
+        const std::int64_t shown = step > 1 ? std::max<std::int64_t>(frames, 0) / step : std::max<std::int64_t>(frames, 0);
+        return QString::fromStdString(Timecode(shown, timecode).toString());
     };
     switch (format) {
     case TrackingFormat::None: return {};

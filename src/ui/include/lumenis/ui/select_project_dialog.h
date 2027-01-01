@@ -81,6 +81,9 @@ public:
 
     // Used by tests: Quit leaves without the Leave/Cancel question.
     void setConfirmQuit(bool confirm) { confirmQuit_ = confirm; }
+    // The General setting's "Project Default: Use lower edit timebase in high frame rate projects" (p.1192; 16.2), as the
+    // site has it: new projects whose format offers it (model::editTimebaseStep) edit at half their rate.
+    void setLowerEditTimebaseDefault(bool on) { lowerEditTimebaseDefault_ = on; }
 
 public slots:
     // Re-reads the projects of the current folder into both views, keeping
@@ -126,6 +129,7 @@ private:
     QString selectedFile_;
     QList<model::ProjectEntry> entries_; // the projects listed, from the last refresh()
     bool confirmQuit_ = true;
+    bool lowerEditTimebaseDefault_ = false;
 
     QLabel* userTitle_ = nullptr;
     QStackedWidget* pages_ = nullptr;

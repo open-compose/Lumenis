@@ -16032,6 +16032,10 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
             <numerusform>Indicizzato %1: %n file multimediali sulle unità.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Edit Timebase</source>
+        <translation type="unfinished">Base temporale di montaggio</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -18093,6 +18097,18 @@ I file media non vengono eliminati.</translation>
     <message>
         <source>No project is open.</source>
         <translation type="unfinished">Nessun progetto aperto.</translation>
+    </message>
+    <message>
+        <source>%1 fps (project rate)</source>
+        <translation type="unfinished">%1 fps (frequenza del progetto)</translation>
+    </message>
+    <message>
+        <source>%1 fps</source>
+        <translation type="unfinished">%1 fps</translation>
+    </message>
+    <message>
+        <source>Edit Timebase:</source>
+        <translation type="unfinished">Base temporale di montaggio:</translation>
     </message>
 </context>
 <context>

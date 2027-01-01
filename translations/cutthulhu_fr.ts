@@ -16032,6 +16032,10 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
             <numerusform>Indexé %1 : %n fichiers de média sur les lecteurs.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Edit Timebase</source>
+        <translation type="unfinished">Base de temps de montage</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -18093,6 +18097,18 @@ Les fichiers média ne sont pas supprimés.</translation>
     <message>
         <source>No project is open.</source>
         <translation type="unfinished">Aucun projet n&apos;est ouvert.</translation>
+    </message>
+    <message>
+        <source>%1 fps (project rate)</source>
+        <translation type="unfinished">%1 fps (cadence du projet)</translation>
+    </message>
+    <message>
+        <source>%1 fps</source>
+        <translation type="unfinished">%1 fps</translation>
+    </message>
+    <message>
+        <source>Edit Timebase:</source>
+        <translation type="unfinished">Base de temps de montage :</translation>
     </message>
 </context>
 <context>

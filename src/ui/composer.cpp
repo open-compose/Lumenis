@@ -2281,7 +2281,8 @@ void Composer::setGanged(bool ganged) {
 void Composer::moveTo(MonitorId monitor, std::int64_t frame) {
     model::MonitorState& s = state(monitor);
     const std::int64_t before = s.position();
-    s.setPosition(frame);
+    // A stopped monitor stays on editing frames (a lower edit timebase, 16.2); playback passes every project frame.
+    s.setPosition(speed_ == 0 || monitor != active_ ? s.editFrame(frame) : frame);
     // Ganged monitors move together (p.495).
     if (ganged_) {
         model::MonitorState& other = state(monitor == MonitorId::Source ? MonitorId::Record : MonitorId::Source);
@@ -2602,6 +2603,15 @@ void Composer::notePlayback(std::int64_t start, std::int64_t length, bool droppe
     playRanges_.append({start, length, dropped});
 }
 
+void Composer::setEditTimebase(const Rational& projectRate, int step) {
+    for (MonitorId m : {MonitorId::Source, MonitorId::Record}) {
+        model::MonitorState& s = state(m);
+        s.setEditTimebase(projectRate, step);
+        s.setPosition(s.editFrame(s.position()));
+    }
+    refresh();
+}
+
 void Composer::stop() {
     endLoop();
     if (!startingLoopClip_) endClipLoop();
@@ -2614,6 +2624,9 @@ void Composer::stop() {
     fraction_ = 0;
     dynamicDirection_ = 0;
     timer_->stop();
+    // Play stops on an editing frame (16.2).
+    model::MonitorState& stopped = state(active_);
+    stopped.setPosition(stopped.editFrame(stopped.position()));
     refresh();
     emit playStopped();
 }
@@ -3024,13 +3037,14 @@ bool Composer::perform(const QString& id) {
                 }
             }
         } else if (id == QLatin1String("move.step_backward_one_frame")) {
-            moveTo(m, s.position() - 1);
+            // One editing frame: two project frames with a lower edit timebase (16.2).
+            moveTo(m, s.editFrame(s.position()) - s.editStep());
         } else if (id == QLatin1String("move.step_forward_one_frame")) {
-            moveTo(m, s.position() + 1);
+            moveTo(m, s.editFrame(s.position()) + s.editStep());
         } else if (id == QLatin1String("move.step_backward_10_frames")) {
-            moveTo(m, s.position() - big);
+            moveTo(m, s.editFrame(s.position()) - big * s.editStep());
         } else if (id == QLatin1String("move.step_forward_10_frames")) {
-            moveTo(m, s.position() + big);
+            moveTo(m, s.editFrame(s.position()) + big * s.editStep());
         } else if (id == QLatin1String("move.go_to_start")) {
             moveTo(m, 0);
         } else if (id == QLatin1String("move.go_to_end")) {

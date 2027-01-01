@@ -1047,6 +1047,25 @@ void SettingsWindow::setProject(const std::optional<model::ProjectEntry>& projec
         proxy->setEnabled(proxy->count() > 1);
         connect(proxy, &QComboBox::activated, this, [this, proxy](int index) { emit proxyChanged(proxy->itemData(index).toInt()); });
         format_->addRow(tr("Proxy:"), proxy);
+        // Edit timebase (p.1289-1290; 16.2): "When editing with high frame rates, you will have the choice of editing
+        // within standard editing rate boundaries" ("Not available" for SD and HD). The item texts are ours.
+        {
+            auto* timebase = new QComboBox;
+            timebase->setObjectName(QStringLiteral("formatEditTimebase"));
+            const QString rate = QString::fromStdString(frameRateText(s.format.editRate));
+            timebase->addItem(tr("%1 fps (project rate)").arg(rate), false);
+            const int step = model::editTimebaseStep(s.format);
+            if (step > 1) {
+                const Rational half(s.format.editRate.num(), s.format.editRate.den() * step);
+                timebase->addItem(tr("%1 fps").arg(QString::fromStdString(frameRateText(half))), true);
+            }
+            timebase->setCurrentIndex(s.lowerEditTimebase && step > 1 ? 1 : 0);
+            timebase->setEnabled(step > 1);
+            connect(timebase, &QComboBox::activated, this, [this, timebase](int index) {
+                emit editTimebaseChanged(timebase->itemData(index).toBool());
+            });
+            format_->addRow(tr("Edit Timebase:"), timebase);
+        }
         // ACES projects (p.559): "You will notice the ACES version is v1.1. ... From the Output Color Space, select the
         // color space you want for your exported sequence."
         if (model::isAcesColorSpace(s.colorSpace)) {

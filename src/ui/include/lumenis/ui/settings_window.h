@@ -233,6 +233,8 @@ signals:
     void toolRequested(const QString& tool);
     // The Format tab's Proxy was changed (p.527: "click Proxy and choose the appropriate setting"; 8.5e2): 0, 4 or 16.
     void proxyChanged(int mode);
+    // The Format tab's Edit timebase (p.1289-1290; 16.2): true for half the project's rate.
+    void editTimebaseChanged(bool lower);
     // The Target Settings dialog's OK or Apply (p.551; 8.5e3).
     void maskMarginsChanged(const lumenis::model::MaskMargins& margins);
     // The Format tab's Output Color Space in ACES projects (p.559; 8.5e4b2).

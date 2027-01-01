@@ -581,6 +581,60 @@ private slots:
         QCOMPARE(window.project()->settings.format, uhd);
     }
 
+    // The Format tab's Edit timebase (p.1289-1290; 16.2): a UHD 50p project edits at 25p when it is chosen: the Record
+    // monitor steps two frames at a time, stops on editing frames and shows 25p timecode; playback keeps 50p.
+    void editTimebase() {
+        QTemporaryDir dir;
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath("Users"), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Race"));
+        project.file = QDir(project.folder).filePath(QStringLiteral("Race.cthproj"));
+        project.settings.name = QStringLiteral("Race");
+        project.settings.format = *std::find_if(projectFormatPresets().begin(), projectFormatPresets().end(),
+                                                [](const ProjectFormat& f) { return f.label() == "UHD 50p"; });
+        QDir().mkpath(project.folder);
+        QVERIFY(model::ProjectStore::write(project.file, project.settings));
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        SettingsWindow* sw = window.showSettings();
+        auto* timebase = sw->findChild<QComboBox*>(QStringLiteral("formatEditTimebase"));
+        QVERIFY(timebase && timebase->isEnabled());
+        QCOMPARE(timebase->count(), 2);
+        QCOMPARE(timebase->itemText(1), QStringLiteral("25 fps"));
+        const QString bin = window.binContainer().newBin();
+        window.binContainer().openBin(bin);
+        const QString id = window.binContainer().newSequence(bin);
+        model::BinItem seq = *window.binContainer().document(bin)->bin().item(id);
+        seq.durationFrames = 500;
+        Composer& composer = window.composer();
+        composer.loadDefault(bin, seq);
+        composer.setActiveMonitor(MonitorId::Record);
+        composer.moveTo(MonitorId::Record, 51);
+        QCOMPARE(composer.state(MonitorId::Record).position(), std::int64_t(51));
+        // Chosen: written to the project, and the monitor moves to its editing frame.
+        emit sw->editTimebaseChanged(true);
+        QVERIFY(window.project()->settings.lowerEditTimebase);
+        QVERIFY(model::ProjectStore::read(project.file)->lowerEditTimebase);
+        QCOMPARE(composer.state(MonitorId::Record).position(), std::int64_t(50));
+        QCOMPARE(composer.state(MonitorId::Record).tracking(model::TrackingFormat::Absolute), QStringLiteral("00:00:01:00"));
+        QVERIFY(composer.perform(QStringLiteral("move.step_forward_one_frame")));
+        QCOMPARE(composer.state(MonitorId::Record).position(), std::int64_t(52));
+        composer.moveTo(MonitorId::Record, 57);
+        QCOMPARE(composer.state(MonitorId::Record).position(), std::int64_t(56));
+        // Back to the project rate.
+        QVERIFY(window.setLowerEditTimebase(false));
+        composer.moveTo(MonitorId::Record, 57);
+        QCOMPARE(composer.state(MonitorId::Record).position(), std::int64_t(57));
+        // An HD project does not offer it.
+        QVERIFY(window.setProjectFormat(*std::find_if(projectFormatPresets().begin(), projectFormatPresets().end(),
+                                                      [](const ProjectFormat& f) { return f.label() == "1080p/50"; })));
+        QVERIFY(!window.setLowerEditTimebase(true));
+    }
+
     void mainWindowAppliesSettings() {
         QTemporaryDir dir;
         ext::ProviderRegistry providers;

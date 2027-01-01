@@ -595,6 +595,9 @@ public:
     void setPlayClock(PlayClock clock) { playClock_ = std::move(clock); }
     // Video quality for playback (p.403-404): Full Quality, Draft Quality
     // (half the width and lines) and Best Performance (a quarter of each).
+    // The project's edit timebase (16.2; model::MonitorState::setEditTimebase): `step` project frames per editing frame
+    // for clips and sequences at `projectRate`. Both monitors take it; stopped monitors sit on editing frames.
+    void setEditTimebase(const Rational& projectRate, int step);
     enum class VideoQuality { Full, Draft, Best };
     void setVideoQuality(VideoQuality quality);
     VideoQuality videoQuality() const { return quality_; }

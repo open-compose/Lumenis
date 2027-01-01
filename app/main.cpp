@@ -1935,6 +1935,8 @@ int main(int argc, char** argv) {
         window.clearProject();
         auto* dialog = new lumenis::ui::SelectProjectDialog(locations);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
+        // New projects take the site's edit timebase default (p.1192; 16.2).
+        dialog->setLowerEditTimebaseDefault(window.settings().flag(QStringLiteral("General"), QStringLiteral("lowerEditTimebase")));
         QObject::connect(dialog, &QDialog::finished, &guiApp, [&, dialog](int result) {
             if (result == QDialog::Accepted) window.settings().setUser(locations.users, dialog->userProfile());
             if (result != QDialog::Accepted || !openProjectFile(dialog->selectedProjectFile())) {

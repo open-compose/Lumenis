@@ -1002,6 +1002,10 @@ public:
     // when no project is open, its format does not offer the mode or the project file cannot be written (a message
     // says why).
     bool setProxyMode(int mode);
+    // The Format tab's Edit timebase (p.1289-1290; 16.2): on, the project edits at half its rate where its format offers
+    // it (model::editTimebaseStep). False when no project is open, the format does not offer it or the project file cannot
+    // be written.
+    bool setLowerEditTimebase(bool on);
     // Changing the Project Format (p.1287-1293; 8.7c1b): the Format tab's Project Type to another format of the same edit
     // rate. "The available resolutions and ... raster dimensions change to those of the new project. Any new sequences
     // you create use the format of the new project." The Proxy mode falls back to Off when the new raster has no such

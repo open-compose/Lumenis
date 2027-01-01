@@ -2279,6 +2279,27 @@ p.610–640, ch. 13 p.432–434).**
     in the menu afterwards.
 * **Format tab (p.1146).** Shows the project's format as chosen in New
   Project: Project Type, Raster Dimension, color space and so on.
+  * **Edit Timebase** (p.1289-1290; 16.2; the item texts ours: "50 fps
+    (project rate)", "25 fps"): "When editing with high frame rates, you will
+    have the choice of editing within standard editing rate boundaries ...
+    when editing 50p and 60p projects, the editing timebase is set to 25p and
+    30p", "Not available" for SD and HD. `model::editTimebaseStep` offers it to
+    high-resolution formats at an even rate of 48 or more (47.952 to 120),
+    kept as `ProjectSettings::lowerEditTimebase`. Editing then goes by two
+    project frames (`MonitorState::setEditTimebase`): a stopped monitor sits on
+    an editing frame's first frame, steps and Step 10 go by editing frames, an
+    IN marks an editing frame's first frame and an OUT its last, so every edit
+    is whole editing frames ("a two-frame safety ... ensures that you maintain
+    your cuts on the right field"), and the tracking displays show the editing
+    rate's timecode ("the timecode display will show the editing frame rate");
+    playback passes every project frame ("playback will still be done at the
+    project frame rate") and stops on an editing frame. Clips at other rates
+    edit frame by frame (ours). The General setting's Project Default: Use lower
+    edit timebase in high frame rate projects (p.1192, "allows sites to decide")
+    is what New Project gives a new project whose format offers it
+    (`SelectProjectDialog::setLowerEditTimebaseDefault`). Tests `tst_monitor
+    editTimebase`, `tst_project_store editTimebase`, `tst_settings_window
+    editTimebase`.
 * **Settings dialogs.** Each setting's options are listed in
   `src/ui/resources/settings.json`, with the guide page of each option.
   The labels follow the guide.

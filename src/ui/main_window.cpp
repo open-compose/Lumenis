@@ -1233,6 +1233,8 @@ void MainWindow::setProject(const model::ProjectEntry& project) {
     if (settingsWindow_) settingsWindow_->setProject(project);
     // Renders are made and found at the project's proxy mode (p.527).
     model::setRenderProxy(project.settings.proxy);
+    // Editing at the project's edit timebase (p.1289-1290; 16.2).
+    composer_->setEditTimebase(project.settings.format.editRate, model::projectEditStep(project.settings));
     // The resolutions media can be made in follow the project's format (p.1240-1272; ROADMAP 11.1c).
     tellMediaTheFormat();
     // External LUTs (p.541-542; 8.5d1): the project's and every project's, listed as "External <name>".
@@ -1323,6 +1325,7 @@ void MainWindow::clearProject() {
     composer_->clear();
     timeline_->history().clear();
     model::setRenderProxy(0);
+    composer_->setEditTimebase(Rational(), 1);
     if (settingsWindow_) {
         settingsWindow_->hide();
         settingsWindow_->setProject(std::nullopt);
@@ -1602,6 +1605,7 @@ SettingsWindow* MainWindow::showSettings() {
     if (!settingsWindow_) {
         settingsWindow_ = new SettingsWindow(*settings_, this);
         connect(settingsWindow_, &SettingsWindow::proxyChanged, this, [this](int mode) { setProxyMode(mode); });
+        connect(settingsWindow_, &SettingsWindow::editTimebaseChanged, this, [this](bool lower) { setLowerEditTimebase(lower); });
         connect(settingsWindow_, &SettingsWindow::maskMarginsChanged, this, [this](const model::MaskMargins& m) { setMaskMargins(m); });
         connect(settingsWindow_, &SettingsWindow::outputColorSpaceChanged, this, [this](const QString& s) { setOutputColorSpace(s); });
         connect(settingsWindow_, &SettingsWindow::projectFormatChanged, this, [this](const ProjectFormat& f) { setProjectFormat(f); });
@@ -3640,6 +3644,19 @@ bool MainWindow::setProxyMode(int mode) {
     return true;
 }
 
+// The Format tab's Edit timebase (p.1289-1290; 16.2): the project edits at half its rate or at its own; the monitors move
+// to editing frames at once. Marks and edits made before keep their frames.
+bool MainWindow::setLowerEditTimebase(bool on) {
+    if (!project_ || (on && model::editTimebaseStep(project_->settings.format) <= 1)) return false;
+    if (project_->settings.lowerEditTimebase == on) return true;
+    model::ProjectSettings changed = project_->settings;
+    changed.lowerEditTimebase = on;
+    if (!saveProjectSettings(changed, tr("Edit Timebase"))) return false;
+    composer_->setEditTimebase(changed.format.editRate, model::projectEditStep(changed));
+    if (settingsWindow_) settingsWindow_->setProject(project_);
+    return true;
+}
+
 // The project's raster, rate and scan to the media library: the resolutions offered and XDCAM's fields follow them
 // (media::setProjectFormat; p.1240-1272).
 void MainWindow::tellMediaTheFormat() const {
@@ -3662,7 +3679,9 @@ bool MainWindow::setProjectFormat(const ProjectFormat& format) {
     // calculated based on project resolution" (p.1289): an SD project keeps its choice.
     if (format.family != FormatFamily::SD || project_->settings.format.family != FormatFamily::SD) changed.aspect = format.defaultAspect();
     if (!model::proxyModes(format).contains(changed.proxy)) changed.proxy = 0;
+    if (model::editTimebaseStep(format) <= 1) changed.lowerEditTimebase = false;
     if (!saveProjectSettings(changed, tr("Format"))) return false;
+    composer_->setEditTimebase(format.editRate, model::projectEditStep(changed));
     model::setRenderProxy(changed.proxy);
     tellMediaTheFormat();
     binContainer_->setSequenceFormat(QString::fromStdString(format.label()));

@@ -1300,7 +1300,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   options ... 16.10 stereo correction effects), has started; 16.1a (Trim's Render On-the-Fly, Effects Quality Render Using
   and HQ `model::highQuality`, Alpha Encoding `media::alphaResolution`, Classic Character Mapping
   `media::classicCharacters`) and 16.1b (Auto-index `MainWindow::checkNewDrives`, Bypass FrameFlex & LUT FX in
-  the MultiCam split, Thumbwheels `ui::ThumbWheel`) are done, so 16.1 is; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
+  the MultiCam split, Thumbwheels `ui::ThumbWheel`) are done, so 16.1 is; 16.2, the lower edit timebase (`MonitorState::setEditTimebase`,
+  `model::editTimebaseStep`, `ProjectSettings::lowerEditTimebase`, the Format tab's Edit Timebase), is done; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

@@ -91,14 +91,26 @@ public:
     // past the end of the sequence (p.751-752; AudioPunchInTool). 0, the default, keeps positions inside.
     void setExtension(std::int64_t frames);
     std::int64_t extension() const { return extension_; }
-    // Clamped to 0..lastPosition().
+    // The edit timebase (Editing Guide p.1192-1193, p.1289-1290; 16.2): "when editing 50p and 60p projects, the editing
+    // timebase is set to 25p and 30p respectively ... There is also a two-frame safety ... Note that the timecode display
+    // will show the editing frame rate, but playback will still be done at the project frame rate." `step` project frames
+    // make one editing frame (2, or 1 for none) for items at `projectRate`; items at other rates edit frame by frame.
+    void setEditTimebase(const Rational& projectRate, int step);
+    // Project frames per editing frame for the shown item: 1 unless it is at the project rate with a lower timebase.
+    int editStep() const;
+    // `frame` moved back to the start of its editing frame (a multiple of editStep()).
+    std::int64_t editFrame(std::int64_t frame) const;
+    // Clamped to 0..lastPosition(). Not moved to an editing frame: playback passes every project frame; the Composer
+    // moves a stopped monitor's position with editFrame().
     void setPosition(std::int64_t frame);
     void step(std::int64_t frames);
     void goToStart() { setPosition(0); }
     void goToEnd() { setPosition(lastPosition()); }
 
     // Marks (p.405-407).
-    // Marks the position. A new IN after the OUT clears the OUT; a new OUT before the IN clears the IN.
+    // Marks the position. A new IN after the OUT clears the OUT; a new OUT before the IN clears the IN. With a lower edit
+    // timebase an IN marks its editing frame's first project frame and an OUT its last, so marked material is whole
+    // editing frames.
     void markIn();
     void markOut();
     void clearIn();
@@ -133,7 +145,7 @@ public:
     // sequence default) and what a tracking display shows.
     std::int64_t startFrame() const;
     // tracking() is empty when nothing is shown. Timecodes use the item's edit rate, drop-frame
-    // when the item's Start timecode is (model::isDropFrame()).
+    // when the item's Start timecode is (model::isDropFrame()); with a lower edit timebase, the editing rate.
     QString tracking(TrackingFormat format) const;
     // As bins show durations (p.246-255): "0:00", "1:11", "4:24:14".
     QString durationText(std::int64_t frames) const;
@@ -145,6 +157,8 @@ private:
     // Index into loaded_.
     int current_ = -1;         // -1: nothing shown
     std::int64_t extension_ = 0;
+    Rational timebaseRate_;
+    int timebaseStep_ = 1;
 };
 
 } // namespace lumenis::model

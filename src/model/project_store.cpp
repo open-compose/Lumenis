@@ -89,6 +89,7 @@ QJsonObject toJson(const ProjectSettings& s) {
         o.insert(QStringLiteral("filmType"), s.filmType);
     }
     if (s.proxy != 0) o.insert(QStringLiteral("proxy"), s.proxy);
+    if (s.lowerEditTimebase) o.insert(QStringLiteral("lowerEditTimebase"), true);
     if (!s.mask.isEmpty() || !s.mask.preset.isEmpty()) o.insert(QStringLiteral("maskMargins"), s.mask.toJson());
     if (isAcesColorSpace(s.colorSpace)) o.insert(QStringLiteral("outputColorSpace"), s.outputColorSpace);
     return o;
@@ -108,6 +109,17 @@ QList<int> proxyModes(const ProjectFormat& format) {
         if (format.width / divide >= 256 && format.height / divide >= 120) modes << mode;
     }
     return modes;
+}
+
+int editTimebaseStep(const ProjectFormat& format) {
+    if (format.family != FormatFamily::HighRes || format.editRate.num() <= 0 || format.editRate.den() <= 0) return 1;
+    // The rate's whole frames a second (59.94 is 60): even and at least 48.
+    const std::int64_t nominal = (format.editRate.num() + format.editRate.den() / 2) / format.editRate.den();
+    return nominal >= 48 && nominal % 2 == 0 ? 2 : 1;
+}
+
+int projectEditStep(const ProjectSettings& settings) {
+    return settings.lowerEditTimebase ? editTimebaseStep(settings.format) : 1;
 }
 
 QSize proxyRaster(const ProjectSettings& settings) {
@@ -243,6 +255,7 @@ std::optional<ProjectSettings> ProjectStore::read(const QString& file, QString* 
     // A proxy mode the format does not offer is none.
     s.proxy = o.value(QStringLiteral("proxy")).toInt();
     if (!proxyModes(s.format).contains(s.proxy)) s.proxy = 0;
+    s.lowerEditTimebase = o.value(QStringLiteral("lowerEditTimebase")).toBool() && editTimebaseStep(s.format) > 1;
     s.mask = MaskMargins::fromJson(o.value(QStringLiteral("maskMargins")).toObject());
     s.outputColorSpace = o.value(QStringLiteral("outputColorSpace")).toString(QStringLiteral("Rec709"));
     if (!acesOutputColorSpaces().contains(s.outputColorSpace)) s.outputColorSpace = QStringLiteral("Rec709");

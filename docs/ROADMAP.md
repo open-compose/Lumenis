@@ -2487,7 +2487,9 @@ volumes they are about (XDCAM and P2 media with several resolutions). 16.1b is d
 drive watcher and Manual Storage Scan (docs/spec/ui-inventory.md "Drive Filtering & Indexing"), Bypass FrameFlex & LUT FX
 in the MultiCam split (docs/spec/multicamera.md) and Thumbwheels (`ui::ThumbWheel`, docs/spec/effect-keyframes.md), so
 16.1 is. Use Enhanced Precision in Viewer Calculations joins 16.5: it acts only at Full Quality 10-bit, which the guide
-offers only with input/output hardware (p.404).
+offers only with input/output hardware (p.404). 16.2 is done: the Format tab's Edit Timebase and the General setting's
+default for new projects, editing by two project frames in high-resolution 50p/60p projects (`MonitorState::
+setEditTimebase`, `model::editTimebaseStep`; docs/spec/ui-inventory.md "Format tab").
 
 ## 6. Immediate next steps
 

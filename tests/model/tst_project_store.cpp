@@ -154,6 +154,40 @@ private slots:
         QCOMPARE(ProjectStore::read(file)->proxy, 0);
     }
 
+    // The Format tab's Edit timebase (p.1289-1290; 16.2): high-resolution formats at an even rate of 48 or more may edit at
+    // half of it; SD and HD may not; the choice is kept in the file and dropped for a format without it.
+    void editTimebase() {
+        lumenis::ProjectFormat uhd = projectFormatPresets().front();
+        uhd.family = lumenis::FormatFamily::HighRes;
+        uhd.width = 3840;
+        uhd.height = 2160;
+        uhd.editRate = Rational(50);
+        QCOMPARE(lumenis::model::editTimebaseStep(uhd), 2);
+        uhd.editRate = Rational(60000, 1001);
+        QCOMPARE(lumenis::model::editTimebaseStep(uhd), 2);
+        uhd.editRate = Rational(25);
+        QCOMPARE(lumenis::model::editTimebaseStep(uhd), 1);
+        uhd.editRate = Rational(24000, 1001);
+        QCOMPARE(lumenis::model::editTimebaseStep(uhd), 1);
+        lumenis::ProjectFormat hd = uhd;
+        hd.family = lumenis::FormatFamily::HD;
+        hd.editRate = Rational(50);
+        QCOMPARE(lumenis::model::editTimebaseStep(hd), 1);
+        ProjectSettings s = settings(QStringLiteral("Timebase"));
+        uhd.editRate = Rational(50);
+        s.format = uhd;
+        QCOMPARE(lumenis::model::projectEditStep(s), 1);
+        s.lowerEditTimebase = true;
+        QCOMPARE(lumenis::model::projectEditStep(s), 2);
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("p.cthproj"));
+        QVERIFY(ProjectStore::write(file, s));
+        QVERIFY(ProjectStore::read(file)->lowerEditTimebase);
+        s.format = hd;
+        QVERIFY(ProjectStore::write(file, s));
+        QVERIFY(!ProjectStore::read(file)->lowerEditTimebase);
+    }
+
     // Mask margins (p.550-551): the presets of the Target Settings dialog, letterboxed or pillarboxed, kept in the file.
     void maskMargins() {
         QCOMPARE(maskPresets().first(), QStringLiteral("4:3"));
