@@ -1774,7 +1774,9 @@ int main(int argc, char** argv) {
                 lumenis::ui::SettingsWindow* sw = window.showSettings();
                 lumenis::ui::SettingsList* list = sw->list(lumenis::model::SettingsScope::User);
                 list->selectEntries({user.activeIndex(QStringLiteral("Timeline"))});
-                sw->resize(380, 480);
+                // Wider than the window's smallest on every system: the pseudo-locale's longer setting names make that
+                // smallest width follow each system's fonts (CI's ui-consistency compares the sizes).
+                sw->resize(std::max(480, sw->minimumSizeHint().width() + 24), 480);
                 QCoreApplication::processEvents();
                 ok = lumenis::ui::capture(sw, dir, QStringLiteral("settings_window")) && ok;
                 sw->hide();
