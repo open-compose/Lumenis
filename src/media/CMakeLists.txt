@@ -55,6 +55,7 @@ add_library(lumenis_media STATIC
     ocio_colour.cpp
     movie_export.cpp
     windows_media.cpp
+    qt_reference.cpp
     xdcam_disk.cpp
     as11.cpp
     dcp.cpp
@@ -111,6 +112,7 @@ add_library(lumenis_media STATIC
     include/lumenis/media/clap_host.h
     include/lumenis/media/ofx_host.h
     include/lumenis/media/movie_export.h
+    include/lumenis/media/qt_reference.h
     include/lumenis/media/xdcam_disk.h
     include/lumenis/media/as11.h
     include/lumenis/media/tape_deck.h

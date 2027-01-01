@@ -96,6 +96,30 @@ in settings.json, dimmed elsewhere, and the export says why. Left out: the Legac
 (p.882-883, Microsoft's Windows Media Format SDK), the codec menu and two-pass VBR (ours: Windows Media Video 9, one
 pass, constant bit rate). Test `tst_movie_export windowsMedia` (Windows; skipped elsewhere).
 
+## QuickTime Reference (p.880, p.1173; ROADMAP 16.3c)
+
+"A QuickTime reference movie contains composition information but no movie data. Instead, the movie contains pointers to
+the original media in ... the Avid MediaFiles directory ... usually only a few kilobytes per file". `media::
+writeReferenceMovie` (`src/media/qt_reference.*`) writes the atoms of Apple's QuickTime File Format: ftyp, then a moov of
+one trak per track whose sample tables list the referenced files' frames and sound at their byte offsets (FFmpeg's
+demuxer gives each packet's place), each file a data reference: a Macintosh alias record with the file's absolute path
+and its place relative to the movie (levels up from the movie's folder, levels down to the file), as QuickTime writes
+them and FFmpeg's MOV demuxer follows them (`openInput` asks it to, with `enable_drefs` and `use_absolute_path`; a movie
+and its media moved together still find each other). Pictures take one sample description each (Avid DNx as "AVdn",
+Apple ProRes as "apco" to "ap4x", Motion JPEG, PNG: intra-frame media QuickTime can point into), sound a version 2
+"lpcm" description; filler is an empty edit.
+
+`MainWindow::exportReferenceMovie` (`src/ui/main_window_reference.cpp`) builds the tracks from the sequence (a clip
+through a sequence of its own), its marks and selected tracks as the movie exports take them, and Export's Video and
+Audio, Video only, Audio only (p.880): one picture track (two video tracks with material ask for a Video Mixdown first),
+a sound track for each audio track. What plays straight from media goes in; a segment with an effect, transition or nest,
+a clip at another rate than its media, media QuickTime cannot point at, or sound channels kept together in one stream
+(QuickTime plays a stream's channels together) is refused with what to do first (render, mix down, consolidate or
+transcode). Ours: levels, pans and audio effects are not in the movie; there is no timecode track. FFmpeg opens only a
+track's first data reference, so a track of several files plays whole in QuickTime and its first file's spans in FFmpeg.
+Tests `tst_movie_export qtReference` (FFmpeg reads the frames and sound referenced, before and after a move) and
+`tst_movie_export_ui exportQuickTimeReference` (imported media in a sequence; linked FFV1 refused).
+
 ## Writing (`src/media/movie_export.*`)
 
 `media::exportMovie` fits each frame to the output raster
@@ -179,10 +203,7 @@ Export As **MXF OP1a**, **XDCAM MXF OP1a** and **MXF OP1a (legacy)**
 
 ## Not yet
 
-* QuickTime Movie's Same as Source and QuickTime Reference (p.879-880; a reference movie "contains pointers to the
-  original media in ... the Avid MediaFiles directory", which QuickTime plays only with "a third-party QuickTime
-  plug-in"; MOV data references into MXF essence, with effects and filler rendered first),
-  Display Aspect Ratio, File Field Order and Create Preview (p.1179-1180).
+* QuickTime Movie's Same as Source (p.879-880), Display Aspect Ratio, File Field Order and Create Preview (p.1179-1180).
 * MP4's Frame Rate (p.896), the custom Color Space (p.897),
   Tier (p.899) and Render Unrendered Effects (p.1175).
 * Export by dragging to a folder (p.869): with the Send To templates in 7.1c.

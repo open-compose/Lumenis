@@ -6,6 +6,7 @@
 #include "lumenis/media/cineon.h"
 #include "lumenis/media/media.h"
 #include "lumenis/media/movie_export.h"
+#include "lumenis/media/qt_reference.h"
 
 #include <QFileInfo>
 #include <QTemporaryDir>
@@ -562,6 +563,77 @@ private slots:
         QCOMPARE(info->audio().front()->codec, QStringLiteral("pcm_s16be"));
         QCOMPARE(info->audio().front()->channels, 1);
         QCOMPARE(info->audio().front()->sampleRate, 96000);
+    }
+
+    // QuickTime Reference (p.880; 16.3c): a movie of pointers into the media files, a few kilobytes, that FFmpeg (as
+    // QuickTime) follows to the frames and sound it names; what it cannot point at is refused.
+    void qtReference() {
+        QTemporaryDir dir;
+        // Ten frames, frame f grey 20f + 20; DNxHR LB in a MOV; the sound a 24-bit mono WAV.
+        MovieSource greys = source(10, QSize(256, 144));
+        greys.picture = [](std::int64_t f) {
+            QImage image(256, 144, QImage::Format_RGB32);
+            const int v = static_cast<int>(20 * f + 20);
+            image.fill(qRgb(v, v, v));
+            return image;
+        };
+        MovieExportOptions o;
+        o.compression = QStringLiteral("dnxhr_lb");
+        o.audio = false;
+        const QString media = dir.filePath(QStringLiteral("Media/a.mov"));
+        QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("Media"))));
+        QString error;
+        QVERIFY2(exportMovie(media, greys, o, {}, &error), qPrintable(error));
+        AudioFileOptions a;
+        a.channels = 1;
+        const QString wav = dir.filePath(QStringLiteral("Media/a.wav"));
+        QVERIFY2(exportAudioFile(wav, source(10), a, {}, &error), qPrintable(error));
+
+        // Frames 3 to 6, then 0 and 1; the sound's first eight frames.
+        ReferenceTrack picture;
+        picture.spans = {{media, 0, 3, 4}, {media, 0, 0, 2}};
+        ReferenceTrack sound;
+        sound.sound = true;
+        sound.spans = {{wav, 0, 0, 6}};
+        QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("Out"))));
+        const QString ref = dir.filePath(QStringLiteral("Out/ref.mov"));
+        QVERIFY2(writeReferenceMovie(ref, {picture, sound}, Rational(25), &error), qPrintable(error));
+        QVERIFY(QFileInfo(ref).size() < 8192);
+        const auto info = probe(ref);
+        QVERIFY2(info && info->firstVideo() && !info->audio().empty(), qPrintable(error));
+        QCOMPARE(info->firstVideo()->codec, QStringLiteral("dnxhd"));
+        QCOMPARE(info->audio().front()->codec, QStringLiteral("pcm_s24le"));
+        VideoReader reader;
+        QVERIFY(reader.open(ref));
+        auto grey = [&](std::int64_t f) { return qRed(reader.frame(f).pixel(128, 72)); };
+        QVERIFY2(std::abs(grey(0) - 80) <= 6, qPrintable(QString::number(grey(0))));
+        QVERIFY2(std::abs(grey(3) - 140) <= 6, qPrintable(QString::number(grey(3))));
+        QVERIFY2(std::abs(grey(4) - 20) <= 6, qPrintable(QString::number(grey(4))));
+        AudioReader heard;
+        QVERIFY(heard.open(ref));
+        QVERIFY(heard.samples(0, 1920).size() >= 1920);
+
+        // Moved together, the movie still finds its media (the alias records' relative places).
+        QVERIFY(QDir().rename(dir.filePath(QStringLiteral("Media")), dir.filePath(QStringLiteral("Moved/Media"))) ||
+                (QDir().mkpath(dir.filePath(QStringLiteral("Moved"))) &&
+                 QDir().rename(dir.filePath(QStringLiteral("Media")), dir.filePath(QStringLiteral("Moved/Media")))));
+        QVERIFY(QDir().rename(dir.filePath(QStringLiteral("Out")), dir.filePath(QStringLiteral("Moved/Out"))));
+        VideoReader moved;
+        QVERIFY(moved.open(dir.filePath(QStringLiteral("Moved/Out/ref.mov"))));
+        QVERIFY(std::abs(qRed(moved.frame(0).pixel(128, 72)) - 80) <= 6);
+
+        // Long-GOP pictures cannot be pointed at.
+        MovieExportOptions h = o;
+        h.compression = QStringLiteral("mjpeg");
+        const QString jpeg = dir.filePath(QStringLiteral("j.mov"));
+        QVERIFY2(exportMovie(jpeg, greys, h, {}, &error), qPrintable(error));
+        ReferenceTrack fine;
+        fine.spans = {{jpeg, 0, 0, 3}};
+        QVERIFY2(writeReferenceMovie(dir.filePath(QStringLiteral("j-ref.mov")), {fine}, Rational(25), &error), qPrintable(error));
+        ReferenceTrack nothing;
+        nothing.spans = {{QString(), -1, 0, 5}};
+        QVERIFY(!writeReferenceMovie(dir.filePath(QStringLiteral("none.mov")), {nothing}, Rational(25), &error));
+        QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("none.mov"))));
     }
 
     void cancel() {

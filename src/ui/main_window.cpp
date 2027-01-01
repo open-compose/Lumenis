@@ -5066,6 +5066,7 @@ QString MainWindow::exportSuffix(const QString& exportAs) const {
                : exportAs == QLatin1String("mp4")    ? QStringLiteral("mp4")
                : exportAs == QLatin1String("avi")    ? QStringLiteral("avi")
                : exportAs == QLatin1String("windowsMedia") ? QStringLiteral("wmv")
+               : exportAs == QLatin1String("qtReference") ? QStringLiteral("mov")
                : exportAs == QLatin1String("mov") || exportAs == QLatin1String("qtMovie") ? QStringLiteral("mov")
                : exportAs == QLatin1String("op1a") || exportAs == QLatin1String("xdcam") || exportAs == QLatin1String("op1aLegacy") ||
                        exportAs == QLatin1String("as11")
@@ -5084,6 +5085,7 @@ QString MainWindow::exportFilter(const QString& exportAs) {
                : exportAs == QLatin1String("mp4")    ? tr("MP4 movies (*.mp4)")
                : exportAs == QLatin1String("avi")    ? tr("AVI movies (*.avi)")
                : exportAs == QLatin1String("windowsMedia") ? tr("Windows Media files (*.wmv)")
+               : exportAs == QLatin1String("qtReference") ? tr("QuickTime reference movies (*.mov)")
                : exportAs == QLatin1String("graphic") || exportAs == QLatin1String("dpx") || exportAs == QLatin1String("openexr")
                    ? tr("Images (*.png *.jpg *.tif *.bmp *.pct *.dpx *.exr *.cin *.psd)")
                : exportAs == QLatin1String("audio")  ? tr("Audio files (*.wav *.aif)")
@@ -6059,13 +6061,13 @@ bool MainWindow::writeExport(const ExportSelection& chosen, QString path) {
                        format == QLatin1String("audio") || format == QLatin1String("graphic") || format == QLatin1String("dpx") ||
                        format == QLatin1String("openexr") || format == QLatin1String("op1a") || format == QLatin1String("xdcam") ||
                        format == QLatin1String("op1aLegacy") || format == QLatin1String("as11") || format == QLatin1String("dcp") ||
-                       format == QLatin1String("avi") || format == QLatin1String("windowsMedia");
+                       format == QLatin1String("avi") || format == QLatin1String("windowsMedia") || format == QLatin1String("qtReference");
     const bool captionText = format == QLatin1String("scc") || format == QLatin1String("ttml");
     if (format != QLatin1String("aaf") && format != QLatin1String("avb") && format != QLatin1String("ale") &&
         format != QLatin1String("tabDelimited") && format != QLatin1String("fcpxml") && !movie && !captionText) {
         // Console only: the caller shows the export's Console lines in a message (Export to File, Send To).
         ConsoleLog::instance().append(tr("Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, "
-                                         "MP4, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting)."));
+                                         "MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting)."));
         return false;
     }
     const model::BinItem* firstSequence = nullptr;
@@ -7057,6 +7059,13 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
         if (!selected.isEmpty() && !selected.contains(t.name())) continue;
         if (t.kind == model::TrackKind::Video && (!inRecord || shownVideo.contains(t.name()))) video << t.name();
         if (t.kind == model::TrackKind::Audio && (!t.inactive || flag("includeInactiveAudio"))) audio << t.name();
+    }
+    // QuickTime Reference (p.880; 16.3c): the tracks as pointers into their media, nothing composed.
+    if (format == QLatin1String("qtReference")) {
+        // Video and Audio, Video only, Audio only (p.880).
+        const QString kinds = text("movieTracks");
+        return exportReferenceMovie(seq, sequenceItem.editRate, start, end, kinds == QLatin1String("audio") ? QStringList() : video,
+                                    kinds == QLatin1String("video") ? QStringList() : audio, path, error);
     }
     media::MovieExportOptions o;
     // MXF OP1a, XDCAM MXF OP1a and MXF OP1a (legacy) (7.2a, p.886-890): picture and sound always, with their own tab's

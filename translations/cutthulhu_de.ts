@@ -1597,6 +1597,78 @@
         <source>Windows Media is exported on Windows only, with the Windows Media encoders Windows provides.</source>
         <translation type="unfinished">Windows Media wird nur unter Windows exportiert, mit den Windows-Media-Encodern, die Windows bereitstellt.</translation>
     </message>
+    <message>
+        <source>QuickTime Reference: %1 cannot be read.</source>
+        <translation type="unfinished">QuickTime Reference: %1 kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 has no such stream.</source>
+        <translation type="unfinished">QuickTime Reference: %1 hat keinen solchen Stream.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1&apos;s pictures are %2, which a reference movie cannot point at; only intra-frame media (Avid DNx, Apple ProRes, Motion JPEG, PNG) can be. Transcode it first.</source>
+        <translation type="unfinished">QuickTime Reference: Die Bilder von %1 sind %2, auf die ein Referenzfilm nicht verweisen kann; nur Intraframe-Medien (Avid DNx, Apple ProRes, Motion JPEG, PNG) sind möglich. Zuerst transkodieren.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1&apos;s sound is %2, which a reference movie cannot point at; only uncompressed PCM can be. Transcode it first.</source>
+        <translation type="unfinished">QuickTime Reference: Der Ton von %1 ist %2, auf den ein Referenzfilm nicht verweisen kann; nur unkomprimiertes PCM ist möglich. Zuerst transkodieren.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1&apos;s sound has no rate or channels.</source>
+        <translation type="unfinished">QuickTime Reference: Der Ton von %1 hat keine Rate oder Kanäle.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1&apos;s stream %2 is neither picture nor sound.</source>
+        <translation type="unfinished">QuickTime Reference: Stream %2 von %1 ist weder Bild noch Ton.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: the places of %1&apos;s frames cannot be read.</source>
+        <translation type="unfinished">QuickTime Reference: Die Positionen der Frames von %1 können nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 holds no media.</source>
+        <translation type="unfinished">QuickTime Reference: %1 enthält keine Medien.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 is not %2.</source>
+        <translation type="unfinished">QuickTime Reference: %1 ist kein(e) %2.</translation>
+    </message>
+    <message>
+        <source>sound</source>
+        <translation type="unfinished">Ton</translation>
+    </message>
+    <message>
+        <source>a picture</source>
+        <translation type="unfinished">Bild</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 has no frames %2 to %3.</source>
+        <translation type="unfinished">QuickTime Reference: %1 hat keine Frames %2 bis %3.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 has no sound there.</source>
+        <translation type="unfinished">QuickTime Reference: %1 hat dort keinen Ton.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: the sound of one track is at more than one sample rate.</source>
+        <translation type="unfinished">QuickTime Reference: Der Ton einer Spur hat mehr als eine Abtastrate.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: a track has no media to point at.</source>
+        <translation type="unfinished">QuickTime Reference: Eine Spur hat keine Medien, auf die verwiesen werden kann.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: the movie has no frame rate.</source>
+        <translation type="unfinished">QuickTime Reference: Der Film hat keine Bildrate.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: there is no media to point at.</source>
+        <translation type="unfinished">QuickTime Reference: Es gibt keine Medien, auf die verwiesen werden kann.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 cannot be written.</source>
+        <translation type="unfinished">QuickTime Reference: %1 kann nicht geschrieben werden.</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -16050,7 +16122,43 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
     </message>
     <message>
         <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
-        <translation type="unfinished">In Datei exportieren: Bisher können nur AAF, Avid Log Exchange, Tabulatorgetrennt, Media Composer-Bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Audio, Grafik, DPX und OpenEXR exportiert werden (Exportieren als in der Export-Einstellung).</translation>
+        <translation type="obsolete">In Datei exportieren: Bisher können nur AAF, Avid Log Exchange, Tabulatorgetrennt, Media Composer-Bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Audio, Grafik, DPX und OpenEXR exportiert werden (Exportieren als in der Export-Einstellung).</translation>
+    </message>
+    <message>
+        <source>QuickTime reference movies (*.mov)</source>
+        <translation type="unfinished">QuickTime-Referenzfilme (*.mov)</translation>
+    </message>
+    <message>
+        <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
+        <translation type="unfinished">In Datei exportieren: Bisher können nur AAF, Avid Log Exchange, Tabulatorgetrennt, Media Composer-Bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Grafik, DPX und OpenEXR exportiert werden (Exportieren als in der Export-Einstellung).</translation>
+    </message>
+    <message>
+        <source>%1 has an effect, transition or nest at %2: a reference movie points at media only. Render or mix the sequence down first.</source>
+        <translation type="unfinished">%1 hat bei %2 einen Effekt, einen Übergang oder eine Verschachtelung: Ein Referenzfilm verweist nur auf Medien. Zuerst rendern oder die Sequenz abmischen.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 has no media.</source>
+        <translation type="unfinished">Der Clip von %1 bei %2 hat keine Medien.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 runs at another rate than its media: transcode it first.</source>
+        <translation type="unfinished">Der Clip von %1 bei %2 läuft mit einer anderen Rate als seine Medien: zuerst transkodieren.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 has no picture.</source>
+        <translation type="unfinished">Der Clip von %1 bei %2 hat kein Bild.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 has no %3.</source>
+        <translation type="unfinished">Der Clip von %1 bei %2 hat kein %3.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 keeps its sound channels together in one stream: consolidate or transcode it first, so each channel is a file of its own.</source>
+        <translation type="unfinished">Der Clip von %1 bei %2 hält seine Tonkanäle in einem Stream zusammen: zuerst konsolidieren oder transkodieren, damit jeder Kanal eine eigene Datei ist.</translation>
+    </message>
+    <message>
+        <source>A reference movie holds one picture track, and %1 and %2 both have material: mix the video down first (Video Mixdown).</source>
+        <translation type="unfinished">Ein Referenzfilm hat eine Bildspur, und %1 und %2 haben beide Material: zuerst das Video abmischen (Video Mixdown).</translation>
     </message>
 </context>
 <context>

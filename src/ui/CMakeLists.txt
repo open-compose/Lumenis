@@ -89,6 +89,7 @@ add_library(lumenis_ui STATIC
     main_window_data.cpp
     main_window_imf.cpp
     main_window_updates.cpp
+    main_window_reference.cpp
     imf_window.cpp
     update_check.cpp
     user_guide.cpp

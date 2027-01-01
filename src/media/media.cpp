@@ -231,6 +231,12 @@ Input openInput(const QString& path, QString* error) {
             av_dict_free(&wavOptions);
         }
     }
+    // QuickTime reference movies (16.3c, qt_reference.h): their tracks point at other files through data references,
+    // which FFmpeg follows only when asked, including the paths relative to the movie's folder that lead up out of it.
+    if (!format && (suffix == QLatin1String("mov") || suffix == QLatin1String("qt"))) {
+        av_dict_set(&options, "enable_drefs", "1", 0);
+        av_dict_set(&options, "use_absolute_path", "1", 0);
+    }
     int rc = raw ? 0 : avformat_open_input(&raw, file.constData(), format, &options);
     av_dict_free(&options);
     if (rc < 0) {

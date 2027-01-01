@@ -1598,6 +1598,78 @@
         <source>Windows Media is exported on Windows only, with the Windows Media encoders Windows provides.</source>
         <translation type="unfinished">Ní easpórtáiltear Windows Media ach ar Windows, leis na hionchódóirí Windows Media a sholáthraíonn Windows.</translation>
     </message>
+    <message>
+        <source>QuickTime Reference: %1 cannot be read.</source>
+        <translation type="unfinished">QuickTime Reference: ní féidir %1 a léamh.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 has no such stream.</source>
+        <translation type="unfinished">QuickTime Reference: níl a leithéid de shruth ag %1.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1&apos;s pictures are %2, which a reference movie cannot point at; only intra-frame media (Avid DNx, Apple ProRes, Motion JPEG, PNG) can be. Transcode it first.</source>
+        <translation type="unfinished">QuickTime Reference: is %2 iad pictiúir %1, rud nach féidir le scannán tagartha pointeáil air; ní féidir ach le meáin inmhíre (Avid DNx, Apple ProRes, Motion JPEG, PNG). Traschódaigh ar dtús é.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1&apos;s sound is %2, which a reference movie cannot point at; only uncompressed PCM can be. Transcode it first.</source>
+        <translation type="unfinished">QuickTime Reference: is %2 é fuaim %1, rud nach féidir le scannán tagartha pointeáil air; ní féidir ach le PCM neamhchomhbhrúite. Traschódaigh ar dtús é.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1&apos;s sound has no rate or channels.</source>
+        <translation type="unfinished">QuickTime Reference: níl ráta ná cainéil ag fuaim %1.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1&apos;s stream %2 is neither picture nor sound.</source>
+        <translation type="unfinished">QuickTime Reference: ní pictiúr ná fuaim é sruth %2 de %1.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: the places of %1&apos;s frames cannot be read.</source>
+        <translation type="unfinished">QuickTime Reference: ní féidir áiteanna fhrámaí %1 a léamh.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 holds no media.</source>
+        <translation type="unfinished">QuickTime Reference: níl aon mheáin i %1.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 is not %2.</source>
+        <translation type="unfinished">QuickTime Reference: ní %2 é %1.</translation>
+    </message>
+    <message>
+        <source>sound</source>
+        <translation type="unfinished">fuaim</translation>
+    </message>
+    <message>
+        <source>a picture</source>
+        <translation type="unfinished">pictiúr</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 has no frames %2 to %3.</source>
+        <translation type="unfinished">QuickTime Reference: níl frámaí %2 go %3 ag %1.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 has no sound there.</source>
+        <translation type="unfinished">QuickTime Reference: níl fuaim ag %1 ansin.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: the sound of one track is at more than one sample rate.</source>
+        <translation type="unfinished">QuickTime Reference: tá níos mó ná ráta samplála amháin ag fuaim riain.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: a track has no media to point at.</source>
+        <translation type="unfinished">QuickTime Reference: níl meáin ag rian le pointeáil orthu.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: the movie has no frame rate.</source>
+        <translation type="unfinished">QuickTime Reference: níl ráta frámaí ag an scannán.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: there is no media to point at.</source>
+        <translation type="unfinished">QuickTime Reference: níl meáin ann le pointeáil orthu.</translation>
+    </message>
+    <message>
+        <source>QuickTime Reference: %1 cannot be written.</source>
+        <translation type="unfinished">QuickTime Reference: ní féidir %1 a scríobh.</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -16105,7 +16177,43 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     </message>
     <message>
         <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
-        <translation type="unfinished">Easpórtáil go Comhad: ní féidir ach AAF, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
+        <translation type="obsolete">Easpórtáil go Comhad: ní féidir ach AAF, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
+    </message>
+    <message>
+        <source>QuickTime reference movies (*.mov)</source>
+        <translation type="unfinished">Scannáin tagartha QuickTime (*.mov)</translation>
+    </message>
+    <message>
+        <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
+        <translation type="unfinished">Easpórtáil go Comhad: ní féidir ach AAF, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
+    </message>
+    <message>
+        <source>%1 has an effect, transition or nest at %2: a reference movie points at media only. Render or mix the sequence down first.</source>
+        <translation type="unfinished">Tá maisíocht, trasdul nó neadú ag %1 ag %2: ní phointeálann scannán tagartha ach ar mheáin. Rindreáil nó meascadh síos an seicheamh ar dtús.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 has no media.</source>
+        <translation type="unfinished">Níl meáin ag gearrthóg %1 ag %2.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 runs at another rate than its media: transcode it first.</source>
+        <translation type="unfinished">Ritheann gearrthóg %1 ag %2 ag ráta eile seachas a meáin: traschódaigh ar dtús í.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 has no picture.</source>
+        <translation type="unfinished">Níl pictiúr ag gearrthóg %1 ag %2.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 has no %3.</source>
+        <translation type="unfinished">Níl %3 ag gearrthóg %1 ag %2.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s clip at %2 keeps its sound channels together in one stream: consolidate or transcode it first, so each channel is a file of its own.</source>
+        <translation type="unfinished">Coinníonn gearrthóg %1 ag %2 a cainéil fuaime le chéile i sruth amháin: comhdhlúthaigh nó traschódaigh ar dtús í, ionas gur comhad dá chuid féin gach cainéal.</translation>
+    </message>
+    <message>
+        <source>A reference movie holds one picture track, and %1 and %2 both have material: mix the video down first (Video Mixdown).</source>
+        <translation type="unfinished">Tá rian pictiúir amháin i scannán tagartha, agus tá ábhar ar %1 agus %2 araon: meascadh síos an físeán ar dtús (Video Mixdown).</translation>
     </message>
 </context>
 <context>

@@ -602,6 +602,11 @@ public:
     // One sequence or clip as a MOV or MP4 movie (7.1a, docs/spec/movie-export.md) with the Export setting's options:
     // the picture through the compositor, the sound through the mixdown's mix. `format` is the Export As value ("mov",
     // "mp4", "qtMovie"). False with the reason in `error`.
+    // Export As QuickTime Reference (p.880; 16.3c, main_window_reference.cpp): frames [start, end) of `seq` as a reference
+    // movie at `rate`, its picture from the one of `videoTracks` with material and a sound track for each of
+    // `audioTracks`. False, with `error` saying what to do first, for what a reference movie cannot point at.
+    bool exportReferenceMovie(const model::Sequence& seq, const Rational& rate, std::int64_t start, std::int64_t end,
+                              const QStringList& videoTracks, const QStringList& audioTracks, const QString& path, QString* error);
     bool exportMovieFile(const model::BinItem& item, const QString& binId, const QString& path, const QString& format,
                          QString* error);
     // AAF export's Export Methods (7.1c1, Editing Guide p.870-872, p.1175-1177): Copy All Media, Consolidate Media and

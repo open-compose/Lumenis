@@ -2492,7 +2492,8 @@ default for new projects, editing by two project frames in high-resolution 50p/6
 setEditTimebase`, `model::editTimebaseStep`; docs/spec/ui-inventory.md "Format tab"). 16.3 is in parts: 16.3a, AAF Edit
 Protocol (the Header's operational pattern, `aaf::ExportOptions::editProtocol`; docs/spec/aaf.md), and 16.3b, Windows
 Media through Windows' own encoders (`media::exportWindowsMedia`, Media Foundation; docs/spec/movie-export.md), are done;
-16.3c, QuickTime Reference movies, is next.
+16.3c, QuickTime Reference movies (`media::writeReferenceMovie` with alias records, `MainWindow::exportReferenceMovie`;
+docs/spec/movie-export.md), is done, so 16.3 is.
 
 ## 6. Immediate next steps
 

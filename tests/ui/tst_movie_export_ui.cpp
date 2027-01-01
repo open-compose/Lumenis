@@ -332,6 +332,71 @@ private slots:
         QCOMPARE(exportTo(QStringLiteral("Advanced")), best);
     }
 
+    // Export As QuickTime Reference (p.880; 16.3c): a sequence of imported (managed) media as a movie that points at the
+    // Avid MediaFiles: its picture and each audio track's file; linked media a reference movie cannot point at is refused
+    // with what to do.
+    void exportQuickTimeReference() {
+        QTemporaryDir dir;
+        const QString movie = dir.filePath(QStringLiteral("A010.mov"));
+        QVERIFY(writeMovie(movie));
+        const QString drive = dir.filePath(QStringLiteral("Drive"));
+        QVERIFY(QDir().mkpath(drive));
+        media::setExtraMediaDrives({drive});
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Ref"));
+        project.settings.name = QStringLiteral("Ref");
+        project.settings.format.editRate = Rational(25);
+        project.settings.format.width = 256;
+        project.settings.format.height = 144;
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        window.settings().setValue(QStringLiteral("Media Creation"), QStringLiteral("importVideoDrive"), drive);
+        window.settings().setValue(QStringLiteral("Media Creation"), QStringLiteral("importAudioDrive"), drive);
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        QVERIFY(bin);
+        const QStringList imported = window.importFiles(binId, {movie});
+        QCOMPARE(imported.size(), 1);
+        const model::BinItem clip = *bin->bin().item(imported.first());
+        QVERIFY(media::linkOf(clip) && media::linkOf(clip)->isManaged());
+        // Frames 2 to 5 spliced into a new sequence, V1, A1 and A2.
+        Composer& composer = window.composer();
+        composer.loadDefault(binId, clip);
+        composer.moveTo(MonitorId::Source, 2);
+        composer.state(MonitorId::Source).markIn();
+        composer.moveTo(MonitorId::Source, 5);
+        composer.state(MonitorId::Source).markOut();
+        QVERIFY(window.timeline().perform(QStringLiteral("edit.splice_in")));
+        const model::BinItem sequence = composer.state(MonitorId::Record).current()->item;
+        window.settings().setValue(QStringLiteral("Export"), QStringLiteral("exportAs"), QStringLiteral("qtReference"));
+        window.settings().setValue(QStringLiteral("Export"), QStringLiteral("useMarks"), false);
+        const QString out = dir.filePath(QStringLiteral("Cut.mov"));
+        QString why;
+        QVERIFY2(window.exportMovieFile(sequence, binId, out, QStringLiteral("qtReference"), &why), qPrintable(why));
+        QVERIFY(QFileInfo(out).size() < 16384);
+        const auto info = media::probe(out);
+        QVERIFY(info && info->firstVideo());
+        QCOMPARE(info->audio().size(), std::size_t(2));
+        QCOMPARE(info->firstVideo()->codec, QStringLiteral("dnxhd"));
+        QVERIFY(std::abs(greyAt(out, 0) - qGray(colourOf(2).rgb())) <= 8);
+        QVERIFY(std::abs(greyAt(out, 3) - qGray(colourOf(5).rgb())) <= 8);
+        // Linked FFV1 media: not something QuickTime can point at.
+        QCOMPARE(window.linkFiles(binId, {movie}).size(), 1);
+        const model::BinItem linked = *std::find_if(bin->bin().items.begin(), bin->bin().items.end(), [&](const model::BinItem& i) {
+            return i.kind == model::BinItemKind::MasterClip && media::linkOf(i) && !media::linkOf(i)->isManaged();
+        });
+        QVERIFY(!window.exportMovieFile(linked, binId, dir.filePath(QStringLiteral("Linked.mov")), QStringLiteral("qtReference"), &why));
+        QVERIFY2(why.contains(QStringLiteral("transcode"), Qt::CaseInsensitive), qPrintable(why));
+        QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("Linked.mov"))));
+        media::setExtraMediaDrives({});
+    }
+
     void exportSequenceAndClip() {
         QTemporaryDir dir;
         const QString movie = dir.filePath(QStringLiteral("A003.mov"));
