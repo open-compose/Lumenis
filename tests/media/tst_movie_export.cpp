@@ -386,6 +386,30 @@ private slots:
         QCOMPARE(fileFields(striped, f), striped); // a progressive project's frames are as they are
     }
 
+    // Windows Media (p.881-882; 16.3): on Windows an ASF file of Windows Media Video 9 and Windows Media Audio, made by
+    // Windows' own encoders; elsewhere not offered, and the export says why without leaving a file.
+    void windowsMedia() {
+        QTemporaryDir dir;
+        MovieExportOptions o;
+        o.container = MovieContainer::WindowsMedia;
+        o.bitRateMbps = 4;
+        const QString path = dir.filePath(QStringLiteral("out.wmv"));
+        QString error;
+        if (!windowsMediaAvailable()) {
+            QVERIFY(!exportMovie(path, source(), o, {}, &error));
+            QVERIFY2(error.contains(QStringLiteral("Windows")), qPrintable(error));
+            QVERIFY(!QFileInfo::exists(path));
+            QSKIP("Windows Media is exported on Windows only");
+        }
+        QVERIFY2(exportMovie(path, source(25), o, {}, &error), qPrintable(error));
+        const auto info = probe(path);
+        QVERIFY(info && info->firstVideo() && !info->audio().empty());
+        QCOMPARE(info->format, QStringLiteral("asf"));
+        QCOMPARE(info->firstVideo()->codec, QStringLiteral("wmv3"));
+        QVERIFY2(info->audio().front()->codec.startsWith(QStringLiteral("wma")), qPrintable(info->audio().front()->codec));
+        QCOMPARE(info->firstVideo()->width, 64);
+    }
+
     void fullRange() {
         // Color Levels: full range in the stream, read back with the same colours either way.
         QTemporaryDir dir;

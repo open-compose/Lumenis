@@ -31,6 +31,8 @@ const QUuid kSound = auidFromText("01030202-0200-0000-060e-2b3404010101");
 const QUuid kTimecode = auidFromText("01030201-0100-0000-060e-2b3404010101");
 const QUuid kVideoDissolve = auidFromText("0c3bea40-fc05-11d2-8a29-0050040ef7d2");
 const QUuid kAudioDissolve = auidFromText("0c3bea41-fc05-11d2-8a29-0050040ef7d2");
+// The Header's OperationalPattern for AAF Edit Protocol files (ExportOptions::editProtocol).
+const QUuid kOpEditProtocol = auidFromText("0d011201-0100-0000-060e-2b3404010105");
 // ContainerDef_AAF: the media is in this AAF file (embedded).
 const QUuid kContainerAaf = auidFromText("4313b571-d8ba-11d2-809b-006008143e6f");
 // Identification's ProductID, and the namespace of the AUIDs made for effects: name-based (version 5)
@@ -114,6 +116,7 @@ private:
         b_.set(h, QStringLiteral("LastModified"), timestamp(options_.when));
         b_.set(h, QStringLiteral("Version"), QVariantMap{{QStringLiteral("major"), 1}, {QStringLiteral("minor"), 1}});
         b_.set(h, QStringLiteral("ObjectModelVersion"), 1);
+        if (options_.editProtocol) b_.set(h, QStringLiteral("OperationalPattern"), kOpEditProtocol);
         const Ref id = b_.create(QStringLiteral("Identification"));
         b_.set(id, QStringLiteral("CompanyName"), QString::fromLatin1(branding::kOrganization));
         b_.set(id, QStringLiteral("ProductName"), options_.productName);

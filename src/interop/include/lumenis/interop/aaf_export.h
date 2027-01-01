@@ -26,6 +26,12 @@ struct ExportOptions {
     // that kind are left out when off.
     bool includeVideo = true;
     bool includeAudio = true;
+    // The Export setting's AAF Edit Protocol (p.1175; 16.3): "exported AAF files are AAF Edit Protocol compliant". The
+    // Header names the Edit Protocol operational pattern (the AAF Association's AUID 0d011201-0100-0000-060e-2b3404010105,
+    // as pyaaf2 writes it); the rest of what the protocol asks is what every export already does: version 4 files with
+    // 4096-byte sectors, so past 2 GB ("AAF Edit Protocol exported files can exceed the 2GB size limit"), and composition
+    // mobs marked Usage_TopLevel, Usage_SubClip or lower level as the model says.
+    bool editProtocol = false;
     // Media Destinations' Embedded in AAF (p.871, p.1176): the media of a clip's File source to embed, or nothing
     // to link to it as usual. The essence names its bytes in a file (Essence::file: interleaved little-endian PCM,
     // or DNx frames one after another), copied into the AAF file as it is written; its kind, sound fields or DNx

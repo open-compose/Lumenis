@@ -25,7 +25,7 @@ namespace lumenis::media {
 // MOV and MP4 (7.1a); MXF OP1a, XDCAM MXF OP1a and MXF OP1a (legacy) (7.2a, p.886-890, p.1174), all three written by
 // FFmpeg's OP1a muxer, which differ in the compressions they offer.
 // AVI (Export Settings: AVI, p.1181-1182; ROADMAP 11.6e) through FFmpeg's AVI muxer.
-enum class MovieContainer { Mov, Mp4, Mxf, Xdcam, MxfLegacy, Avi };
+enum class MovieContainer { Mov, Mp4, Mxf, Xdcam, MxfLegacy, Avi, WindowsMedia };
 
 // Source Scaling (p.895): how a frame is fitted to an output raster of another shape.
 enum class MovieScaling {
@@ -124,6 +124,14 @@ QImage fitMoviePicture(const QImage& picture, QSize out, MovieScaling scaling);
 // and `error` says why.
 bool exportMovie(const QString& path, const MovieSource& source, const MovieExportOptions& options,
                  const std::function<bool(double)>& progress = {}, QString* error = nullptr);
+
+// Windows Media (Editing Guide p.881-882, p.1182-1184; 16.3, windows_media.cpp): "Exporting as Windows Media (Windows
+// Only)". An ASF file (.wmv) with Windows Media Video 9 at options' bitRateMbps and Windows Media Audio 9 (mono or
+// stereo, 44.1 or 48 kHz), through Media Foundation's encoders, which Windows licenses. exportMovie() sends
+// MovieContainer::WindowsMedia here. Elsewhere windowsMediaAvailable() is false and the export fails saying so.
+bool windowsMediaAvailable();
+bool exportWindowsMedia(const QString& path, const MovieSource& source, const MovieExportOptions& options,
+                        const std::function<bool(double)>& progress = {}, QString* error = nullptr);
 
 // ---------------------------------------------------------------- stills and sound files (7.1b)
 

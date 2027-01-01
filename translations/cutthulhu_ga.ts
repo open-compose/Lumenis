@@ -1590,6 +1590,14 @@
         <source>Track formats can be set on master clips and subclips only.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Windows Media: %1 failed (%2).</source>
+        <translation type="unfinished">Windows Media: theip ar %1 (%2).</translation>
+    </message>
+    <message>
+        <source>Windows Media is exported on Windows only, with the Windows Media encoders Windows provides.</source>
+        <translation type="unfinished">Ní easpórtáiltear Windows Media ach ar Windows, leis na hionchódóirí Windows Media a sholáthraíonn Windows.</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -15797,7 +15805,7 @@ Ná déan é sin ach amháin má tá an stáisiún sin as líne agus nach bhfuil
     </message>
     <message>
         <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
-        <translation type="unfinished">Easpórtáil go Comhad: ní féidir ach AAF, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, AVI, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
+        <translation type="obsolete">Easpórtáil go Comhad: ní féidir ach AAF, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, AVI, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
     </message>
     <message>
         <source>%1: its tracks could not be split to mono: %2</source>
@@ -16090,6 +16098,14 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Edit Timebase</source>
         <translation type="unfinished">Bonn Ama Eagarthóireachta</translation>
+    </message>
+    <message>
+        <source>Windows Media files (*.wmv)</source>
+        <translation type="unfinished">Comhaid Windows Media (*.wmv)</translation>
+    </message>
+    <message>
+        <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
+        <translation type="unfinished">Easpórtáil go Comhad: ní féidir ach AAF, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
     </message>
 </context>
 <context>
@@ -26147,6 +26163,10 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>Manual Storage Scan</source>
         <translation type="unfinished">Scanadh Stórála de Láimh</translation>
+    </message>
+    <message>
+        <source>Bit Rate</source>
+        <translation type="unfinished">Ráta Giotán</translation>
     </message>
 </context>
 <context>

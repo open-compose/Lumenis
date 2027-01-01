@@ -386,6 +386,24 @@ void TestAaf::exportRoundTrip() {
     QCOMPARE(back.sources[3].mob, tape.mob);
     QCOMPARE(back.fields.value(QStringLiteral("Tape")), QStringLiteral("A001"));
     QCOMPARE(back.created, when);
+
+    // AAF Edit Protocol (p.1175; 16.3): the Header names the Edit Protocol operational pattern, which a plain export
+    // does not; the bin reads back the same.
+    {
+        aaf::File plain;
+        QVERIFY(plain.open(path, &error));
+        QVERIFY(!plain.header().value(QStringLiteral("OperationalPattern")).isValid());
+    }
+    const QString ep = dir.filePath(QStringLiteral("Edit Protocol.aaf"));
+    options.editProtocol = true;
+    QVERIFY(aaf::exportItems(items, ep, options).ok);
+    aaf::File epFile;
+    QVERIFY2(epFile.open(ep, &error), qPrintable(error));
+    QCOMPARE(epFile.header().value(QStringLiteral("OperationalPattern")).toUuid(),
+             QUuid(QStringLiteral("{0d011201-0100-0000-060e-2b3404010105}")));
+    const auto epRead = aaf::importFile(ep, {}, &error);
+    QVERIFY2(epRead, qPrintable(error));
+    QCOMPARE(structureOf(epRead->items, epRead->customColumns), before);
 }
 
 // Embedded media (aaf_essence.h; docs/spec/aaf.md, "Embedded media"): an export with ExportOptions::embed writes the

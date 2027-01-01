@@ -167,6 +167,7 @@ bool movieCompressionFits(const MovieCompression& c, MovieContainer container) {
     case MovieContainer::Xdcam: return c.xdcam;
     case MovieContainer::MxfLegacy: return c.legacy;
     case MovieContainer::Avi: return c.avi;
+    case MovieContainer::WindowsMedia: return false; // Windows Media Video 9 only (exportWindowsMedia)
     }
     return false;
 }
@@ -230,6 +231,7 @@ bool exportMovie(const QString& path, const MovieSource& source, const MovieExpo
         QFile::remove(path);
         return false;
     };
+    if (o.container == MovieContainer::WindowsMedia) return exportWindowsMedia(path, source, o, progress, error);
     const bool video = o.video && source.picture;
     const bool audio = o.audio && source.sound && o.audioChannels > 0;
     if ((!video && !audio) || source.frames <= 0) return fail(QObject::tr("There is nothing to export."));

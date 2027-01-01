@@ -1589,6 +1589,14 @@
         <source>Track formats can be set on master clips and subclips only.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Windows Media: %1 failed (%2).</source>
+        <translation type="unfinished">Windows Media: %1 ist fehlgeschlagen (%2).</translation>
+    </message>
+    <message>
+        <source>Windows Media is exported on Windows only, with the Windows Media encoders Windows provides.</source>
+        <translation type="unfinished">Windows Media wird nur unter Windows exportiert, mit den Windows-Media-Encodern, die Windows bereitstellt.</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -15749,7 +15757,7 @@ Tun Sie das nur, wenn diese Station offline ist und nicht aktiv schreibt.</trans
     </message>
     <message>
         <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
-        <translation type="unfinished">In Datei exportieren: Bisher können nur AAF, Avid Log Exchange, Tabulatorgetrennt, Media Composer-Bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Audio, Grafik, DPX und OpenEXR exportiert werden (Exportieren als in der Export-Einstellung).</translation>
+        <translation type="obsolete">In Datei exportieren: Bisher können nur AAF, Avid Log Exchange, Tabulatorgetrennt, Media Composer-Bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Audio, Grafik, DPX und OpenEXR exportiert werden (Exportieren als in der Export-Einstellung).</translation>
     </message>
     <message>
         <source>%1: its tracks could not be split to mono: %2</source>
@@ -16035,6 +16043,14 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
     <message>
         <source>Edit Timebase</source>
         <translation type="unfinished">Schnitt-Zeitbasis</translation>
+    </message>
+    <message>
+        <source>Windows Media files (*.wmv)</source>
+        <translation type="unfinished">Windows-Media-Dateien (*.wmv)</translation>
+    </message>
+    <message>
+        <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
+        <translation type="unfinished">In Datei exportieren: Bisher können nur AAF, Avid Log Exchange, Tabulatorgetrennt, Media Composer-Bins, Final Cut Pro 7 XML, MOV, MP4, AVI, Windows Media, Audio, Grafik, DPX und OpenEXR exportiert werden (Exportieren als in der Export-Einstellung).</translation>
     </message>
 </context>
 <context>
@@ -26086,6 +26102,10 @@ Mediendateien werden nicht gelöscht.</translation>
     <message>
         <source>Manual Storage Scan</source>
         <translation type="unfinished">Manuelle Speicherprüfung</translation>
+    </message>
+    <message>
+        <source>Bit Rate</source>
+        <translation type="unfinished">Bitrate</translation>
     </message>
 </context>
 <context>

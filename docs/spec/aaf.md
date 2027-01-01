@@ -298,6 +298,13 @@ exports have, the import's rules reversed:
 * Data tracks, and items that are neither clips nor sequences, are left
   out, with a warning.
 
+**AAF Edit Protocol** (the Export setting's option, p.1175; 16.3): "exported AAF files are AAF Edit Protocol compliant".
+With it the Header's OperationalPattern is the Edit Protocol's (the AAF Association's AUID
+0d011201-0100-0000-060e-2b3404010105, as pyaaf2 writes it; `ExportOptions::editProtocol`). The rest of what the
+protocol asks every export already does: version 4 compound files with 4096-byte sectors, which may pass 2 GB ("AAF
+Edit Protocol exported files can exceed the 2GB size limit"), composition mobs marked Usage_TopLevel and Usage_SubClip,
+effects as OperationGroups. Test `tst_aaf exportRoundTrip`.
+
 `cutthulhu --export-aaf <bin.cthbin | file.aaf> --to OUT.aaf` exports a bin
 (an AAF file is imported first: a round trip).
 

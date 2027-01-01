@@ -41,7 +41,7 @@ QString SettingKind::title() const {
 
 // The document is {"settings": [{"kind", "scope", "page", "opens", "versions": [{"name", "values"}], "tabs": [{"name", "options":
 // [{"key", "type", "label", "suffix", "specialText", "resetButton", "style", "default", "min", "max", "page", "guide", "later", "always",
-// "choices": [{"value", "label", "later"}], "choicesFrom"}]}]}]}.
+// "choices": [{"value", "label", "later", "windowsOnly"}], "choicesFrom"}]}]}]}.
 SettingsSchema SettingsSchema::fromJson(const QByteArray& json, QString* error) {
     SettingsSchema schema;
     QJsonParseError parseError;
@@ -93,9 +93,15 @@ SettingsSchema SettingsSchema::fromJson(const QByteArray& json, QString* error) 
                 option.audioDrive = oo.value(QStringLiteral("audioDrive")).toString();
                 for (const QJsonValue& c : oo.value(QStringLiteral("choices")).toArray()) {
                     const QJsonObject co = c.toObject();
+                    // "windowsOnly": a choice made only on Windows (Windows Media export, p.881), dimmed elsewhere.
+#if defined(Q_OS_WIN)
+                    const bool elsewhere = false;
+#else
+                    const bool elsewhere = co.value(QStringLiteral("windowsOnly")).toBool();
+#endif
                     option.choices << SettingChoice{co.value(QStringLiteral("value")).toString(),
                                                     co.value(QStringLiteral("label")).toString(),
-                                                    co.value(QStringLiteral("later")).toBool()};
+                                                    co.value(QStringLiteral("later")).toBool() || elsewhere};
                 }
                 // Choices from a list kept elsewhere: "languages", the interface languages built in (translation.h, 10.4).
                 if (oo.value(QStringLiteral("choicesFrom")).toString() == QLatin1String("languages")) {

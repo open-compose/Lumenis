@@ -83,6 +83,19 @@ in an MP4 is refused with the reason in the Console.
   * Compression Quality (1-100, Motion JPEG's quality as the Graphic export's JPEG Quality), Key Frame Every n frames
     and Limit Data Rate in KB/sec (H.264's GOP and maximum rate), 0 for off (p.1182).
 
+## Windows Media (p.881-882, p.1182-1184; ROADMAP 16.3)
+
+"Exporting as Windows Media (Windows Only)": Media Composer writes it with Microsoft's Windows Media encoders, and so do
+we, as the licensed-technology rule asks for codecs Windows licenses (FFmpeg's own WMV and WMA encoders are not used).
+`media::exportWindowsMedia` (`src/media/windows_media.cpp`) drives Media Foundation's sink writer on a thread of its own
+in a multithreaded apartment (its encoders refuse the GUI thread's single-threaded one, as MediaWriter's EncoderThread
+found for FFmpeg's `_mf` encoders): an ASF file (.wmv) of Windows Media Video 9 at the Windows Media tab's Bit Rate
+(p.1184, "in megabits per second") and Windows Media Audio 9 at 48 or 44.1 kHz, mono or stereo (a surround layout is
+mixed to stereo), the highest bit rate the encoder offers up to 192 kbit/s. The Export As choice carries `"windowsOnly"`
+in settings.json, dimmed elsewhere, and the export says why. Left out: the Legacy Templates and custom .prx profiles
+(p.882-883, Microsoft's Windows Media Format SDK), the codec menu and two-pass VBR (ours: Windows Media Video 9, one
+pass, constant bit rate). Test `tst_movie_export windowsMedia` (Windows; skipped elsewhere).
+
 ## Writing (`src/media/movie_export.*`)
 
 `media::exportMovie` fits each frame to the output raster

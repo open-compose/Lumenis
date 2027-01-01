@@ -5065,6 +5065,7 @@ QString MainWindow::exportSuffix(const QString& exportAs) const {
                : exportAs == QLatin1String("fcpxml") ? QStringLiteral("xml")
                : exportAs == QLatin1String("mp4")    ? QStringLiteral("mp4")
                : exportAs == QLatin1String("avi")    ? QStringLiteral("avi")
+               : exportAs == QLatin1String("windowsMedia") ? QStringLiteral("wmv")
                : exportAs == QLatin1String("mov") || exportAs == QLatin1String("qtMovie") ? QStringLiteral("mov")
                : exportAs == QLatin1String("op1a") || exportAs == QLatin1String("xdcam") || exportAs == QLatin1String("op1aLegacy") ||
                        exportAs == QLatin1String("as11")
@@ -5082,6 +5083,7 @@ QString MainWindow::exportFilter(const QString& exportAs) {
                : exportAs == QLatin1String("fcpxml") ? tr("Final Cut Pro 7 XML (*.xml)")
                : exportAs == QLatin1String("mp4")    ? tr("MP4 movies (*.mp4)")
                : exportAs == QLatin1String("avi")    ? tr("AVI movies (*.avi)")
+               : exportAs == QLatin1String("windowsMedia") ? tr("Windows Media files (*.wmv)")
                : exportAs == QLatin1String("graphic") || exportAs == QLatin1String("dpx") || exportAs == QLatin1String("openexr")
                    ? tr("Images (*.png *.jpg *.tif *.bmp *.pct *.dpx *.exr *.cin *.psd)")
                : exportAs == QLatin1String("audio")  ? tr("Audio files (*.wav *.aif)")
@@ -6057,13 +6059,13 @@ bool MainWindow::writeExport(const ExportSelection& chosen, QString path) {
                        format == QLatin1String("audio") || format == QLatin1String("graphic") || format == QLatin1String("dpx") ||
                        format == QLatin1String("openexr") || format == QLatin1String("op1a") || format == QLatin1String("xdcam") ||
                        format == QLatin1String("op1aLegacy") || format == QLatin1String("as11") || format == QLatin1String("dcp") ||
-                       format == QLatin1String("avi");
+                       format == QLatin1String("avi") || format == QLatin1String("windowsMedia");
     const bool captionText = format == QLatin1String("scc") || format == QLatin1String("ttml");
     if (format != QLatin1String("aaf") && format != QLatin1String("avb") && format != QLatin1String("ale") &&
         format != QLatin1String("tabDelimited") && format != QLatin1String("fcpxml") && !movie && !captionText) {
         // Console only: the caller shows the export's Console lines in a message (Export to File, Send To).
         ConsoleLog::instance().append(tr("Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, "
-                                         "MP4, AVI, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting)."));
+                                         "MP4, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting)."));
         return false;
     }
     const model::BinItem* firstSequence = nullptr;
@@ -6218,6 +6220,7 @@ bool MainWindow::writeExport(const ExportSelection& chosen, QString path) {
         interop::aaf::ExportOptions options;
         options.includeVideo = includeVideo;
         options.includeAudio = includeAudio;
+        options.editProtocol = exportFlag(QStringLiteral("aafEditProtocol")); // p.1175
         // The Export Methods of the Video and Audio Details tabs (7.1c1): the media copied, consolidated or mixed
         // down into the destination folder first, the AAF naming it.
         QList<model::BinItem> items = selected + clips;
@@ -7066,14 +7069,18 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
     const bool sink = format == QLatin1String("sink");
     const bool mxf = format == QLatin1String("op1a") || format == QLatin1String("xdcam") || format == QLatin1String("op1aLegacy") || as11;
     const bool avi = format == QLatin1String("avi");
+    // Windows Media (p.881-882; 16.3): Windows Media Video 9 and Audio 9 through Windows' own encoders.
+    const bool wmv = format == QLatin1String("windowsMedia");
     o.container = format == QLatin1String("mp4")          ? media::MovieContainer::Mp4
                   : avi                                   ? media::MovieContainer::Avi
+                  : wmv                                   ? media::MovieContainer::WindowsMedia
                   : format == QLatin1String("op1a") || as11 ? media::MovieContainer::Mxf
                   : format == QLatin1String("xdcam")      ? media::MovieContainer::Xdcam
                   : format == QLatin1String("op1aLegacy") ? media::MovieContainer::MxfLegacy
                                                           : media::MovieContainer::Mov;
     const QString tracks = mxf ? QStringLiteral("both") : text("movieTracks");
-    const bool movie = mxf || sink || dcp || avi || format == QLatin1String("mov") || format == QLatin1String("mp4") || format == QLatin1String("qtMovie");
+    const bool movie = mxf || sink || dcp || avi || wmv || format == QLatin1String("mov") || format == QLatin1String("mp4") ||
+                       format == QLatin1String("qtMovie");
     const bool sound = format == QLatin1String("audio");
     o.video = movie ? tracks != QLatin1String("audio") && !video.isEmpty() : !sound;
     o.audio = movie ? tracks != QLatin1String("video") && !audio.isEmpty() : sound;
@@ -7100,6 +7107,8 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
     const media::MixdownFormat mix = sound ? (text("audioFileChannels") == QLatin1String("mono") ? media::MixdownFormat::Mono
                                                                                                : media::MixdownFormat::Stereo)
                                      : layout == QLatin1String("mono")  ? media::MixdownFormat::Mono
+                                     // Windows Media Audio is mono or stereo: a surround layout is mixed to stereo.
+                                     : wmv                              ? media::MixdownFormat::Stereo
                                      : layout == QLatin1String("5.1") ? media::MixdownFormat::Surround51
                                      : layout == QLatin1String("7.1") ? media::MixdownFormat::Surround71
                                      // The Op1a-MXF Mixdown's Adaptive (What's New 2026.12 p.6; op1aMixdown()).
@@ -7109,6 +7118,11 @@ bool MainWindow::exportMovieFile(const model::BinItem& item, const QString& binI
     o.aac = text("movieAudioCodec") == QLatin1String("aac");
     o.sampleRate = mxf ? 48000 : text("movieSampleRate").toInt();
     o.bitDepth = (mxf ? text("mxfBitDepth") : text("movieBitDepth")).toInt();
+    // The Windows Media tab (p.1184): the video's bit rate; Windows Media Audio is 16-bit, mono or stereo.
+    if (wmv) {
+        o.bitRateMbps = std::max(1, exportSetting(QStringLiteral("wmvBitRate")).toInt());
+        o.sampleRate = text("wmaSampleRate") == QLatin1String("44100") ? 44100 : 48000;
+    }
     // The AVI tab (p.1181-1182): File Field Order for an interlaced project (NTSC SD's 486 lines are lower field first),
     // the key frames, data rate and Motion JPEG's quality.
     if (avi) {

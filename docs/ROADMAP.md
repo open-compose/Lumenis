@@ -2489,7 +2489,10 @@ in the MultiCam split (docs/spec/multicamera.md) and Thumbwheels (`ui::ThumbWhee
 16.1 is. Use Enhanced Precision in Viewer Calculations joins 16.5: it acts only at Full Quality 10-bit, which the guide
 offers only with input/output hardware (p.404). 16.2 is done: the Format tab's Edit Timebase and the General setting's
 default for new projects, editing by two project frames in high-resolution 50p/60p projects (`MonitorState::
-setEditTimebase`, `model::editTimebaseStep`; docs/spec/ui-inventory.md "Format tab").
+setEditTimebase`, `model::editTimebaseStep`; docs/spec/ui-inventory.md "Format tab"). 16.3 is in parts: 16.3a, AAF Edit
+Protocol (the Header's operational pattern, `aaf::ExportOptions::editProtocol`; docs/spec/aaf.md), and 16.3b, Windows
+Media through Windows' own encoders (`media::exportWindowsMedia`, Media Foundation; docs/spec/movie-export.md), are done;
+16.3c, QuickTime Reference movies, is next.
 
 ## 6. Immediate next steps
 
