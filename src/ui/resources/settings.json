@@ -178,7 +178,7 @@
           "options": [
             {"key": "splitModePlay", "type": "choice", "label": "Split Mode Play", "default": "split", "page": 1160,
              "choices": [{"value": "split", "label": "Quad or Nine Split"}, {"value": "fullscreen", "label": "Fullscreen"}]},
-            {"key": "clientMonitor", "type": "choice", "label": "MultiCam Mode Client Monitor", "default": "off", "page": 1161, "later": true,
+            {"key": "clientMonitor", "type": "choice", "label": "MultiCam Mode Client Monitor", "default": "off", "page": 1161,
              "choices": [{"value": "off", "label": "Off"}, {"value": "split", "label": "Quad or Nine Split"}, {"value": "linecut", "label": "Linecut"}]},
             {"key": "splitTrack", "type": "choice", "label": "Show Track in Split View When Playing", "default": "monitored", "page": 1161,
              "choices": [{"value": "v1", "label": "V1"}, {"value": "monitored", "label": "Monitored track"}]}
@@ -740,7 +740,7 @@
              "choices": [{"value": "dv25", "label": "DV25"}, {"value": "itu601", "label": "ITU 601"}]},
             {"key": "ntscHasSetup", "type": "bool", "label": "NTSC Has Setup", "default": true, "page": 1192},
             {"key": "windowsFileNames", "type": "bool", "label": "Use Windows compatible file names", "default": true, "page": 1192, "always": true},
-            {"key": "generateLtc", "type": "bool", "label": "Generate LTC on Playback", "default": false, "page": 1192, "later": true},
+            {"key": "generateLtc", "type": "bool", "label": "Generate LTC on Playback", "default": false, "page": 1192},
             {"key": "lowerEditTimebase", "type": "bool", "label": "Project Default: Use lower edit timebase in high frame rate projects.", "default": false, "page": 1192}
           ]
         }
@@ -1217,7 +1217,7 @@
           "options": [
             {"key": "openGl", "type": "choice", "style": "menu", "label": "Open GL Hardware Preview DVE effects with", "default": "hardware", "page": 1224,
              "choices": [{"value": "hardware", "label": "Open GL board"}, {"value": "software", "label": "Software OpenGL"}]},
-            {"key": "confidenceView", "type": "bool", "label": "Enable Confidence View", "default": false, "page": 1224, "later": true},
+            {"key": "confidenceView", "type": "bool", "label": "Enable Confidence View", "default": false, "page": 1224},
             {"key": "highQualityScaling", "type": "bool", "label": "High-Quality Scaling for Real-Time Decode", "default": true, "page": 1224},
             {"key": "enhancedPrecision", "type": "bool", "label": "Use Enhanced Precision in Viewer Calculations", "default": false, "page": 1224, "later": true},
             {"key": "bypassFrameFlex", "type": "bool", "label": "Bypass Framing & LUT FX in performance-critical modes", "default": true, "page": 1224},

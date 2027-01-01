@@ -42,4 +42,17 @@ public:
     virtual std::unique_ptr<VideoOutputSession> open(const std::string& id, std::string* error) = 0;
 };
 
+// What a session can do beside the pictures, for hardware that embeds ancillary data (16.5c): a session that implements
+// this too is told the timecode of each frame it shows. "If Generate LTC on Playback is selected, playback from the record
+// monitor, or digital cut, will embed sequence time code into the ancillary data stream ... as ATC-LTC and ATC-VITC1, and
+// in interleaved formats, ATC-VITC2" (Editing Guide p.1192). A separate interface, so sessions built before it still load.
+class VideoOutputAncillary {
+public:
+    virtual ~VideoOutputAncillary() = default;
+    // The timecode ("01:00:00:00", ';' before the frames when drop frame) embedded with the frames shown from now on.
+    virtual void setTimecode(const std::string& timecode, bool interlaced) = 0;
+    // No timecode embedded (Source monitor playback, the option off).
+    virtual void clearTimecode() = 0;
+};
+
 } // namespace lumenis::ext

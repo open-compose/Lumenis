@@ -1867,6 +1867,57 @@
     </message>
 </context>
 <context>
+    <name>VideoInput</name>
+    <message>
+        <source>Black</source>
+        <translation type="unfinished">Schwarz</translation>
+    </message>
+    <message>
+        <source>Y Gain</source>
+        <translation type="unfinished">Y-Verstärkung</translation>
+    </message>
+    <message>
+        <source>RY Gain</source>
+        <translation type="unfinished">RY-Verstärkung</translation>
+    </message>
+    <message>
+        <source>BY Gain</source>
+        <translation type="unfinished">BY-Verstärkung</translation>
+    </message>
+    <message>
+        <source>Gain</source>
+        <translation type="unfinished">Gain</translation>
+    </message>
+    <message>
+        <source>Sat</source>
+        <translation type="unfinished">Sät</translation>
+    </message>
+    <message>
+        <source>Hue</source>
+        <translation type="unfinished">Farbton</translation>
+    </message>
+    <message>
+        <source>HD-SDI</source>
+        <translation type="unfinished">HD-SDI</translation>
+    </message>
+    <message>
+        <source>Composite</source>
+        <translation type="unfinished">Composite</translation>
+    </message>
+    <message>
+        <source>Component</source>
+        <translation type="unfinished">Komponente</translation>
+    </message>
+    <message>
+        <source>S-Video</source>
+        <translation type="unfinished">S-Video</translation>
+    </message>
+    <message>
+        <source>SDI</source>
+        <translation type="unfinished">SDI</translation>
+    </message>
+</context>
+<context>
     <name>binColumns</name>
     <message>
         <source>Name</source>
@@ -9490,6 +9541,14 @@ Erstellungsdatum: %4</translation>
         <source>Log</source>
         <translation type="unfinished">Log</translation>
     </message>
+    <message>
+        <source>Video Input</source>
+        <translation type="unfinished">Videoeingang</translation>
+    </message>
+    <message>
+        <source>Video Input Tool</source>
+        <translation type="unfinished">Videoeingangs-Tool</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ChangeSampleRateDialog</name>
@@ -16747,6 +16806,14 @@ Sollen sie im Hintergrund nach %1 transkodiert werden? Jeder Clip spielt dann se
             <numerusform>Insert Edit Export: %n Abschnitte von %1 ersetzt.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Video Input Tool</source>
+        <translation type="unfinished">Videoeingangs-Tool</translation>
+    </message>
+    <message>
+        <source>Video Input: the settings for %1 cannot be saved in the project.</source>
+        <translation type="unfinished">Videoeingang: Die Einstellungen für %1 können nicht im Projekt gespeichert werden.</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -22711,6 +22778,73 @@ Mediendateien werden nicht gelöscht.</translation>
     <message>
         <source>Mount All</source>
         <translation type="unfinished">Alle einbinden</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::VideoInputTool</name>
+    <message>
+        <source>Waveform</source>
+        <translation type="unfinished">Wellenform</translation>
+    </message>
+    <message>
+        <source>Waveform Monitor</source>
+        <translation type="unfinished">Waveform-Monitor</translation>
+    </message>
+    <message>
+        <source>Vectorscope</source>
+        <translation type="unfinished">Vektorskop</translation>
+    </message>
+    <message>
+        <source>Vectorscope Monitor</source>
+        <translation type="unfinished">Vektorskop-Monitor</translation>
+    </message>
+    <message>
+        <source>Input</source>
+        <translation type="unfinished">Eingang</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation type="unfinished">Einstellungen</translation>
+    </message>
+    <message>
+        <source>Save for Tape</source>
+        <translation type="unfinished">Für Band speichern</translation>
+    </message>
+    <message>
+        <source>Save for Tape %1</source>
+        <translation type="unfinished">Für Band %1 speichern</translation>
+    </message>
+    <message>
+        <source>Waveform and Vectorscope monitor</source>
+        <translation type="unfinished">Waveform- und Vektorskop-Monitor</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation type="unfinished">Zeile</translation>
+    </message>
+    <message>
+        <source>100% Bars</source>
+        <translation type="unfinished">100%-Farbbalken</translation>
+    </message>
+    <message>
+        <source>SignalLock</source>
+        <translation type="unfinished">SignalLock</translation>
+    </message>
+    <message>
+        <source>Professional</source>
+        <translation type="unfinished">Professionell</translation>
+    </message>
+    <message>
+        <source>Consumer</source>
+        <translation type="unfinished">Consumer</translation>
+    </message>
+    <message>
+        <source>The levels of a digital input cannot be adjusted here: adjust them at the deck.</source>
+        <translation type="unfinished">Die Pegel eines digitalen Eingangs können hier nicht eingestellt werden: Stellen Sie sie am Deck ein.</translation>
+    </message>
+    <message>
+        <source>Factory preset for %1</source>
+        <translation type="unfinished">Werksvoreinstellung für %1</translation>
     </message>
 </context>
 <context>

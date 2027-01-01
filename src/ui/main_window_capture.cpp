@@ -5,6 +5,8 @@
 #include "lumenis/ui/main_window.h"
 
 #include "lumenis/media/capture.h"
+#include "lumenis/media/video_input.h"
+#include "lumenis/ext/video_input.h"
 #include "lumenis/media/link.h"
 #include "lumenis/media/managed.h"
 #include "lumenis/model/capture_log.h"
@@ -15,6 +17,11 @@
 #include "lumenis/ui/capture_dialogs.h"
 #include "lumenis/ui/capture_tool.h"
 #include "lumenis/ui/deck_controller.h"
+#include "lumenis/ui/video_input_tool.h"
+#include "lumenis/ui/video_output_tool.h"
+#include "lumenis/ext/video_output.h"
+#include "lumenis/core/timecode.h"
+#include "lumenis/ui/settings.h"
 #include "lumenis/ui/panels.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/media_frames.h"
@@ -23,7 +30,10 @@
 
 #include <QApplication>
 #include <QInputDialog>
+#include <QDir>
 #include <QFile>
+#include <QJsonDocument>
+#include <QSaveFile>
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -109,8 +119,19 @@ std::optional<model::BinItem> MainWindow::captureFromTool() {
     request.video = captureTool_->videoSelected();
     request.audio = captureTool_->audioSelected();
     request.keepOnCancel = onTheFly;
-    request.progress = [&](double part) {
-        captureTool_->showFrame(in + static_cast<std::int64_t>(part * static_cast<double>(out - in)));
+    request.adjust = videoInputAdjust(videoInputLevels_);
+    // Enable Confidence View: "Displays the video in the client monitor while you are capturing. Deselect this option for
+    // better performance" (p.1224).
+    const bool confidence = settings_->flag(QStringLiteral("Video Display"), QStringLiteral("confidenceView"));
+    request.progress = [&, confidence](double part) {
+        const std::int64_t at = in + static_cast<std::int64_t>(part * static_cast<double>(out - in));
+        if (confidence) {
+            captureTool_->showFrame(at);
+            if (ext::VideoOutputSession* session = videoOutput_->session()) {
+                const QImage frame = captureTool_->currentFrame().convertToFormat(QImage::Format_RGBA8888);
+                if (!frame.isNull()) session->showFrame(frame.constBits(), frame.width(), frame.height(), static_cast<int>(frame.bytesPerLine()));
+            }
+        }
         QCoreApplication::processEvents();
         return !captureTool_->stopRequested();
     };
@@ -169,6 +190,129 @@ std::optional<model::BinItem> MainWindow::logFromTool() {
     captureTool_->setMarkIn(std::nullopt);
     captureTool_->setMarkOut(std::nullopt);
     return clip;
+}
+
+// ---------------------------------------------------------------- Video Input tool (p.161-167, p.1225)
+
+std::function<QImage(const QImage&)> MainWindow::videoInputAdjust(const model::VideoInputLevels& levels) const {
+    if (cardTakesLevels_ || levels.isIdentity()) return {};
+    return [levels](const QImage& frame) { return media::applyVideoInput(frame, levels); };
+}
+
+void MainWindow::useVideoInputLevels(const model::VideoInputLevels& levels) {
+    videoInputLevels_ = levels;
+    if (videoInput_->levels() != levels) videoInput_->setLevels(levels);
+    // A card applies them as it digitises; otherwise they are applied to the frames.
+    ext::VideoInputLevels card;
+    card.input = levels.input.toStdString();
+    for (auto it = levels.values.constBegin(); it != levels.values.constEnd(); ++it) card.values[it.key().toStdString()] = it.value().toDouble();
+    card.bars100 = levels.bars100;
+    card.consumer = levels.consumer;
+    cardTakesLevels_ = false;
+    for (const auto& provider : providers_.usable<ext::VideoInputProvider>()) cardTakesLevels_ = provider->setLevels(card) || cardTakesLevels_;
+    captureTool_->setPictureAdjust(videoInputAdjust(levels));
+}
+
+std::optional<model::VideoInputLevels> MainWindow::savedVideoInput(const QString& tape) const {
+    if (!project_ || tape.isEmpty()) return std::nullopt;
+    QFile f(QDir(project_->folder).filePath(QStringLiteral("VideoInput.json")));
+    if (!f.open(QIODevice::ReadOnly)) return std::nullopt;
+    const QJsonObject tapes = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("tapes")).toObject();
+    if (!tapes.contains(tape)) return std::nullopt;
+    model::VideoInputLevels l = model::VideoInputLevels::fromJson(tapes.value(tape).toObject());
+    // "Video Input settings do not restore the source format" (p.166): the project's stays.
+    l.input = videoInputLevels_.input;
+    return l;
+}
+
+void MainWindow::saveVideoInput(const QString& tape, const model::VideoInputLevels& levels) {
+    if (!project_ || tape.isEmpty()) return;
+    const QString path = QDir(project_->folder).filePath(QStringLiteral("VideoInput.json"));
+    QJsonObject doc;
+    if (QFile f(path); f.open(QIODevice::ReadOnly)) doc = QJsonDocument::fromJson(f.readAll()).object();
+    QJsonObject tapes = doc.value(QStringLiteral("tapes")).toObject();
+    tapes.insert(tape, levels.toJson());
+    doc.insert(QStringLiteral("tapes"), tapes);
+    doc.insert(QStringLiteral("input"), levels.input);
+    QSaveFile out(path);
+    if (!out.open(QIODevice::WriteOnly)) {
+        reportFailure(this, tr("Video Input: the settings for %1 cannot be saved in the project.").arg(tape));
+        return;
+    }
+    out.write(QJsonDocument(doc).toJson());
+    if (!out.commit()) reportFailure(this, tr("Video Input: the settings for %1 cannot be saved in the project.").arg(tape));
+}
+
+void MainWindow::openVideoInputTool() {
+    if (!project_) {
+        QApplication::beep();
+        return;
+    }
+    const auto& f = project_->settings.format;
+    const double fps = f.editRate.toDouble();
+    const bool pal = std::abs(fps - 25.0) < 0.01 || std::abs(fps - 50.0) < 0.01;
+    videoInput_->setFormat(f.height > 576, pal);
+    // The project's input: from VideoInput.json once saved.
+    if (QFile file(QDir(project_->folder).filePath(QStringLiteral("VideoInput.json"))); file.open(QIODevice::ReadOnly)) {
+        const QString input = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("input")).toString();
+        if (!input.isEmpty() && videoInputLevels_.input != input && videoInputLevels_.values.isEmpty()) videoInputLevels_.input = input;
+    }
+    const QString tape = captureTool_->tapeName();
+    const auto saved = savedVideoInput(tape);
+    useVideoInputLevels(saved ? *saved : videoInputLevels_);
+    videoInput_->setLevels(videoInputLevels_);
+    videoInput_->setTape(tape);
+    videoInput_->setFrame(captureTool_->currentFrame());
+    showTool(QStringLiteral("VideoInput"));
+}
+
+// ---------------------------------------------------------------- The client monitor (16.5c)
+
+QImage MainWindow::sendClientMonitor() {
+    if (!project_ || !videoOutput_) return {};
+    // The device opens with the Video Output tool, or here the first time there is something to show.
+    if (!videoOutput_->isAvailable() && !outputLooked_) {
+        outputLooked_ = true;
+        const auto providers = providers_.usable<ext::VideoOutputProvider>();
+        if (!providers.empty()) videoOutput_->setDevices(providers);
+    }
+    ext::VideoOutputSession* session = videoOutput_->session();
+    if (!session) return {};
+    const QSize size(project_->settings.format.width, project_->settings.format.height);
+    MonitorId monitor = composer_->activeMonitor();
+    QImage frame;
+    if (composer_->multiCameraMode() && monitor == MonitorId::Source) {
+        // "Off: Disables the client monitor during playback of group clips ... Quad or Nine Split: Allows the client
+        // monitor to display group clips ... Linecut: ... a playback of the edited multicamera sequence" (p.1161).
+        const QString mode = settings_->text(QStringLiteral("Composer"), QStringLiteral("clientMonitor"));
+        if (mode == QLatin1String("split")) frame = multiCamPicture(size, nullptr);
+        else if (mode == QLatin1String("linecut")) {
+            monitor = MonitorId::Record;
+            frame = composer_->picture(MonitorId::Record, size);
+        } else if (composer_->isPlaying()) {
+            return {};
+        } else {
+            frame = composer_->picture(monitor, size);
+        }
+    } else {
+        frame = composer_->picture(monitor, size);
+    }
+    if (frame.isNull()) return {};
+    // Generate LTC on Playback: the Record monitor's sequence timecode with each frame; "Playback from the Source monitor
+    // ... is not affected by this setting" (p.1192).
+    if (auto* ancillary = dynamic_cast<ext::VideoOutputAncillary*>(session)) {
+        const model::LoadedClip* record = composer_->state(MonitorId::Record).current();
+        if (settings_->flag(QStringLiteral("General"), QStringLiteral("generateLtc")) && monitor == MonitorId::Record && record) {
+            const TimecodeFormat f = model::timecodeFormatOf(record->item);
+            const Timecode tc(model::startFrameOf(record->item) + composer_->state(MonitorId::Record).position(), f);
+            ancillary->setTimecode(tc.toString(), project_->settings.format.scan == ScanMode::Interlaced);
+        } else {
+            ancillary->clearTimecode();
+        }
+    }
+    const QImage rgba = frame.convertToFormat(QImage::Format_RGBA8888);
+    session->showFrame(rgba.constBits(), rgba.width(), rgba.height(), static_cast<int>(rgba.bytesPerLine()));
+    return rgba;
 }
 
 // ---------------------------------------------------------------- Deck Controller (p.94-95)
@@ -444,6 +588,8 @@ int MainWindow::runBatchCapture(const QString& binId, const QStringList& itemIds
                 if (t.startsWith(QLatin1Char('A'))) request.audio << t.mid(1).toInt();
             }
             request.master = model::mobIdOf(clip);
+            // Each tape's saved Video Input levels, else the current ones (p.166).
+            request.adjust = videoInputAdjust(savedVideoInput(tape).value_or(videoInputLevels_));
             request.progress = [&](double part) {
                 progress.setValue(static_cast<int>((index + part) / static_cast<double>(total) * 1000));
                 QCoreApplication::processEvents();

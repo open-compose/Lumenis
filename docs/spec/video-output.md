@@ -49,7 +49,8 @@ says so. AJA and Blackmagic devices come as modules (7.3c).
 ## Not yet
 
 Direct Out, Stereo Mix Tracks and 16-channel output (hardware channels),
-Generate LTC On Playback and LTC out during preroll (an LTC OUT connector, 7.3c),
+LTC out during preroll (an LTC OUT connector, 7.3c; Generate LTC On Playback goes to the device with the client monitor's
+frames, docs/spec/capture.md),
 recording bars and tone directly to a deck (p.925), the Test_Patterns files to
 import (p.222).
 

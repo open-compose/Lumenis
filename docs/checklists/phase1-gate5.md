@@ -277,7 +277,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Timecode Window |  | p.389 | works | ☐ | | |
 | Timeline Clip Notes |  | p.484 | works | ☐ | | |
 | Transcript Tool |  | p.442 | works | ☐ | | |
-| Video Input Tool |  | p.161 | *later* | ☐ | | |
+| Video Input Tool |  | p.161 | works | ☐ | | |
 | Video Output Tool |  | p.910 | works | ☐ | | |
 | Title Designer |  | p.303 | works | ☐ | | |
 | Color Info Tool |  | p.697 | works | ☐ | | |
@@ -347,6 +347,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 243 menu commands, 228 of them working with a project open; the
+* 243 menu commands, 229 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

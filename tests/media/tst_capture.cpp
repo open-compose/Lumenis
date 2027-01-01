@@ -6,6 +6,7 @@
 #include "lumenis/media/media.h"
 #include "lumenis/media/tape_deck.h"
 #include "lumenis/model/capture_log.h"
+#include "lumenis/media/video_input.h"
 
 #include <QDir>
 #include <QImage>
@@ -140,6 +141,47 @@ private slots:
         request.video = false;
         QVERIFY(!captureClip(*deck, request, creation, &error));
         setTapeDeckFolders({});
+    }
+
+    // The Video Input tool's levels in software (p.161-165): the sliders each input has, Black and Gain on luma, Sat and
+    // Hue on chroma, component gains; SDI and the presets change nothing; the levels kept as JSON.
+    void videoInputLevels() {
+        QCOMPARE(model::videoInputSliders(QStringLiteral("Composite"), false).size(), 4);
+        QCOMPARE(model::videoInputSliders(QStringLiteral("Composite"), true).size(), 3); // no Hue for PAL
+        QCOMPARE(model::videoInputSliders(QStringLiteral("Component"), false).size(), 4);
+        QVERIFY(model::videoInputSliders(QStringLiteral("SDI"), false).isEmpty());
+        QCOMPARE(model::videoInputs(true), QStringList{QStringLiteral("HD-SDI")});
+        QImage grey(8, 8, QImage::Format_RGB32);
+        grey.fill(qRgb(100, 100, 100));
+        QImage red(8, 8, QImage::Format_RGB32);
+        red.fill(qRgb(200, 40, 40));
+        model::VideoInputLevels l;
+        QVERIFY(l.isIdentity());
+        QCOMPARE(media::applyVideoInput(grey, l), grey);
+        l.values.insert(QStringLiteral("gain"), 120.0);
+        QCOMPARE(qRed(media::applyVideoInput(grey, l).pixel(0, 0)), 120);
+        l.values.insert(QStringLiteral("black"), 10.0); // +10 IRE: a tenth of the range
+        QCOMPARE(qRed(media::applyVideoInput(grey, l).pixel(0, 0)), std::min(255, 120 + 26));
+        // Saturation 0 leaves the luma's grey.
+        model::VideoInputLevels flat;
+        flat.values.insert(QStringLiteral("saturation"), 0.0);
+        const QRgb p = media::applyVideoInput(red, flat).pixel(0, 0);
+        QVERIFY(std::abs(qRed(p) - qGreen(p)) <= 1 && std::abs(qGreen(p) - qBlue(p)) <= 1);
+        // Hue turns the colour.
+        model::VideoInputLevels hue;
+        hue.values.insert(QStringLiteral("hue"), 30.0);
+        QVERIFY(media::applyVideoInput(red, hue).pixel(0, 0) != red.pixel(0, 0));
+        // Component: RY Gain on Cr only.
+        model::VideoInputLevels comp;
+        comp.input = QStringLiteral("Component");
+        comp.values.insert(QStringLiteral("ryGain"), 50.0);
+        QVERIFY(qRed(media::applyVideoInput(red, comp).pixel(0, 0)) < 200);
+        // SDI: nothing to adjust.
+        model::VideoInputLevels sdi = l;
+        sdi.input = QStringLiteral("SDI");
+        QCOMPARE(media::applyVideoInput(grey, sdi), grey);
+        l.bars100 = true;
+        QCOMPARE(model::VideoInputLevels::fromJson(l.toJson()), l);
     }
 
     // Modify Pulldown Phase (p.126-127, p.209-210): A B X C D over five video frames from the phase of timecodes ending in 0

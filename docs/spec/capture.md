@@ -89,14 +89,45 @@ frame works too). The clip's TC 30 column is used when it has one, else Start fo
 media are refused ("you must first unlink the clips", p.127), as is a clip starting on an X frame (p.210). We have no Film
 and 24p setting, so the dialog starts at A.
 
+## Video Input (p.161-167, p.1225; 16.5c)
+
+Tools > Video Input Tool and the Capture tool's Video Input button open the Video Input tool (`src/ui/video_input_tool.*`,
+the "VideoInput" panel; `MainWindow::openVideoInputTool`): the **Input** menu (Composite, Component, S-Video, SDI for SD
+projects, HD-SDI for HD), the **Waveform** and **Vectorscope** monitors of the Capture tool's picture as the levels make
+it, with the **Line** slider choosing the Waveform's line (p.164), the **sliders** with their **preset buttons**, **100%
+Bars**, **SignalLock** (Professional or Consumer) and the **Settings** menu's Save for Tape. The sliders (`model::
+videoInputSliders`): Black (IRE), Gain, Sat and Hue for Composite and S-Video (no Hue for PAL, p.164), Black, Y Gain, RY
+Gain and BY Gain for Component, none for SDI and HD-SDI ("you cannot adjust levels", p.161). A preset button is lit at the
+factory level; moving the slider puts it out; clicking an unlit one brings the factory level, clicking a lit one the last
+manual value (p.162).
+
+The levels (`model::VideoInputLevels`) are kept per tape in the project's `VideoInput.json` and brought back when the tape
+is chosen in Select Tape ("Saved settings are restored each time you select the same tape", p.166); the input is the
+project's and is not restored with them. A capture card module applies them itself through `ext::VideoInputProvider`
+(`src/ext/include/lumenis/ext/video_input.h`); without one they are applied to each captured frame in software
+(`media::applyVideoInput`: luma by Gain and Black, chroma by Sat or the component gains, turned by Hue), and the Capture
+tool's picture shows them. Batch Capture uses each tape's saved levels.
+
+## The client monitor (16.5c)
+
+The frame the monitors show goes to the video output device (the Video Output tool's, 7.3b), as the Client monitor
+(`MainWindow::sendClientMonitor`, on every change of the Composer): the active monitor's picture at the project's raster.
+In MultiCamera mode the Composer setting's **MultiCam Mode Client Monitor** (p.1161) decides: Off sends nothing while
+playing, Quad or Nine Split the split, Linecut the Record monitor's sequence. With the General setting's **Generate LTC on
+Playback** (p.1192) a device that embeds ancillary data (`ext::VideoOutputAncillary`, a separate interface so earlier
+modules still load) gets the Record monitor's sequence timecode with each frame, and none for the Source monitor. The Video
+Display setting's **Enable Confidence View** (p.1224) shows the tape in the Capture tool and on the device while capturing;
+off, neither is updated, "for better performance". Use Enhanced Precision in Viewer Calculations stays dimmed: it acts only
+at Full Quality 10-bit, which needs input/output hardware (p.404).
+
 ## Not yet
 
 Deck Configuration (p.141-143), Autocapture,
-Frame Chase, Alternate Source Capture, Quick Record, scheduled captures, capture to the Timeline, Confidence View, the
-Video Input tool, Generate LTC on Playback and the MultiCam client monitor: 16.5's later parts (ROADMAP). Insert Edit
-Export is in docs/spec/movie-export.md.
+Frame Chase, Alternate Source Capture, Quick Record, scheduled captures and capture to the Timeline (their own decks and
+services). Insert Edit Export is in docs/spec/movie-export.md.
 
 Tests: `tst_capture` (the folder tape read back, black where blank, a capture's frames, channel, Start and Tape, stopping
 on the fly), `tst_capture_ui` (the tool's deck, tape, marks and duration, a capture and a logged clip into the bin, Batch
 Capture from two decks with Mounted, Offline media only, Decompose with handles into a new sequence and Batch Capture of its
-clip, the Deck Controller and J-K-L, Modify Pulldown Phase), `tst_capture pulldownPhase`.
+clip, the Deck Controller and J-K-L, the Video Input tool's presets, levels on a capture and per tape, Modify Pulldown
+Phase), `tst_capture pulldownPhase`/`videoInputLevels`, `tst_video_output clientMonitor`.

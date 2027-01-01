@@ -18,6 +18,7 @@ add_library(lumenis_model STATIC
     sync_clips.cpp
     shot_log.cpp
     capture_log.cpp
+    video_input.cpp
     shown_names.cpp
     automation.cpp
     auto_sequence.cpp
@@ -91,6 +92,7 @@ add_library(lumenis_model STATIC
     include/lumenis/model/sync_clips.h
     include/lumenis/model/shot_log.h
     include/lumenis/model/capture_log.h
+    include/lumenis/model/video_input.h
     include/lumenis/model/shown_names.h
     include/lumenis/model/automation.h
     include/lumenis/model/auto_sequence.h

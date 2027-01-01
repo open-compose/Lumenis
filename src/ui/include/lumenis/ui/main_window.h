@@ -29,6 +29,7 @@
 #include "lumenis/model/script_sync.h"
 #include "lumenis/ui/batch_import_dialog.h"
 #include "lumenis/ui/capture_dialogs.h"
+#include "lumenis/model/video_input.h"
 #include "lumenis/ext/capture_deck.h"
 #include "lumenis/ui/update_check.h"
 #include "lumenis/ui/background_services.h"
@@ -144,6 +145,7 @@ class AudioPunchInTool;
 class DigitalCutTool;
 class CaptureTool;
 class DeckController;
+class VideoInputTool;
 class BinDocument;
 class VideoOutputTool;
 class ExportCaptionsDialog;
@@ -538,6 +540,18 @@ public:
     int modifyPulldownPhase();
     // Tools > New Deck Controller (p.94-95): a new Deck Controller window on the play decks; the open ones, for tests.
     DeckController* newDeckController();
+    // Tools > Video Input Tool (p.161-167; 16.5c): the levels for the Capture tool's tape (saved for it, else the last
+    // used), its picture in the monitors. The levels go to a card's ext::VideoInputProvider, else onto captured frames.
+    void openVideoInputTool();
+    VideoInputTool& videoInputTool() { return *videoInput_; }
+    // The levels saved for a tape in the project (VideoInput.json), and saving them.
+    std::optional<model::VideoInputLevels> savedVideoInput(const QString& tape) const;
+    void saveVideoInput(const QString& tape, const model::VideoInputLevels& levels);
+    // The client monitor (16.5c): the frame the monitors show now, on the video output device when there is one: the
+    // active monitor's picture, in MultiCamera mode as the Composer setting's MultiCam Mode Client Monitor says (Off,
+    // Quad or Nine Split, Linecut; p.1161), with the Record monitor's sequence timecode when Generate LTC on Playback is
+    // on (p.1192). Returns the frame sent (null when nothing was).
+    QImage sendClientMonitor();
     QList<DeckController*> deckControllers() const;
     // Tests: the phase chosen instead of the dialog (a null QChar cancels).
     void setPulldownPhaseHook(std::function<QChar()> hook) { pulldownPhaseHook_ = std::move(hook); }
@@ -1595,6 +1609,12 @@ private:
     AudioPunchInTool* audioPunchIn_ = nullptr;
     DigitalCutTool* digitalCut_ = nullptr;
     CaptureTool* captureTool_ = nullptr;
+    VideoInputTool* videoInput_ = nullptr;
+    model::VideoInputLevels videoInputLevels_;
+    bool cardTakesLevels_ = false; // an ext::VideoInputProvider applies them
+    bool outputLooked_ = false;    // the video output devices were looked for (sendClientMonitor)
+    std::function<QImage(const QImage&)> videoInputAdjust(const model::VideoInputLevels& levels) const;
+    void useVideoInputLevels(const model::VideoInputLevels& levels);
     VideoOutputTool* videoOutput_ = nullptr;
     bool digitalCutHalted_ = false;
     TitleToolWindow::FontStore::Ask fontReplacementAsk_;

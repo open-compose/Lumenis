@@ -116,6 +116,7 @@
 #include "lumenis/ui/group_clips_dialog.h"
 #include "lumenis/ui/sync_clips_dialog.h"
 #include "lumenis/ui/capture_tool.h"
+#include "lumenis/ui/video_input_tool.h"
 #include "lumenis/ui/digital_cut_tool.h"
 #include "lumenis/ui/export_device_dialog.h"
 #include "lumenis/ui/export_volume_dialog.h"
@@ -1984,6 +1985,8 @@ void MainWindow::createTools() {
     connect(timeline_, &Timeline::editTitleRequested, this, [this](const model::SegmentRef& ref) { editTitleInSequence(ref); });
     connect(timeline_, &Timeline::sourceSettingsRequested, this, [this](const model::SegmentRef& ref) { sourceSettingsForSegment(ref); });
     connect(composer_, &Composer::changed, this, [this] { checkTitleTemplate(); });
+    // The client monitor follows the monitors (16.5c).
+    connect(composer_, &Composer::changed, this, [this] { sendClientMonitor(); });
     // AutoStabilize "Opens the Effect Editor (if necessary) and the Tracking window", then tracks (FX Guide p.277).
     // After the drop or double-click that applied the effect has finished.
     connect(timeline_, &Timeline::autoStabilizeRequested, this, [this](const QString& track, std::int64_t frame) {
@@ -2232,6 +2235,17 @@ void MainWindow::createTools() {
     connect(captureTool_, &CaptureTool::checkDecksRequested, this, [this] {
         captureTool_->setDecks(providers_.usable<ext::CaptureDeckProvider>());
     });
+    connect(captureTool_, &CaptureTool::videoInputToolRequested, this, [this] { openVideoInputTool(); });
+    // A tape chosen brings back the Video Input levels saved for it (p.166).
+    connect(captureTool_, &CaptureTool::tapeChosen, this, [this](const QString& tape) {
+        if (const auto saved = savedVideoInput(tape)) useVideoInputLevels(*saved);
+        videoInput_->setTape(tape);
+    });
+    videoInput_ = new VideoInputTool;
+    panels_->addPanel(new Panel(QStringLiteral("VideoInput"), tr("Video Input Tool"), videoInput_));
+    connect(videoInput_, &VideoInputTool::levelsChanged, this, [this](const model::VideoInputLevels& l) { useVideoInputLevels(l); });
+    connect(videoInput_, &VideoInputTool::saveForTapeRequested, this,
+            [this](const QString& tape) { saveVideoInput(tape, videoInput_->levels()); });
     // File > Output > Digital Cut (7.3a; docs/spec/digital-cut.md).
     digitalCut_ = new DigitalCutTool;
     panels_->addPanel(new Panel(QStringLiteral("DigitalCut"), tr("Digital Cut"), digitalCut_));
@@ -10067,6 +10081,7 @@ void MainWindow::installPanelHandlers() {
     handle("file.output.insert_edit_export", [this] { insertEditExport(); });
     handle("clip.modify.modify_pulldown_phase", [this] { modifyPulldownPhase(); });
     handle("tools.new_deck_controller", [this] { newDeckController(); });
+    handle("tools.video_input_tool", [this] { openVideoInputTool(); });
     handle("clip.decompose", [this] { decomposeSelection(); });
     handle("file.input.tape_capture", [this] { openCaptureTool(); });
     handle("bin.go_to_capture_mode", [this] { openCaptureTool(); });

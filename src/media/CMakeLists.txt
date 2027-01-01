@@ -57,6 +57,7 @@ add_library(lumenis_media STATIC
     windows_media.cpp
     qt_reference.cpp
     capture.cpp
+    video_input.cpp
     xdcam_disk.cpp
     as11.cpp
     dcp.cpp
@@ -115,6 +116,7 @@ add_library(lumenis_media STATIC
     include/lumenis/media/movie_export.h
     include/lumenis/media/qt_reference.h
     include/lumenis/media/capture.h
+    include/lumenis/media/video_input.h
     include/lumenis/media/xdcam_disk.h
     include/lumenis/media/as11.h
     include/lumenis/media/tape_deck.h

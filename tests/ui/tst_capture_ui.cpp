@@ -15,6 +15,7 @@
 #include "lumenis/ui/capture_tool.h"
 #include "lumenis/ui/command_registry.h"
 #include "lumenis/ui/deck_controller.h"
+#include "lumenis/ui/video_input_tool.h"
 #include "lumenis/ui/composer.h"
 #include "lumenis/ui/main_window.h"
 #include "lumenis/ui/settings.h"
@@ -248,6 +249,45 @@ private slots:
         QVERIFY(tool.playingBackward());
         QTest::keyClick(&tool, Qt::Key_K);
         QVERIFY(!tool.playing());
+
+        // Tools > Video Input Tool: the tape's picture in the monitors, the presets, levels applied to a capture, saved
+        // for the tape and brought back when the tape is chosen.
+        QAction* videoInputAction = commands.action(QStringLiteral("tools.video_input_tool"));
+        QVERIFY(videoInputAction && videoInputAction->isEnabled());
+        tool.setLogMode(false);
+        tool.cue(hour + 5);
+        videoInputAction->trigger();
+        VideoInputTool& vit = window.videoInputTool();
+        QCOMPARE(vit.levels().input, QStringLiteral("Composite"));
+        vit.showWaveform(true);
+        QVERIFY(!vit.monitorImage().isNull());
+        vit.showVectorscope(true);
+        QVERIFY(!vit.waveformShown() && !vit.monitorImage().isNull());
+        QVERIFY(vit.presetLit(QStringLiteral("gain")));
+        vit.setValue(QStringLiteral("gain"), 130.0);
+        QVERIFY(!vit.presetLit(QStringLiteral("gain")));
+        vit.togglePreset(QStringLiteral("gain")); // back to the factory preset
+        QVERIFY(vit.presetLit(QStringLiteral("gain")));
+        vit.togglePreset(QStringLiteral("gain")); // back to the last manual value
+        QCOMPARE(vit.levels().value(QStringLiteral("gain")), 130.0);
+        emit vit.saveForTapeRequested(QStringLiteral("A001"));
+        // Captured with the levels: brighter than the tape.
+        tool.setMarkIn(hour + 5);
+        tool.setMarkOut(hour + 5);
+        tool.setClipName(QStringLiteral("Bright"));
+        const auto bright = window.captureFromTool();
+        QVERIFY(bright);
+        media::FrameCache cache;
+        const QColor raw = colourOf(5);
+        const QColor got = cache.frame(*bright, 0).pixelColor(128, 72);
+        QVERIFY2(got.lightness() > raw.lightness() + 10, qPrintable(QStringLiteral("%1 vs %2").arg(got.lightness()).arg(raw.lightness())));
+        // The factory levels, then the tape chosen again: A001's saved levels come back.
+        vit.togglePreset(QStringLiteral("gain"));
+        QCOMPARE(vit.levels().value(QStringLiteral("gain")), 100.0);
+        emit tool.tapeChosen(QStringLiteral("A001"));
+        QCOMPARE(vit.levels().value(QStringLiteral("gain")), 130.0);
+        QVERIFY(window.savedVideoInput(QStringLiteral("A001")));
+        QVERIFY(!window.savedVideoInput(QStringLiteral("B002")));
 
         // Modify Pulldown Phase: the logged clip Close gets its Pullin; Wide, with media, is refused.
         QAction* pulldown = commands.action(QStringLiteral("clip.modify.modify_pulldown_phase"));

@@ -73,7 +73,8 @@ std::optional<model::BinItem> captureClip(ext::DeckPlayback& deck, const Capture
         }
         if (r.video) {
             const QImage frame(rgba.data(), width, height, width * 4, QImage::Format_RGBA8888);
-            if (!writer.writeVideo(frame.scaled(w.width, w.height))) return fail(writer.lastError());
+            const QImage sized = frame.scaled(w.width, w.height);
+            if (!writer.writeVideo(r.adjust ? r.adjust(sized) : sized)) return fail(writer.lastError());
         }
         if (!channels.isEmpty() && tape.channels > 0) {
             const int samples = static_cast<int>(sound.size() / static_cast<std::size_t>(tape.channels));

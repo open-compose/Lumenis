@@ -1869,6 +1869,57 @@
     </message>
 </context>
 <context>
+    <name>VideoInput</name>
+    <message>
+        <source>Black</source>
+        <translation type="unfinished">Dubh</translation>
+    </message>
+    <message>
+        <source>Y Gain</source>
+        <translation type="unfinished">Gnóthachan Y</translation>
+    </message>
+    <message>
+        <source>RY Gain</source>
+        <translation type="unfinished">Gnóthachan RY</translation>
+    </message>
+    <message>
+        <source>BY Gain</source>
+        <translation type="unfinished">Gnóthachan BY</translation>
+    </message>
+    <message>
+        <source>Gain</source>
+        <translation type="unfinished">Neartú</translation>
+    </message>
+    <message>
+        <source>Sat</source>
+        <translation type="unfinished">Sáith</translation>
+    </message>
+    <message>
+        <source>Hue</source>
+        <translation type="unfinished">Lí</translation>
+    </message>
+    <message>
+        <source>HD-SDI</source>
+        <translation type="unfinished">HD-SDI</translation>
+    </message>
+    <message>
+        <source>Composite</source>
+        <translation type="unfinished">Ilchodach</translation>
+    </message>
+    <message>
+        <source>Component</source>
+        <translation type="unfinished">Comhpháirt</translation>
+    </message>
+    <message>
+        <source>S-Video</source>
+        <translation type="unfinished">S-Video</translation>
+    </message>
+    <message>
+        <source>SDI</source>
+        <translation type="unfinished">SDI</translation>
+    </message>
+</context>
+<context>
     <name>binColumns</name>
     <message>
         <source>Name</source>
@@ -9493,6 +9544,14 @@ Dáta Cruthaithe: %4</translation>
         <source>Log</source>
         <translation type="unfinished">Log</translation>
     </message>
+    <message>
+        <source>Video Input</source>
+        <translation type="unfinished">Ionchur físe</translation>
+    </message>
+    <message>
+        <source>Video Input Tool</source>
+        <translation type="unfinished">Uirlis Ionchuir Físe</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ChangeSampleRateDialog</name>
@@ -16807,6 +16866,14 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
             <numerusform>Insert Edit Export: athsholáthraíodh %n chuid de %1.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Video Input Tool</source>
+        <translation type="unfinished">Uirlis Ionchuir Físe</translation>
+    </message>
+    <message>
+        <source>Video Input: the settings for %1 cannot be saved in the project.</source>
+        <translation type="unfinished">Ionchur físe: ní féidir na socruithe do %1 a shábháil sa tionscadal.</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -22777,6 +22844,73 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>Mount All</source>
         <translation type="unfinished">Feistigh Uile</translation>
+    </message>
+</context>
+<context>
+    <name>lumenis::ui::VideoInputTool</name>
+    <message>
+        <source>Waveform</source>
+        <translation type="unfinished">Tonnchruth</translation>
+    </message>
+    <message>
+        <source>Waveform Monitor</source>
+        <translation type="unfinished">Monatóir tonnfhoirme</translation>
+    </message>
+    <message>
+        <source>Vectorscope</source>
+        <translation type="unfinished">Veicteascóp</translation>
+    </message>
+    <message>
+        <source>Vectorscope Monitor</source>
+        <translation type="unfinished">Monatóir veicteoirscóip</translation>
+    </message>
+    <message>
+        <source>Input</source>
+        <translation type="unfinished">Ionchur</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation type="unfinished">Socruithe</translation>
+    </message>
+    <message>
+        <source>Save for Tape</source>
+        <translation type="unfinished">Sábháil don téip</translation>
+    </message>
+    <message>
+        <source>Save for Tape %1</source>
+        <translation type="unfinished">Sábháil don téip %1</translation>
+    </message>
+    <message>
+        <source>Waveform and Vectorscope monitor</source>
+        <translation type="unfinished">Monatóir tonnfhoirme agus veicteoirscóip</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation type="unfinished">Líne</translation>
+    </message>
+    <message>
+        <source>100% Bars</source>
+        <translation type="unfinished">Barraí 100%</translation>
+    </message>
+    <message>
+        <source>SignalLock</source>
+        <translation type="unfinished">SignalLock</translation>
+    </message>
+    <message>
+        <source>Professional</source>
+        <translation type="unfinished">Gairmiúil</translation>
+    </message>
+    <message>
+        <source>Consumer</source>
+        <translation type="unfinished">Tomhaltóra</translation>
+    </message>
+    <message>
+        <source>The levels of a digital input cannot be adjusted here: adjust them at the deck.</source>
+        <translation type="unfinished">Ní féidir leibhéil ionchuir dhigitigh a choigeartú anseo: coigeartaigh iad ag an deic.</translation>
+    </message>
+    <message>
+        <source>Factory preset for %1</source>
+        <translation type="unfinished">Réamhshocrú monarchan do %1</translation>
     </message>
 </context>
 <context>

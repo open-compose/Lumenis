@@ -30,6 +30,8 @@ struct CaptureRequest {
     bool keepOnCancel = false;
     // Batch Capture (p.179-181): the logged clip's MobID, so the media made is that clip's (MediaCreation::master).
     MobId master;
+    // Each frame as it is captured (the Video Input tool's levels in software, media::applyVideoInput).
+    std::function<QImage(const QImage&)> adjust;
 };
 
 // Reads [in, out] from the deck and makes the clip. Nothing, with the reason in `error`, when the deck fails, the range is

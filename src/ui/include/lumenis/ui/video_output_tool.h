@@ -36,6 +36,8 @@ public:
     // The hardware: the first device of the providers is used. Without any the tool is not available (p.1225).
     void setDevices(std::vector<std::shared_ptr<ext::VideoOutputProvider>> providers);
     bool isAvailable() const { return session_ != nullptr; }
+    // The open device, for the client monitor (MainWindow::sendClientMonitor); null without one.
+    ext::VideoOutputSession* session() const { return session_.get(); }
     // The project's Video Output values: syncLock, sdOutput, hdOutput, hdmiColorSpace, hdmiFormat, crossconvert,
     // downconvert, componentFormat, vbi, testPattern and calibration {slider: {manual, preset}}.
     void setValues(const QJsonObject& values);

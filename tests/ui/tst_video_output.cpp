@@ -4,7 +4,11 @@
 // a named version; the Audio Project setting's Output Gain.
 #include "lumenis/ext/video_output.h"
 #include "lumenis/media/test_patterns.h"
+#include "lumenis/media/media.h"
+#include "lumenis/ui/bin_container.h"
 #include "lumenis/ui/command_registry.h"
+#include "lumenis/ui/composer.h"
+#include "lumenis/ui/timeline.h"
 #include "lumenis/ui/main_window.h"
 #include "lumenis/ui/settings.h"
 #include "lumenis/ui/theme.h"
@@ -26,6 +30,7 @@ namespace {
 
 // What the fake device was told.
 struct Calls {
+    std::string timecode; // Generate LTC on Playback (16.5c); "-" when cleared
     std::string sync;
     std::string signal;
     std::map<std::string, double> calibration;
@@ -33,8 +38,10 @@ struct Calls {
     QImage last;
 };
 
-class FakeSession : public ext::VideoOutputSession {
+class FakeSession : public ext::VideoOutputSession, public ext::VideoOutputAncillary {
 public:
+    void setTimecode(const std::string& tc, bool) override { calls_.timecode = tc; }
+    void clearTimecode() override { calls_.timecode = "-"; }
     explicit FakeSession(Calls& calls) : calls_(calls) {}
     void setSyncSource(const std::string& s) override { calls_.sync = s; }
     void setOutputSignal(const std::string& s) override { calls_.signal = s; }
@@ -163,6 +170,71 @@ private slots:
         QCOMPARE(window.outputGainDb(), 0.0);
         window.settings().setValue(QStringLiteral("Audio Project"), QStringLiteral("outputGain"), -6.0);
         QCOMPARE(window.outputGainDb(), -6.0);
+    }
+
+    // The client monitor (16.5c): the Record monitor's sequence on the output with its timecode when Generate LTC on
+    // Playback is on, none from the Source monitor or with the option off.
+    void clientMonitor() {
+        QTemporaryDir dir;
+        const QString movie = dir.filePath(QStringLiteral("A.mov"));
+        {
+            media::WriterSettings w;
+            w.format = QStringLiteral("mov");
+            w.videoCodec = QStringLiteral("ffv1");
+            w.pixelFormat = QStringLiteral("bgr0");
+            w.width = 64;
+            w.height = 36;
+            w.frameRate = Rational(25);
+            w.startTimecode = QStringLiteral("10:00:00:00");
+            media::MediaWriter writer;
+            QVERIFY(writer.open(movie, w));
+            for (int i = 0; i < 10; ++i) {
+                QImage image(64, 36, QImage::Format_RGBA8888);
+                image.fill(QColor(i * 20, 100, 50));
+                QVERIFY(writer.writeVideo(image));
+            }
+            QVERIFY(writer.finish());
+        }
+        Calls calls;
+        ext::ProviderRegistry providers;
+        providers.add(std::make_shared<FakeProvider>(calls));
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Client"));
+        project.settings.name = QStringLiteral("Client");
+        project.settings.format.editRate = Rational(25);
+        project.settings.format.width = 128;
+        project.settings.format.height = 72;
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        QVERIFY(bin);
+        QCOMPARE(window.linkFiles(binId, {movie}).size(), 1);
+        Composer& composer = window.composer();
+        composer.loadDefault(binId, bin->bin().items.first());
+        QVERIFY(window.timeline().perform(QStringLiteral("edit.splice_in")));
+        // The Record monitor at frame 3: its picture on the output, the sequence's timecode with it.
+        window.settings().setValue(QStringLiteral("General"), QStringLiteral("generateLtc"), true);
+        composer.setActiveMonitor(MonitorId::Record);
+        composer.moveTo(MonitorId::Record, 3);
+        const QImage sent = window.sendClientMonitor();
+        QVERIFY(!sent.isNull());
+        QCOMPARE(sent.size(), QSize(128, 72));
+        QVERIFY(calls.frames > 0);
+        QCOMPARE(calls.timecode, std::string("01:00:00:03"));
+        // The Source monitor: no timecode embedded; the option off: none either.
+        composer.setActiveMonitor(MonitorId::Source);
+        QVERIFY(!window.sendClientMonitor().isNull());
+        QCOMPARE(calls.timecode, std::string("-"));
+        window.settings().setValue(QStringLiteral("General"), QStringLiteral("generateLtc"), false);
+        composer.setActiveMonitor(MonitorId::Record);
+        window.sendClientMonitor();
+        QCOMPARE(calls.timecode, std::string("-"));
     }
 };
 

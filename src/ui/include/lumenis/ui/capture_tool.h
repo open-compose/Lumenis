@@ -12,6 +12,7 @@
 #include <QWidget>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -99,11 +100,16 @@ public:
 
     // The Record button (F4, p.171): a capture or a logged clip by the mode, or the stop of a capture running.
     void record();
+    // The Client monitor shows the tape through the Video Input tool's levels (16.5c).
+    void setPictureAdjust(std::function<QImage(const QImage&)> adjust);
+    // The tape's picture where the deck is, as read (before the levels); null without a deck.
+    QImage currentFrame() const;
 
 signals:
     void captureRequested();
     void logRequested();
     void checkDecksRequested();
+    void videoInputToolRequested();
     // The Select Tape dialog's choice (p.147).
     void tapeChosen(const QString& name);
 
@@ -151,6 +157,7 @@ private:
     QLineEdit* outBox_ = nullptr;
     QLineEdit* durationBox_ = nullptr;
     QTimer* playTimer_ = nullptr;
+    std::function<QImage(const QImage&)> adjust_;
 };
 
 } // namespace lumenis::ui

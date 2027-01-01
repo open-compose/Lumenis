@@ -158,7 +158,8 @@ the Group menu and multigroups are in 8.1b; the rest follows in 8.1c (docs/ROADM
 * The Composer settings' MultiCam tab (p.1160-1161):
   * Split Mode Play: Quad or Nine Split, or Fullscreen ("the active camera angle, which displays in
     full-monitor size" while playing). Ours: Quad or Nine Split by default.
-  * MultiCam Mode Client Monitor: dimmed, there is no client monitor yet (7.3c).
+  * MultiCam Mode Client Monitor (16.5c): what the video output device shows in MultiCamera mode, Off (nothing while
+    playing), Quad or Nine Split, or Linecut (the Record monitor's sequence); docs/spec/capture.md "The client monitor".
   * Show Track in Split View When Playing: V1 or the monitored track. Ours: the monitored track by
     default, and for stopped monitors too.
 

@@ -10,6 +10,7 @@ add_library(lumenis_ext STATIC
     include/lumenis/ext/export_device.h
     include/lumenis/ext/deck.h
     include/lumenis/ext/capture_deck.h
+    include/lumenis/ext/video_input.h
     include/lumenis/ext/video_output.h
 )
 add_library(lumenis::ext ALIAS lumenis_ext)

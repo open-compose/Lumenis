@@ -1307,7 +1307,8 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   unpublished disc metadata (ROADMAP); 16.5a, capture from tape (docs/spec/capture.md: play decks `ext::CaptureDeckProvider`
   with the folder tapes, `media::captureClip`, the Capture tool `capture_tool.*`, Batch Capture and Decompose in
   `main_window_capture.cpp` and `model::decompose`; tests `tst_capture`, `tst_capture_ui`), is done; 16.5b, the Deck
-  Controller, Insert Edit Export into OP1a files (`media::spliceMovieFrames`) and Modify Pulldown Phase, is done; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
+  Controller, Insert Edit Export into OP1a files (`media::spliceMovieFrames`) and Modify Pulldown Phase, is done; 16.5c,
+  the Video Input tool and the client monitor (`MainWindow::sendClientMonitor`), is done, so 16.5 is; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

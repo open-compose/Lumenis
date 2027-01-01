@@ -54,6 +54,10 @@ CaptureTool::CaptureTool(QWidget* parent) : QWidget(parent) {
         top->addWidget(b);
     }
     top->addStretch();
+    auto* videoInput = new QPushButton(tr("Video Input"));
+    videoInput->setToolTip(tr("Video Input Tool"));
+    connect(videoInput, &QPushButton::clicked, this, &CaptureTool::videoInputToolRequested);
+    top->addWidget(videoInput);
     recordButton_ = new QPushButton(tr("Record"));
     recordButton_->setToolTip(tr("Record (F4)"));
     connect(recordButton_, &QPushButton::clicked, this, &CaptureTool::record);
@@ -335,7 +339,8 @@ void CaptureTool::showFrame(std::int64_t frame) {
     int h = 0;
     std::string why;
     if (!deck_->read(frame, rgba, w, h, sound, &why)) return;
-    const QImage image(rgba.data(), w, h, w * 4, QImage::Format_RGBA8888);
+    const QImage read(rgba.data(), w, h, w * 4, QImage::Format_RGBA8888);
+    const QImage image = adjust_ ? adjust_(read) : read;
     picture_->setPixmap(QPixmap::fromImage(image.scaled(picture_->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation)));
 }
 
@@ -446,6 +451,22 @@ void CaptureTool::setCapturing(bool on) {
     stopRequested_ = false;
     recordButton_->setStyleSheet(on ? QStringLiteral("background: #e01010; color: white;") : QString());
     if (on) stop();
+}
+
+void CaptureTool::setPictureAdjust(std::function<QImage(const QImage&)> adjust) {
+    adjust_ = std::move(adjust);
+    showFrame(position_);
+}
+
+QImage CaptureTool::currentFrame() const {
+    if (!deck_) return {};
+    std::vector<unsigned char> rgba;
+    std::vector<float> sound;
+    int w = 0;
+    int h = 0;
+    std::string why;
+    if (!deck_->read(position_, rgba, w, h, sound, &why)) return {};
+    return QImage(rgba.data(), w, h, w * 4, QImage::Format_RGBA8888).copy();
 }
 
 void CaptureTool::setMessage(const QString& text) { messageBar_->setText(text); }

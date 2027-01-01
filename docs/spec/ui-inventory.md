@@ -1850,7 +1850,8 @@ These are recorded now so they are not entered from memory later.
     Windows compatible file names (macOS only in the guide) is always on and
     shown checked and dimmed: our project, bin and user names keep to those
     rules on every system (`core::validateName`). Generate LTC on Playback
-    needs video hardware.
+    goes to a video output device that embeds ancillary data (16.5c,
+    docs/spec/capture.md "The client monitor").
   * Go to Previous/Next Event go to the edits on the selected tracks of a
     sequence (1.4b), and to the start and end of a clip.
   * The active monitor has a thin highlight.
