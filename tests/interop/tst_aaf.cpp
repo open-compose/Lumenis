@@ -3,6 +3,7 @@
 #include "lumenis/interop/aaf_essence.h"
 #include "lumenis/interop/aaf_export.h"
 #include "lumenis/interop/aaf_import.h"
+#include "lumenis/interop/omf_interchange.h"
 #include "lumenis/interop/aaf_writer.h"
 #include "lumenis/model/structure.h"
 #include "lumenis/model/sequence.h"
@@ -46,6 +47,8 @@ private slots:
     void objects();
     void importsBin();
     void exportRoundTrip();
+    void omfRoundTrip();
+    void omfComposition();
     void embeddedMedia();
     void notAaf();
     void damaged();
@@ -276,8 +279,9 @@ QJsonObject structureOf(const QList<model::BinItem>& items, const QStringList& c
 // A bin made here, exported and imported again, is the same bin: clips with
 // their sources and columns, a subclip, and a sequence with layered video,
 // filler, a transition and effects.
-void TestAaf::exportRoundTrip() {
-    const QDateTime when(QDate(2026, 3, 1), QTime(9, 30), QTimeZone::utc());
+// The bin the export round trips write: a master clip with tape and file sources and a custom column, another
+// clip, a subclip, and a sequence with a dissolve, an effect, filler and two video tracks.
+static QList<model::BinItem> sampleItems(const QDateTime& when) {
     model::BinItem clip;
     clip.id = model::newItemId();
     clip.mobId = MobId::generate();
@@ -310,7 +314,7 @@ void TestAaf::exportRoundTrip() {
     model::Bin bin;
     bin.items = {clip};
     const auto sub = model::subclipItem(bin, clip, 50, 150, when);
-    QVERIFY(sub);
+    if (!sub) return {};
     model::BinItem subclip = *sub;
     subclip.mobId = MobId::generate();
 
@@ -349,7 +353,13 @@ void TestAaf::exportRoundTrip() {
     seq.ensureTrack(QStringLiteral("A1"))->segments = {segment(clip, QStringLiteral("A2"), 10, 145)};
     seq.storeIn(sequenceItem);
 
-    const QList<model::BinItem> items{clip, other, subclip, sequenceItem};
+    return {clip, other, subclip, sequenceItem};
+}
+
+void TestAaf::exportRoundTrip() {
+    const QDateTime when(QDate(2026, 3, 1), QTime(9, 30), QTimeZone::utc());
+    const QList<model::BinItem> items = sampleItems(when);
+    QCOMPARE(items.size(), 4);
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("Round trip.aaf"));
     aaf::ExportOptions options;
@@ -383,7 +393,7 @@ void TestAaf::exportRoundTrip() {
     QCOMPARE(back.sources.size(), 4);
     QCOMPARE(back.sources[0].path, QStringLiteral("/media/A001_C002.mxf"));
     QCOMPARE(back.sources[3].kind, model::ClipSource::Kind::Tape);
-    QCOMPARE(back.sources[3].mob, tape.mob);
+    QCOMPARE(back.sources[3].mob, items.first().sources[3].mob);
     QCOMPARE(back.fields.value(QStringLiteral("Tape")), QStringLiteral("A001"));
     QCOMPARE(back.created, when);
 
@@ -404,6 +414,171 @@ void TestAaf::exportRoundTrip() {
     const auto epRead = aaf::importFile(ep, {}, &error);
     QVERIFY2(epRead, qPrintable(error));
     QCOMPARE(structureOf(epRead->items, epRead->customColumns), before);
+}
+
+// OMF (ROADMAP 16.9; docs/spec/omf.md): the same bin written as OMF 2.0 and read back is the bin written; the file is
+// OMF's own (a Bento container of CMOB, MMOB and SMOB mobs with DDEF data kinds and the dissolve's EDEF), and the mobs
+// keep their MobIDs.
+void TestAaf::omfRoundTrip() {
+    const QDateTime when(QDate(2026, 3, 1), QTime(9, 30), QTimeZone::utc());
+    const QList<model::BinItem> items = sampleItems(when);
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("Round trip.omf"));
+    aaf::ExportOptions options;
+    options.when = when;
+    const aaf::ExportResult written = omf::exportItems(items, path, options);
+    QVERIFY2(written.ok, qPrintable(written.error));
+    QVERIFY2(written.warnings.isEmpty(), qPrintable(written.warnings.join(QLatin1Char('\n'))));
+    QVERIFY(omf::isOmfFile(path));
+
+    omf::File file;
+    QString error;
+    QVERIFY2(file.open(path, &error), qPrintable(error));
+    QCOMPARE(file.majorVersion(), 2);
+    QStringList classes;
+    QStringList kinds;
+    QStringList effects;
+    for (const std::uint32_t id : file.objectIds()) {
+        classes << file.classOf(id);
+        if (file.classOf(id) == QLatin1String("DDEF")) kinds << file.string(id, QStringLiteral("OMFI:DDEF:DataKindID"));
+        if (file.classOf(id) == QLatin1String("EDEF")) effects << file.string(id, QStringLiteral("OMFI:EDEF:EffectID"));
+    }
+    QVERIFY(classes.contains(QStringLiteral("CMOB")));
+    QVERIFY(classes.contains(QStringLiteral("MMOB")));
+    QVERIFY(classes.contains(QStringLiteral("SMOB")));
+    QVERIFY(classes.contains(QStringLiteral("TRAN")));
+    QVERIFY(kinds.contains(QStringLiteral("omfi:data:Picture")));
+    QVERIFY(kinds.contains(QStringLiteral("omfi:data:Sound")));
+    QVERIFY(effects.contains(QStringLiteral("omfi:effect:VideoDissolve")));
+    QCOMPARE(file.objects(file.head(), QStringLiteral("OMFI:HEAD:PrimaryMobs")).size(), 2); // the subclip and the sequence
+
+    const auto read = omf::importFile(path, {}, &error);
+    QVERIFY2(read, qPrintable(error));
+    QVERIFY2(read->warnings.isEmpty(), qPrintable(read->warnings.join(QLatin1Char('\n'))));
+    QCOMPARE(structureOf(read->items, read->customColumns), structureOf(items, {QStringLiteral("Circled")}));
+    QCOMPARE(read->items.first().mobId, items.first().mobId);
+    QCOMPARE(read->items.first().sources[0].path, QStringLiteral("/media/A001_C002.mxf"));
+
+    // MobIDs and UIDs: an OMF UID comes back unchanged through the UMID made of it; a UMID of ours gives the same
+    // UID every time.
+    const omf::Uid uid{17, 123456, -42};
+    QCOMPARE(omf::uidOf(omf::mobIdOf(uid)), uid);
+    QCOMPARE(omf::uidOf(items.first().mobId), omf::uidOf(items.first().mobId));
+    QVERIFY(!(omf::uidOf(items.first().mobId) == omf::uidOf(items.at(1).mobId)));
+}
+
+// An OMF composition as other applications write one, with OMF UIDs only: a tape source mob with timecode, a sound
+// file source mob with its WAVE summary and a path locator, a master mob, and a composition of two source clips with a
+// dissolve between them and filler. It imports as a master clip with its source chain and a sequence naming it.
+void TestAaf::omfComposition() {
+    omf::Builder b;
+    const Rational rate(25);
+    auto ddef = [&](const QString& kind) {
+        const std::uint32_t d = b.create(QStringLiteral("DDEF"));
+        b.setString(d, QStringLiteral("OMFI:DDEF:DataKindID"), kind, QStringLiteral("omfi:UniqueName"));
+        return d;
+    };
+    const std::uint32_t sound = ddef(QStringLiteral("omfi:data:Sound"));
+    const std::uint32_t timecode = ddef(QStringLiteral("omfi:data:Timecode"));
+    auto component = [&](const QString& cls, std::uint32_t kind, qint64 length) {
+        const std::uint32_t c = b.create(cls);
+        b.setObject(c, QStringLiteral("OMFI:CPNT:DataKind"), kind);
+        b.setInteger(c, QStringLiteral("OMFI:CPNT:Length"), QStringLiteral("omfi:Length32"), length);
+        return c;
+    };
+    auto clip = [&](std::uint32_t kind, qint64 length, const omf::Uid& source, int track, qint64 start) {
+        const std::uint32_t c = component(QStringLiteral("SCLP"), kind, length);
+        b.setUid(c, QStringLiteral("OMFI:SCLP:SourceID"), source);
+        b.setInteger(c, QStringLiteral("OMFI:SCLP:SourceTrackID"), QStringLiteral("omfi:UInt32"), track);
+        b.setInteger(c, QStringLiteral("OMFI:SCLP:StartTime"), QStringLiteral("omfi:Position32"), start);
+        return c;
+    };
+    auto slot = [&](std::uint32_t segment, int track, const QString& name = {}) {
+        const std::uint32_t s = b.create(QStringLiteral("MSLT"));
+        b.setRational(s, QStringLiteral("OMFI:MSLT:EditRate"), rate);
+        b.setObject(s, QStringLiteral("OMFI:MSLT:Segment"), segment);
+        const std::uint32_t t = b.create(QStringLiteral("TRKD"));
+        b.setInteger(t, QStringLiteral("OMFI:TRKD:TrackID"), QStringLiteral("omfi:UInt32"), track);
+        b.setInteger(t, QStringLiteral("OMFI:TRKD:Origin"), QStringLiteral("omfi:Position32"), 0);
+        b.setInteger(t, QStringLiteral("OMFI:TRKD:PhysicalTrack"), QStringLiteral("omfi:UInt32"), 1);
+        if (!name.isEmpty()) b.setString(t, QStringLiteral("OMFI:TRKD:TrackName"), name);
+        b.setObject(s, QStringLiteral("OMFI:MSLT:TrackDesc"), t);
+        return s;
+    };
+    auto mob = [&](const QString& cls, const omf::Uid& id, const QString& name, const QList<std::uint32_t>& mobSlots) {
+        const std::uint32_t m = b.create(cls);
+        b.setUid(m, QStringLiteral("OMFI:MOBJ:MobID"), id);
+        b.setString(m, QStringLiteral("OMFI:MOBJ:Name"), name);
+        b.setObjects(m, QStringLiteral("OMFI:MOBJ:Slots"), mobSlots);
+        return m;
+    };
+    const omf::Uid tapeId{5, 1, 1};
+    const omf::Uid fileId{5, 1, 2};
+    const omf::Uid masterId{5, 1, 3};
+    const omf::Uid cutId{5, 1, 4};
+    // The tape: timecode from 01:00:00:00, and its sound.
+    const std::uint32_t tc = component(QStringLiteral("TCCP"), timecode, 90000);
+    b.setInteger(tc, QStringLiteral("OMFI:TCCP:Start"), QStringLiteral("omfi:Position32"), 90000);
+    b.setInteger(tc, QStringLiteral("OMFI:TCCP:FPS"), QStringLiteral("omfi:UInt16"), 25);
+    b.setInteger(tc, QStringLiteral("OMFI:TCCP:Drop"), QStringLiteral("omfi:Boolean"), 0);
+    const std::uint32_t tape = mob(QStringLiteral("SMOB"), tapeId, QStringLiteral("Reel 7"),
+                                   {slot(component(QStringLiteral("FILL"), sound, 90000), 1), slot(tc, 2)});
+    b.setObject(tape, QStringLiteral("OMFI:SMOB:MediaDescription"), b.create(QStringLiteral("MDTP")));
+    // The sound file, 48 kHz stereo 24-bit, at /audio/Take 3.wav.
+    const std::uint32_t file = mob(QStringLiteral("SMOB"), fileId, QStringLiteral("Take 3"), {slot(clip(sound, 200, tapeId, 1, 100), 1)});
+    const std::uint32_t wavd = b.create(QStringLiteral("WAVD"));
+    b.setRational(wavd, QStringLiteral("OMFI:MDFL:SampleRate"), rate);
+    b.setInteger(wavd, QStringLiteral("OMFI:MDFL:Length"), QStringLiteral("omfi:Length32"), 200);
+    QByteArray summary("RIFF\x24\0\0\0WAVEfmt \x10\0\0\0\x01\0\x02\0\x80\xbb\0\0\0\x65\x04\0\x06\0\x18\0data\0\0\0\0", 44);
+    b.setData(wavd, QStringLiteral("OMFI:WAVD:Summary"), QStringLiteral("omfi:DataValue"), summary);
+    const std::uint32_t unix = b.create(QStringLiteral("UNXL"));
+    b.setString(unix, QStringLiteral("OMFI:UNXL:PathName"), QStringLiteral("/audio/Take 3.wav"));
+    b.setObjects(wavd, QStringLiteral("OMFI:MDES:Locator"), {unix});
+    b.setObject(file, QStringLiteral("OMFI:SMOB:MediaDescription"), wavd);
+    const std::uint32_t master = mob(QStringLiteral("MMOB"), masterId, QStringLiteral("Take 3"), {slot(clip(sound, 200, fileId, 1, 0), 1)});
+    // The cut: 60 frames of the take, a 10-frame dissolve centred on the cut, 50 more, then filler.
+    const std::uint32_t seq = component(QStringLiteral("SEQU"), sound, 60 + 50 - 10 + 20);
+    const std::uint32_t dissolve = component(QStringLiteral("TRAN"), sound, 10);
+    b.setInteger(dissolve, QStringLiteral("OMFI:TRAN:CutPoint"), QStringLiteral("omfi:Position32"), 5);
+    const std::uint32_t edef = b.create(QStringLiteral("EDEF"));
+    b.setString(edef, QStringLiteral("OMFI:EDEF:EffectID"), QStringLiteral("omfi:effect:SimpleMonoAudioDissolve"), QStringLiteral("omfi:UniqueName"));
+    const std::uint32_t effe = component(QStringLiteral("EFFE"), sound, 10);
+    b.setObject(effe, QStringLiteral("OMFI:EFFE:EffectKind"), edef);
+    b.setObject(dissolve, QStringLiteral("OMFI:TRAN:Effect"), effe);
+    b.setObjects(seq, QStringLiteral("OMFI:SEQU:Components"),
+                 {clip(sound, 60, masterId, 1, 10), dissolve, clip(sound, 50, masterId, 1, 100), component(QStringLiteral("FILL"), sound, 20)});
+    const std::uint32_t cut = mob(QStringLiteral("CMOB"), cutId, QStringLiteral("Radio cut"), {slot(seq, 1, QStringLiteral("A1"))});
+    b.setObjects(b.head(), QStringLiteral("OMFI:HEAD:Mobs"), {tape, file, master, cut});
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("Radio.omf"));
+    QString error;
+    QVERIFY2(b.save(path, &error), qPrintable(error));
+
+    const auto read = omf::importFile(path, {}, &error);
+    QVERIFY2(read, qPrintable(error));
+    QVERIFY2(read->warnings.isEmpty(), qPrintable(read->warnings.join(QLatin1Char('\n'))));
+    QCOMPARE(read->items.size(), 2);
+    const model::BinItem& take = read->items.at(0);
+    QCOMPARE(take.name, QStringLiteral("Take 3"));
+    QCOMPARE(take.kind, model::BinItemKind::AudioClip);
+    QCOMPARE(take.mobId, omf::mobIdOf(masterId));
+    QCOMPARE(take.fields.value(QStringLiteral("Tape")), QStringLiteral("Reel 7"));
+    QCOMPARE(take.fields.value(QStringLiteral("Start")), QStringLiteral("01:00:04:00")); // 90000 + 100 frames
+    QCOMPARE(take.sources.first().path, QStringLiteral("/audio/Take 3.wav"));
+    const model::BinItem& radio = read->items.at(1);
+    QCOMPARE(radio.name, QStringLiteral("Radio cut"));
+    const model::Sequence s = model::Sequence::fromItem(radio);
+    const model::Track* a1 = s.track(QStringLiteral("A1"));
+    QVERIFY(a1);
+    QCOMPARE(a1->segments.size(), 3);
+    QCOMPARE(a1->segments.at(0).sourceMob, take.mobId);
+    // Cut at the dissolve's cut point, as AAF's transitions are: 60 and 50 frames overlapping by 10.
+    QCOMPARE(a1->segments.at(0).length + a1->segments.at(1).length, 100);
+    QCOMPARE(a1->segments.at(1).sourceMob, take.mobId);
+    QVERIFY(a1->segments.at(1).transition);
+    QCOMPARE(a1->segments.at(1).transition->effect.name, QStringLiteral("Dissolve"));
+    QCOMPARE(a1->segments.at(1).transition->duration, 10);
+    QVERIFY(a1->segments.at(2).isFiller());
 }
 
 // Embedded media (aaf_essence.h; docs/spec/aaf.md, "Embedded media"): an export with ExportOptions::embed writes the

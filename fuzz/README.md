@@ -23,7 +23,7 @@ hung. BUILDING.md, "Fuzzing", has the procedure and the record of runs.
 | `seeds.cpp` | Small seeds made by our own writers (compound files, an AAF export and bins of a tiny bin), so no download is needed to start. |
 | `common.cpp` | The table of targets, `fuzzCheck` (a failed check aborts, which counts as a crash) and the Qt message filter. |
 | `target_lottie.cpp` | `lottie`: `media::lottieInfo` (Lottie files for the Lottie effect through ThorVG, ROADMAP 15.8a), then an animation that reads is drawn at its middle frame. |
-| `libfuzzer_main.cpp` | libFuzzer's entry point, compiled once per target (`fuzz_cfb`, `fuzz_aaf`, `fuzz_avb`, `fuzz_avb_rewrite`, `fuzz_otio`, `fuzz_fcpxml`, `fuzz_pict`, `fuzz_scc`, `fuzz_lut`, `fuzz_psd`, `fuzz_lottie`). |
+| `libfuzzer_main.cpp` | libFuzzer's entry point, compiled once per target (`fuzz_cfb`, `fuzz_aaf`, `fuzz_avb`, `fuzz_avb_rewrite`, `fuzz_otio`, `fuzz_fcpxml`, `fuzz_pict`, `fuzz_scc`, `fuzz_lut`, `fuzz_psd`, `fuzz_lottie`, `fuzz_omf`). |
 | `replay_main.cpp` | `lumenis_fuzz_replay`: runs files through the targets with any compiler; ctest `fuzz_replay`. |
 | `regressions/<target>/` | Minimised inputs that crashed or hung a target before a fix. Each is also a unit test in `tests/interop/` (named below). |
 

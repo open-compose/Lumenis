@@ -418,7 +418,7 @@
           "name": "",
           "options": [
             {"key": "exportAs", "type": "choice", "style": "menu", "label": "Export As", "default": "aaf", "page": 1173,
-             "choices": [{"value": "omfi1", "label": "OMFI 1.0", "later": true}, {"value": "omfi2", "label": "OMFI 2.0", "later": true},
+             "choices": [{"value": "omfi1", "label": "OMFI 1.0", "later": true}, {"value": "omfi2", "label": "OMFI 2.0"},
                          {"value": "aaf", "label": "AAF"}, {"value": "qtReference", "label": "QuickTime Reference"},
                          {"value": "qtMovie", "label": "QuickTime Movie"}, {"value": "avi", "label": "AVI"},
                          {"value": "windowsMedia", "label": "Windows Media", "windowsOnly": true}, {"value": "scc", "label": "SCC"},

@@ -22,6 +22,7 @@ const std::vector<Target>& targets() {
         {"lut", fuzzLut},
         {"psd", fuzzPsd},
         {"lottie", fuzzLottie},
+        {"omf", fuzzOmf},
     };
     return all;
 }

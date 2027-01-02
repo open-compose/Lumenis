@@ -9,6 +9,7 @@
 
 #include "lumenis/interop/aaf.h"
 #include "lumenis/interop/aaf_export.h"
+#include "lumenis/interop/omf_interchange.h"
 #include "lumenis/interop/avb_export.h"
 #include "lumenis/interop/cfb.h"
 #include "lumenis/interop/fcp_xml.h"
@@ -166,6 +167,16 @@ std::vector<Seed> seeds(const QString& target) {
         const QByteArray aaf = tinyAaf(tinyBin());
         add(QStringLiteral("tiny.aaf"), aaf);
         for (Seed& s : compactAaf(QStringLiteral("tiny"), aaf)) out.push_back(std::move(s));
+    } else if (target == QLatin1String("omf")) {
+        // The tiny bin as OMF 2.0, through the same temporary folder as the AAF seed.
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("seed.omf"));
+        interop::aaf::ExportOptions options;
+        options.when = QDateTime::fromSecsSinceEpoch(1700000000, QTimeZone::utc());
+        if (dir.isValid() && interop::omf::exportItems(tinyBin().items, path, options).ok) {
+            QFile f(path);
+            if (f.open(QIODevice::ReadOnly)) add(QStringLiteral("tiny.omf"), f.readAll());
+        }
     } else if (target == QLatin1String("avb") || target == QLatin1String("avb_rewrite")) {
         const model::Bin bin = tinyBin();
         interop::avb::ExportOptions little;

@@ -219,6 +219,11 @@ Cutthulhu's projects, bins and settings are its own files. It cannot open Media 
 | AAF sequences and clips | Import through the Source Browser | File > Output > Export to File |
 | EDL, ALE | Import EDL; shot logs through Import | List Tool; Export Bin |
 | OpenTimelineIO, Final Cut Pro 7 XML | Import Media, or drop the file on a bin | Export to File |
+| OMF 2.0 compositions (`.omf`) | Import through the Source Browser | Export to File, "OMFI 2.0" |
+| BXF schedules (`.ssh`) | Import Media, or drop the file on a bin | File > Output > Send To, a BXF template |
+
+OMF files are read and written as compositions that link to their media: media stored inside an OMF file is not read,
+and OMF 1.0 files are not read.
 
 Bins on shared storage (a NAS through SMB, NFS or AFP) are locked as Media Composer describes, so two Cutthulhu editors
 cannot change the same bin at once. The locks are Cutthulhu's own: Media Composer does not see them, so do not edit
@@ -352,7 +357,7 @@ affiliated with them. Their names appear in this guide only to identify their pr
 
 Avid, Media Composer, Symphony, Interplay, Avid NEXIS, Avid Artist, Avid DNxHD, Avid DNxHR, AVX, AAX,
 AudioSuite, AutoCut, AutoSync, AniMatte, ExpertRender, FluidMotion, FluidBlur, FluidColorMap, FluidMorph, FluidFilm,
-FrameFlex, Illusion FX, Intraframe, MultiGroup, MultiRez, Avid Pan & Zoom, PhraseFind, PlasmaWipe, ScriptSync,
+FrameFlex, Illusion FX, Intraframe, MultiGroup, MultiRez, OMF, Avid Pan & Zoom, PhraseFind, PlasmaWipe, ScriptSync,
 SpectraGraph, SpectraMatte, SubCap and Titler+ are trademarks or registered trademarks of Avid Technology, Inc. or its
 subsidiaries in the United States and/or other countries.
 

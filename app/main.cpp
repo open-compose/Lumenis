@@ -8,6 +8,7 @@
 #include "lumenis/interop/ale.h"
 #include "lumenis/interop/aaf_export.h"
 #include "lumenis/interop/aaf_import.h"
+#include "lumenis/interop/omf_interchange.h"
 #include "lumenis/interop/avb.h"
 #include "lumenis/interop/avb_export.h"
 #include "lumenis/interop/avb_import.h"
@@ -109,7 +110,7 @@
 // --list-providers, --probe, --dump-structure, --export-aaf, --export-avb, --export-edl, --export-ale,
 // --export-otio, --export-fcpxml, --import-aaf, --import-avb, --import-edl, --import-ale, --import-otio,
 // --import-fcpxml,
-// --dump-aaf, --dump-avb, --rewrite-avb, --write-media and --framemd5 need no display (isHeadlessInvocation()); --dump-menus,
+// --dump-aaf, --dump-omf, --dump-avb, --rewrite-avb, --write-media and --framemd5 need no display (isHeadlessInvocation()); --dump-menus,
 // --measure-playback, --screenshot and --smoke-test open the main window; --user-guide opens the user guide and exits; --project or Select
 // Project start a normal session. The scripts that run these are in scripts/ (decode-corpus.py,
 // check-mxf.py, measure-playback.py, structdiff.py, aaf-dump.py, make-checklist.py);
@@ -124,7 +125,7 @@ bool isHeadlessInvocation(int argc, char** argv) {
         const std::string_view arg(argv[i]);
         if (arg == "--version" || arg == "-v" || arg == "--help" || arg == "-h" || arg == "-?"
             || arg == "--list-providers" || arg == "--probe" || arg == "--framemd5" || arg == "--write-media"
-            || arg == "--dump-structure" || arg == "--dump-aaf" || arg == "--dump-avb" || arg == "--import-aaf" || arg == "--import-avb"
+            || arg == "--dump-structure" || arg == "--dump-aaf" || arg == "--dump-omf" || arg == "--dump-avb" || arg == "--import-aaf" || arg == "--import-avb"
             || arg == "--export-aaf" || arg == "--export-avb" || arg == "--rewrite-avb" || arg == "--import-edl"
             || arg == "--export-edl" || arg == "--import-ale" || arg == "--export-ale" || arg == "--import-otio"
             || arg == "--export-otio" || arg == "--import-fcpxml" || arg == "--export-fcpxml" || arg == "--crash-test"
@@ -479,6 +480,12 @@ int main(int argc, char** argv) {
                        "every object it refers to, as JSON (docs/spec/avb.md), then exit. With --canonical, "
                        "compact and sorted, as scripts/avb-dump.py prints it."),
         QStringLiteral("file"));
+    const QCommandLineOption dumpOmf(
+        QStringLiteral("dump-omf"),
+        QStringLiteral("Print every object of an OMF Interchange file with its class and properties (docs/spec/omf.md), "
+                       "then exit."),
+        QStringLiteral("file"));
+    parser.addOption(dumpOmf);
     const QCommandLineOption canonical(QStringLiteral("canonical"),
                                        QStringLiteral("With --dump-aaf or --dump-avb: compact, sorted JSON."));
     parser.addOption(dumpAaf);
@@ -492,7 +499,7 @@ int main(int argc, char** argv) {
     parser.addOption(rewriteAvb);
     const QCommandLineOption importAaf(
         QStringLiteral("import-aaf"),
-        QStringLiteral("Import an AAF file into a bin and print the bin's structure dump "
+        QStringLiteral("Import an AAF or OMF file into a bin and print the bin's structure dump "
                        "(docs/spec/structure.md), then exit."),
         QStringLiteral("file"));
     parser.addOption(importAaf);
@@ -504,10 +511,10 @@ int main(int argc, char** argv) {
     parser.addOption(importAvb);
     const QCommandLineOption exportAaf(
         QStringLiteral("export-aaf"),
-        QStringLiteral("Export a bin (.cthbin) as AAF to the file --to names, then exit. An AAF file is "
-                       "imported first: a round trip."),
+        QStringLiteral("Export a bin (.cthbin) as AAF to the file --to names (as OMF 2.0 when it ends in .omf), "
+                       "then exit. An AAF file is imported first: a round trip."),
         QStringLiteral("bin"));
-    const QCommandLineOption exportTo(QStringLiteral("to"), QStringLiteral("With --export-aaf: the AAF file to write."),
+    const QCommandLineOption exportTo(QStringLiteral("to"), QStringLiteral("With --export-aaf: the AAF or OMF file to write."),
                                       QStringLiteral("file"));
     parser.addOption(exportAaf);
     parser.addOption(exportTo);
@@ -738,7 +745,10 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "--export-aaf needs --to FILE\n");
             return 2;
         }
-        const auto result = lumenis::interop::aaf::exportItems(items, parser.value(exportTo));
+        // A file ending in .omf is written as OMF 2.0 (16.9, docs/spec/omf.md).
+        const QString to = parser.value(exportTo);
+        const auto result = to.endsWith(QLatin1String(".omf"), Qt::CaseInsensitive) ? lumenis::interop::omf::exportItems(items, to)
+                                                                                    : lumenis::interop::aaf::exportItems(items, to);
         for (const QString& w : result.warnings) std::fprintf(stderr, "export-aaf: %s\n", qPrintable(w));
         if (!result.ok) {
             std::fprintf(stderr, "cannot write %s: %s\n", qPrintable(parser.value(exportTo)), qPrintable(result.error));
@@ -993,7 +1003,9 @@ int main(int argc, char** argv) {
     if (parser.isSet(importAaf)) {
         QString error;
         const QString path = parser.value(importAaf);
-        const auto imported = lumenis::interop::aaf::importFile(path, {}, &error);
+        // OMF files are read through the AAF import (16.9, docs/spec/omf.md).
+        const auto imported = lumenis::interop::omf::isOmfFile(path) ? lumenis::interop::omf::importFile(path, {}, &error)
+                                                                     : lumenis::interop::aaf::importFile(path, {}, &error);
         if (!imported) {
             std::fprintf(stderr, "cannot read %s: %s\n", qPrintable(path), qPrintable(error));
             return 1;
@@ -1077,6 +1089,19 @@ int main(int argc, char** argv) {
         const QByteArray json = parser.isSet(canonical) ? lumenis::interop::aaf::canonicalJson(dump) + '\n'
                                                         : QJsonDocument(dump.toObject()).toJson();
         std::fwrite(json.constData(), 1, static_cast<std::size_t>(json.size()), stdout);
+        return 0;
+    }
+
+    if (parser.isSet(dumpOmf)) {
+        // What an OMF file holds (16.9).
+        lumenis::interop::omf::File file;
+        QString error;
+        if (!file.open(parser.value(dumpOmf), &error)) {
+            std::fprintf(stderr, "cannot read %s: %s\n", qPrintable(parser.value(dumpOmf)), qPrintable(error));
+            return 1;
+        }
+        const QByteArray text = file.dump().toUtf8();
+        std::fwrite(text.constData(), 1, static_cast<std::size_t>(text.size()), stdout);
         return 0;
     }
 

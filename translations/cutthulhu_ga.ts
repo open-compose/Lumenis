@@ -16720,7 +16720,7 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     </message>
     <message>
         <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
-        <translation type="unfinished">Easpórtáil go Comhad: ní féidir ach AAF, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
+        <translation type="obsolete">Easpórtáil go Comhad: ní féidir ach AAF, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
     </message>
     <message>
         <source>%1 has an effect, transition or nest at %2: a reference movie points at media only. Render or mix the sequence down first.</source>
@@ -16989,6 +16989,18 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
     <message>
         <source>Send To: %1</source>
         <translation type="unfinished">Seol Chuig: %1</translation>
+    </message>
+    <message>
+        <source>OMF files (*.omf)</source>
+        <translation type="unfinished">Comhaid OMF (*.omf)</translation>
+    </message>
+    <message>
+        <source>Export to File: only AAF, OMFI 2.0, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
+        <translation type="unfinished">Easpórtáil go Comhad: ní féidir ach AAF, OMFI 2.0, Avid Log Exchange, Teimpléad Táb-theoranta, araideacha Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Fuaim, Grafaic, DPX agus OpenEXR a easpórtáil go fóill (Easpórtáil Mar sa socrú Easpórtála).</translation>
+    </message>
+    <message>
+        <source>OMF files link to their media: the media was not embedded</source>
+        <translation type="unfinished">Nascann comhaid OMF lena meáin: níor leabaíodh na meáin</translation>
     </message>
 </context>
 <context>

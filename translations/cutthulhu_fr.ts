@@ -16664,7 +16664,7 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     </message>
     <message>
         <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
-        <translation type="unfinished">Exporter vers un fichier : seuls AAF, Avid Log Exchange, Délimité par tabulations, les chutiers Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphique, DPX et OpenEXR peuvent être exportés pour l&apos;instant (Exporter sous dans le réglage d&apos;export).</translation>
+        <translation type="obsolete">Exporter vers un fichier : seuls AAF, Avid Log Exchange, Délimité par tabulations, les chutiers Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphique, DPX et OpenEXR peuvent être exportés pour l&apos;instant (Exporter sous dans le réglage d&apos;export).</translation>
     </message>
     <message>
         <source>%1 has an effect, transition or nest at %2: a reference movie points at media only. Render or mix the sequence down first.</source>
@@ -16929,6 +16929,18 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
     <message>
         <source>Send To: %1</source>
         <translation type="unfinished">Envoyer vers: %1</translation>
+    </message>
+    <message>
+        <source>OMF files (*.omf)</source>
+        <translation type="unfinished">Fichiers OMF (*.omf)</translation>
+    </message>
+    <message>
+        <source>Export to File: only AAF, OMFI 2.0, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
+        <translation type="unfinished">Exporter vers un fichier : seuls AAF, OMFI 2.0, Avid Log Exchange, Délimité par tabulations, les chutiers Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphique, DPX et OpenEXR peuvent être exportés pour l&apos;instant (Exporter sous dans le réglage d&apos;export).</translation>
+    </message>
+    <message>
+        <source>OMF files link to their media: the media was not embedded</source>
+        <translation type="unfinished">Les fichiers OMF sont liés à leurs médias : les médias n&apos;ont pas été incorporés</translation>
     </message>
 </context>
 <context>

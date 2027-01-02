@@ -4,6 +4,7 @@ lumenis_add_test(tst_avb SOURCES tst_avb.cpp LIBS lumenis::interop)
 lumenis_add_test(tst_edl SOURCES tst_edl.cpp LIBS lumenis::interop)
 lumenis_add_test(tst_mos SOURCES tst_mos.cpp LIBS lumenis::interop)
 lumenis_add_test(tst_bxf SOURCES tst_bxf.cpp LIBS lumenis::interop)
+lumenis_add_test(tst_omf SOURCES tst_omf.cpp LIBS lumenis::interop)
 lumenis_add_test(tst_cut_list SOURCES tst_cut_list.cpp LIBS lumenis::interop)
 lumenis_add_test(tst_ale SOURCES tst_ale.cpp LIBS lumenis::interop lumenis::model)
 lumenis_add_test(tst_otio SOURCES tst_otio.cpp LIBS lumenis::interop)
@@ -183,7 +184,11 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME aaf_round_trip
         COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/scripts/interop-corpus.py check-round-trip
                 --app $<TARGET_FILE:lumenis_app> --dir ${LUMENIS_INTEROP_CORPUS})
-    set_tests_properties(aaf_round_trip PROPERTIES
+    # OMF (16.9): every corpus AAF imported, exported as OMF 2.0 and imported again is the same.
+    add_test(NAME omf_round_trip
+        COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/scripts/interop-corpus.py check-omf-round-trip
+                --app $<TARGET_FILE:lumenis_app> --dir ${LUMENIS_INTEROP_CORPUS})
+    set_tests_properties(aaf_round_trip omf_round_trip PROPERTIES
         SKIP_RETURN_CODE 77 TIMEOUT 900 DEPENDS interop_corpus_fetch
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()

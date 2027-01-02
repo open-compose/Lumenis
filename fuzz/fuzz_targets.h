@@ -48,8 +48,11 @@ int fuzzLut(const std::uint8_t* data, std::size_t size);
 int fuzzPsd(const std::uint8_t* data, std::size_t size);
 // Lottie animations: media::lottieInfo reads the JSON through ThorVG, and one that reads must draw (target_lottie.cpp).
 int fuzzLottie(const std::uint8_t* data, std::size_t size);
+// OMF: omf::File opens the bytes, every object's properties are read, the file is dumped, and its mobs are imported
+// into bin items through AAF (target_omf.cpp).
+int fuzzOmf(const std::uint8_t* data, std::size_t size);
 
-// A target by its name ("cfb", "aaf", "avb", "avb_rewrite", "otio", "fcpxml", "pict", "scc", "lut", "psd", "lottie"), as the directories in
+// A target by its name ("cfb", "aaf", "avb", "avb_rewrite", "otio", "fcpxml", "pict", "scc", "lut", "psd", "lottie", "omf"), as the directories in
 // fuzz/regressions and the executables fuzz_<name> are named.
 struct Target {
     const char* name;

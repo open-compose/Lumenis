@@ -1,6 +1,7 @@
 #include "lumenis/interop/aaf_export.h"
 #include "lumenis/interop/ale.h"
 #include "lumenis/interop/bxf.h"
+#include "lumenis/interop/omf_interchange.h"
 #include "lumenis/interop/edl.h"
 #include "lumenis/interop/fcp_xml.h"
 #include "lumenis/interop/imf.h"
@@ -4837,9 +4838,22 @@ QStringList MainWindow::importAaf(const QString& binId, const QStringList& paths
         // The file stays open while its embedded media is read out (readEmbeddedMedia).
         interop::aaf::File file;
         std::optional<interop::aaf::ImportResult> imported;
-        if (file.open(path, &error)) {
+        // OMF files (16.9, docs/spec/omf.md) are read as the AAF file their mobs make.
+        QStringList omfWarnings;
+        bool opened = false;
+        if (interop::omf::isOmfFile(path)) {
+            interop::omf::File omfFile;
+            if (omfFile.open(path, &error)) {
+                if (const auto bytes = interop::omf::toAaf(omfFile, &omfWarnings, &error)) opened = file.openData(*bytes, path, &error);
+            }
+            if (!opened) error = QStringLiteral("%1: %2").arg(path, error);
+        } else {
+            opened = file.open(path, &error);
+        }
+        if (opened) {
             try {
                 imported = interop::aaf::importMobs(file, options);
+                if (imported) imported->warnings = omfWarnings + imported->warnings;
             } catch (const std::exception& e) {
                 error = QStringLiteral("%1: %2").arg(path, QString::fromUtf8(e.what()));
             }
@@ -5106,6 +5120,7 @@ QString MainWindow::exportSuffix(const QString& exportAs) const {
         if (exportAs == QLatin1String("dpx")) return QStringLiteral("dpx");
         if (exportAs == QLatin1String("openexr")) return QStringLiteral("exr");
         return exportAs == QLatin1String("avb")      ? QStringLiteral("avb")
+               : exportAs == QLatin1String("omfi2")  ? QStringLiteral("omf")
                : exportAs == QLatin1String("scc")    ? QStringLiteral("scc")
                : exportAs == QLatin1String("dcp")    ? QStringLiteral("dcp")
                : exportAs == QLatin1String("ttml")   ? QStringLiteral("ttml")
@@ -5125,6 +5140,7 @@ QString MainWindow::exportSuffix(const QString& exportAs) const {
 
 QString MainWindow::exportFilter(const QString& exportAs) {
         return exportAs == QLatin1String("avb")      ? tr("Media Composer bins (*.avb)")
+               : exportAs == QLatin1String("omfi2")  ? tr("OMF files (*.omf)")
                : exportAs == QLatin1String("scc")    ? tr("Scenarist Closed Caption (*.scc)")
                : exportAs == QLatin1String("dcp")    ? tr("Digital Cinema Package folder (*.dcp)")
                : exportAs == QLatin1String("ttml")   ? tr("Timed Text Markup Language (*.ttml)")
@@ -6124,10 +6140,10 @@ bool MainWindow::writeExport(const ExportSelection& chosen, QString path) {
                        format == QLatin1String("op1aLegacy") || format == QLatin1String("as11") || format == QLatin1String("dcp") ||
                        format == QLatin1String("avi") || format == QLatin1String("windowsMedia") || format == QLatin1String("qtReference");
     const bool captionText = format == QLatin1String("scc") || format == QLatin1String("ttml");
-    if (format != QLatin1String("aaf") && format != QLatin1String("avb") && format != QLatin1String("ale") &&
+    if (format != QLatin1String("aaf") && format != QLatin1String("omfi2") && format != QLatin1String("avb") && format != QLatin1String("ale") &&
         format != QLatin1String("tabDelimited") && format != QLatin1String("fcpxml") && !movie && !captionText) {
         // Console only: the caller shows the export's Console lines in a message (Export to File, Send To).
-        ConsoleLog::instance().append(tr("Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, "
+        ConsoleLog::instance().append(tr("Export to File: only AAF, OMFI 2.0, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, "
                                          "MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting)."));
         return false;
     }
@@ -6151,7 +6167,8 @@ bool MainWindow::writeExport(const ExportSelection& chosen, QString path) {
     const QString suffix = suffixOf(format);
     if (QFileInfo(path).suffix().compare(suffix, Qt::CaseInsensitive) != 0) {
         const QString old = QFileInfo(path).suffix();
-        if (old.compare(QLatin1String("aaf"), Qt::CaseInsensitive) == 0 || old.compare(QLatin1String("avb"), Qt::CaseInsensitive) == 0 ||
+        if (old.compare(QLatin1String("aaf"), Qt::CaseInsensitive) == 0 || old.compare(QLatin1String("omf"), Qt::CaseInsensitive) == 0 ||
+            old.compare(QLatin1String("avb"), Qt::CaseInsensitive) == 0 ||
             old.compare(QLatin1String("ale"), Qt::CaseInsensitive) == 0 || old.compare(QLatin1String("xml"), Qt::CaseInsensitive) == 0 ||
             old.compare(QLatin1String("txt"), Qt::CaseInsensitive) == 0 ||
             old.compare(QLatin1String("scc"), Qt::CaseInsensitive) == 0 || old.compare(QLatin1String("dcp"), Qt::CaseInsensitive) == 0 || old.compare(QLatin1String("ttml"), Qt::CaseInsensitive) == 0 ||
@@ -6292,7 +6309,12 @@ bool MainWindow::writeExport(const ExportSelection& chosen, QString path) {
         QString why;
         // Media Destinations' Embedded in AAF (p.871): the media the export methods make goes into a folder of its own,
         // then into the AAF file (essenceToEmbed); the folder goes when the export is done.
-        const bool embed = exportValue(QStringLiteral("mediaDestination")) == QLatin1String("embedded");
+        // OMF files (16.9) link to their media: nothing is embedded in them.
+        const bool omf = format == QLatin1String("omfi2");
+        const bool embed = !omf && exportValue(QStringLiteral("mediaDestination")) == QLatin1String("embedded");
+        if (omf && exportValue(QStringLiteral("mediaDestination")) == QLatin1String("embedded")) {
+            warnings << tr("OMF files link to their media: the media was not embedded");
+        }
         QTemporaryDir embedDir(QDir(temporaryFolder()).filePath(QStringLiteral("cutthulhu-embed-XXXXXX")));
         if (embed && !embedDir.isValid()) {
             written = false;
@@ -6310,7 +6332,7 @@ bool MainWindow::writeExport(const ExportSelection& chosen, QString path) {
                     return it->second;
                 };
             }
-            const interop::aaf::ExportResult result = interop::aaf::exportItems(items, path, options);
+            const interop::aaf::ExportResult result = omf ? interop::omf::exportItems(items, path, options) : interop::aaf::exportItems(items, path, options);
             written = result.ok;
             error = result.error;
             warnings << result.warnings;
@@ -7520,7 +7542,9 @@ QStringList MainWindow::importFiles(const QString& binId, const QStringList& all
     QStringList imfCpls;
     QStringList schedules;
     for (const QString& p : allPaths) {
-        (p.endsWith(QLatin1String(".aaf"), Qt::CaseInsensitive)   ? aaf
+        (p.endsWith(QLatin1String(".aaf"), Qt::CaseInsensitive) || p.endsWith(QLatin1String(".omf"), Qt::CaseInsensitive) ||
+                 p.endsWith(QLatin1String(".omfi"), Qt::CaseInsensitive)
+             ? aaf
          : interop::bxf::isBxf(p)                               ? schedules
          : interop::imf::isComposition(p)                       ? imfCpls
          : media::isPictFile(p)                                 ? picts

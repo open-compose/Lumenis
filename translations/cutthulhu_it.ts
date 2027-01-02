@@ -16664,7 +16664,7 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
     </message>
     <message>
         <source>Export to File: only AAF, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
-        <translation type="unfinished">Esporta su file: finora si possono esportare solo AAF, Avid Log Exchange, Delimitato da tabulazioni, bin Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, audio, grafica, DPX e OpenEXR (Esporta come nell&apos;impostazione Esportazione).</translation>
+        <translation type="obsolete">Esporta su file: finora si possono esportare solo AAF, Avid Log Exchange, Delimitato da tabulazioni, bin Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, audio, grafica, DPX e OpenEXR (Esporta come nell&apos;impostazione Esportazione).</translation>
     </message>
     <message>
         <source>%1 has an effect, transition or nest at %2: a reference movie points at media only. Render or mix the sequence down first.</source>
@@ -16929,6 +16929,18 @@ Transcodificarle in %1 in background? Ogni clip riproduce poi i suoi nuovi media
     <message>
         <source>Send To: %1</source>
         <translation type="unfinished">Invia a: %1</translation>
+    </message>
+    <message>
+        <source>OMF files (*.omf)</source>
+        <translation type="unfinished">File OMF (*.omf)</translation>
+    </message>
+    <message>
+        <source>Export to File: only AAF, OMFI 2.0, Avid Log Exchange, Tab Delimited, Media Composer bins, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, Audio, Graphic, DPX and OpenEXR can be exported so far (Export As in the Export setting).</source>
+        <translation type="unfinished">Esporta su file: finora si possono esportare solo AAF, OMFI 2.0, Avid Log Exchange, Delimitato da tabulazioni, bin Media Composer, Final Cut Pro 7 XML, MOV, MP4, QuickTime Reference, AVI, Windows Media, audio, grafica, DPX e OpenEXR (Esporta come nell&apos;impostazione Esportazione).</translation>
+    </message>
+    <message>
+        <source>OMF files link to their media: the media was not embedded</source>
+        <translation type="unfinished">I file OMF sono collegati ai loro media: i media non sono stati incorporati</translation>
     </message>
 </context>
 <context>

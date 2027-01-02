@@ -49,6 +49,10 @@ committed here: `fetch` downloads them into a cache folder.
         the export: the two imports must be the same (structdiff.py). With
         pyaaf2 installed, pyaaf2 must also read each export as Cutthulhu does
         (aaf-dump.py --compare). Exits 77 without the corpus.
+    interop-corpus.py check-omf-round-trip --app build/ci/bin/cutthulhu [--dir DIR]
+        Import each AAF file, export it as OMF 2.0 (`cutthulhu --export-aaf
+        FILE --to X.omf`) and import the OMF file: the two imports must be the
+        same (structdiff.py; docs/spec/omf.md). Exits 77 without the corpus.
     interop-corpus.py check-avb-rewrite --app build/ci/bin/cutthulhu [--dir DIR]
         Read and write back every bin (`cutthulhu --rewrite-avb`): each must
         be the same file, byte for byte (docs/spec/avb.md, "Writing").
@@ -466,6 +470,45 @@ def check_round_trip(app, folder):
     return 1 if failed else 0
 
 
+def check_omf_round_trip(app, folder):
+    structdiff = os.path.join(ROOT, "scripts", "structdiff.py")
+    failed = 0
+    checked = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, _, _ in files():
+            if not name.endswith(".aaf") or not os.path.exists(os.path.join(folder, name)):
+                continue
+            source = os.path.join(folder, name)
+            out_dir = os.path.join(tmp, str(checked))
+            os.makedirs(out_dir)
+            # The same base name, so that the bins have the same name.
+            exported = os.path.join(out_dir, os.path.splitext(os.path.basename(name))[0] + ".omf")
+            checked += 1
+            run = subprocess.run([app, "--export-aaf", source, "--to", exported], capture_output=True, text=True)
+            if run.returncode != 0:
+                print(f"{name}: OMF export failed: {run.stderr.strip()}")
+                failed += 1
+                continue
+            dumps = []
+            for path in (source, exported):
+                imp = subprocess.run([app, "--import-aaf", path], capture_output=True, text=True)
+                target = os.path.join(out_dir, f"import{len(dumps)}.json")
+                with open(target, "w", encoding="utf-8") as f:
+                    f.write(imp.stdout)
+                dumps.append(target)
+            diff = subprocess.run([sys.executable, structdiff] + dumps, capture_output=True, text=True)
+            if diff.returncode != 0:
+                failed += 1
+                print(f"{name}: differs through OMF")
+                print("  " + diff.stdout.strip().replace("\n", "\n  "))
+            else:
+                print(f"{name}: the same through OMF")
+    if not checked:
+        print(f"interop-corpus: no corpus in {folder} (interop-corpus.py fetch)", file=sys.stderr)
+        return 77
+    return 1 if failed else 0
+
+
 def check_aaf(app, folder):
     paths = [os.path.join(folder, name) for name, _, _ in files() if name.endswith(".aaf")]
     paths = [p for p in paths if os.path.exists(p)]
@@ -755,7 +798,7 @@ def check_written(test, folder):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["fetch", "manifest", "reference", "check-aaf", "check-avb", "check-import",
-                                        "check-avb-import", "check-round-trip", "check-written", "check-avb-rewrite",
+                                        "check-avb-import", "check-round-trip", "check-omf-round-trip", "check-written", "check-avb-rewrite",
                                         "check-avb-write", "check-avb-export", "check-avb-export-pyavb", "check-otio",
                                         "check-otio-round-trip", "check-fcpxml", "check-fcpxml-round-trip"])
     ap.add_argument("--dir", help="the corpus folder (check-written: where to keep the files written)")
@@ -776,6 +819,8 @@ def main():
         if not args.app:
             ap.error("check-avb-import needs --app")
         return check_import(args.app, args.dir or default_dir(), bins=True)
+    if args.command == "check-omf-round-trip":
+        return check_omf_round_trip(args.app, args.dir)
     if args.command == "check-round-trip":
         if not args.app:
             ap.error("check-round-trip needs --app")

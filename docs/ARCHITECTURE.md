@@ -144,7 +144,10 @@ headers in `include/lumenis/<library>/`.
   share are in `text_common.h`. `cut_list.*` makes the List Tool's film cut lists (docs/spec/cut-lists.md). `otio.*` reads and writes OpenTimelineIO's `.otio` JSON, and `fcp_xml.*` FCP 7 XML through it. `imf.*` reads IMF packages (asset maps, packing lists and composition playlists)
   and makes a composition a sequence; `imf_writer.*` writes them for a new package (its track files are
   `src/media/imf_export.*`) (docs/spec/imf.md; the window is `src/ui/imf_window.*`, MainWindow's side
-  `main_window_imf.cpp`). The native model they read into and write from is
+  `main_window_imf.cpp`). `bento.*` is the Bento container OMF files are stored in, `omf.*` OMF 2's objects, and
+  `omf_interchange.*` turns them into AAF objects for the AAF import and the AAF export's into OMF (docs/spec/omf.md).
+  `bxf.*` reads and writes SMPTE BXF schedules (docs/spec/bxf.md) and `mos.*` MOS messages (docs/spec/nrcs.md). The
+  native model they read into and write from is
   described in docs/spec/native-model.md. In the UI, `list_tool.*` is Tools > List Tool and
   `interchange_dialogs.*` the Import EDL and Export Bin As dialogs. File > Output > Export to File runs through
   `MainWindow::writeExport` (movies, stills and sound in `src/media/movie_export.*`, docs/spec/movie-export.md; AAF's

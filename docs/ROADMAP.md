@@ -2471,6 +2471,8 @@ unless marked); an item whose pages turn out to need hardware, a licence or Avid
   ST 2021's schema).
 - **16.9, OMF** (the Export setting's OMFI 1.0 and 2.0, the Media Type OMF options): Avid published the OMF Interchange
   Specification 2.1; first, whether it and open samples are enough for a reader and writer checked outside our code.
+  Done for OMF 2.0 compositions (2027-01-02, docs/spec/omf.md), checked against the specification and the AAF corpus
+  through OMF; a file from another application is still to be read.
 - **16.10, stereo correction effects** (Refresh Sequence > Stereo Correction Effects, 8.6d3), once the guides' pages
   say what they are.
 
@@ -2514,8 +2516,10 @@ done, so 16.6 is. 16.7, the NRCS tool over MOS (`interop::mos` and `ui::MosServe
 tool `src/ui/nrcs_tool.*` with Build and Find Sequence, Mark IN/OUT, Associate with current NRCS story and HeadFrames;
 `ext::NrcsProvider` for other systems; docs/spec/nrcs.md), is done. 16.8, BXF (`interop::bxf` from SMPTE ST 2021's 2023
 schemas, schedules imported as sequences of event filler `Segment::bxf`, Make New BXF Template and the BXF Send To;
-docs/spec/bxf.md), is done. 16.9, OMF, stays out for now: no reachable copy of the OMF Interchange Specification 2.1 was
-found (2027-01-02). 16.10 stays out (2027-01-01): the 2025.12 and 2026.12 guides
+docs/spec/bxf.md), is done. 16.9, OMF 2.0 compositions in and out (the Bento container `interop::bento`, OMF's objects
+`interop::omf`, translated to and from AAF in `omf_interchange.*`; Export As OMFI 2.0, Import; docs/spec/omf.md), is done
+from the OMF Interchange Specification 2.1 the owner pointed to (2027-01-02); OMFI 1.0 and OMF media stay dimmed (no
+1.0 specification, no samples), and no OMF file written by another application has been read yet. 16.10 stays out (2027-01-01): the 2025.12 and 2026.12 guides
 say only that Refresh Sequence > Stereo Correction Effects "refreshes the sequence so that all source-side effects applied
 to stereoscopic clips in the bins are updated" (p.478) and name an "S3D Depth Transition" once among the Quick Transition
 choices (FX Guide p.66); neither describes the effects, so there is nothing to build from (docs/spec/stereoscopic.md).

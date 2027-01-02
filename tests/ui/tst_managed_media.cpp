@@ -1,6 +1,7 @@
 #include "lumenis/ext/provider.h"
 #include "lumenis/interop/aaf_essence.h"
 #include "lumenis/interop/aaf_import.h"
+#include "lumenis/interop/omf_interchange.h"
 #include "lumenis/media/consolidate.h"
 #include "lumenis/media/custom_media_paths.h"
 #include "lumenis/media/link.h"
@@ -798,6 +799,37 @@ private slots:
         window.importFiles(third, {aaf});
         for (const model::BinItem& item : window.binContainer().document(third)->bin().items) {
             if (item.kind == model::BinItemKind::Sequence) QVERIFY(!model::Sequence::fromItem(item).track(QStringLiteral("A1")));
+        }
+
+        // Export As OMFI 2.0 (p.1173; 16.9, docs/spec/omf.md): an OMF file, imported as the AAF was, its clip online.
+        window.settings().setValue(QStringLiteral("Export"), QStringLiteral("includeAudio"), true);
+        window.settings().setValue(QStringLiteral("Export"), QStringLiteral("exportAs"), QStringLiteral("omfi2"));
+        const QString omf = dir.filePath(QStringLiteral("Cut.omf"));
+        // The first bin's sequence, not the ones imported since.
+        QCOMPARE(window.binContainer().openBin(binId), bin);
+        view->selectIds({sequenceId});
+        window.setExportHook([&](ExportAsDialog& dialog) -> bool {
+            proposed = dialog.pathEdit()->text();
+            dialog.setPath(omf);
+            return true;
+        });
+        commands.action(QStringLiteral("file.output.export_to_file"))->trigger();
+        QVERIFY2(proposed.endsWith(QLatin1String(".omf")), qPrintable(proposed));
+        QVERIFY(interop::omf::isOmfFile(omf));
+        const QString fourth = window.binContainer().newBin();
+        BinDocument* omfBin = window.binContainer().openBin(fourth);
+        QVERIFY(omfBin);
+        QCOMPARE(window.importFiles(fourth, {omf}).size(), 2);
+        const model::BinItem* fromOmf = named(*omfBin, clip.name);
+        QVERIFY(fromOmf);
+        QCOMPARE(fromOmf->mobId, model::mobIdOf(clip));
+        const auto omfLink = media::linkOf(*fromOmf);
+        QVERIFY2(omfLink && omfLink->isManaged(), "the clip imported from OMF finds its managed media by MobID");
+        for (const model::BinItem& item : omfBin->bin().items) {
+            if (item.kind != model::BinItemKind::Sequence) continue;
+            const model::Sequence omfCut = model::Sequence::fromItem(item);
+            QVERIFY(omfCut.track(QStringLiteral("A1")));
+            QCOMPARE(omfCut.track(QStringLiteral("V1"))->segments.first().clipId, fromOmf->id);
         }
         media::setExtraMediaDrives({});
     }

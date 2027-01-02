@@ -1314,7 +1314,9 @@ Phase 5 (audio) has started. 5.1, Audio Mixdown (docs/spec/audio-mixdown.md:
   system's MIDI API, `media::MackieControlProvider`; test `tst_mackie`), is done, so 16.6 is; 16.7, the NRCS tool over MOS
   (docs/spec/nrcs.md: `interop::mos`, `ui::MosServer`, `nrcs_tool.*`, `main_window_nrcs.cpp`, `ext::NrcsProvider`; tests
   `tst_mos`, `tst_nrcs`), is done; 16.8, BXF (docs/spec/bxf.md: `interop::bxf`, `Segment::bxf`, `main_window_bxf.cpp`;
-  tests `tst_bxf`, `tst_send_to bxfSchedule`), is done; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
+  tests `tst_bxf`, `tst_send_to bxfSchedule`), is done; 16.9, OMF 2.0 compositions (docs/spec/omf.md: the Bento
+  container `src/interop/bento.*`, `interop::omf` objects, `omf_interchange.*` through AAF, `--dump-omf`; tests `tst_omf`,
+  `tst_aaf omfRoundTrip`/`omfComposition`, ctest `omf_round_trip`, fuzz target `omf`), is done; 2027.1 waits for it (the owner's choice, 2027-01-01). Every GPU operation returns nothing
   when it cannot run, and the caller uses the processor's: keep that. Left from the release gate: the
   owner's soak and screen-reader runs, the
   translation reviews and the seat's gates. Versions are YEAR.N, worked out by the release workflow (docs/spec/versioning.md): never edit

@@ -1136,7 +1136,7 @@
       "owner": "Avid",
       "source": "Avid's trademark list (avid.com/legal/trademarks-and-other-notices), from the owner, 2026-11-12",
       "status": "nominative",
-      "reason": "names the OMF Interchange audio files we import (AIFF-C (OMF), WAVE (OMF))"
+      "reason": "names the OMF files we import and export (OMFI 2.0, 16.9) and the OMF Interchange audio files (AIFF-C (OMF), WAVE (OMF))"
     },
     {
       "name": "OMF Interchange",

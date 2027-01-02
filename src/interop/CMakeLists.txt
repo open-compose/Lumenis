@@ -3,6 +3,9 @@
 # docs/spec/otio.md, docs/spec/fcp-xml.md).
 add_library(lumenis_interop STATIC
     cfb.cpp
+    bento.cpp
+    omf.cpp
+    omf_interchange.cpp
     mos.cpp
     bxf.cpp
     aaf.cpp
