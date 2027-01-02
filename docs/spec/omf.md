@@ -11,8 +11,8 @@ to Apple's Bento Specification 1.0d5 (not reachable from here), the facts as Dec
 OMF 2.0 and 2.1 compositions: composition, master and source mobs with their tracks and the segments in them. OMF files
 are written as OMF 2.0, composition only: the mobs link to their media by their MobIDs and locators. Not done:
 
-* OMF 1.0 files, read or written: their object model (TRAK and TRKG classes) is not in the 2.1 specification, which
-  lists only what changed (Appendix D). Export As "OMFI 1.0" stays dimmed.
+* OMF 1.0 files, read or written: a different object model (TRAK and TRKG classes). Export As "OMFI 1.0" stays
+  dimmed. The owner's decision (2027-01-02): built only if a user asks for it, with OMF 1.0 files from them.
 * Media data inside OMF files (MDAT objects with AIFC, WAVE, TIFF and JPEG data), and the Media Creation setting's OMF
   media (Media Type OMF, WAVE (OMF), AIFF-C (OMF)), which would need Media Composer's own OMF media conventions.
 * Effect parameters (effect slots with non-negative ArgIDs, control and varying values): effects come with their

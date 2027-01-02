@@ -2472,7 +2472,9 @@ unless marked); an item whose pages turn out to need hardware, a licence or Avid
 - **16.9, OMF** (the Export setting's OMFI 1.0 and 2.0, the Media Type OMF options): Avid published the OMF Interchange
   Specification 2.1; first, whether it and open samples are enough for a reader and writer checked outside our code.
   Done for OMF 2.0 compositions (2027-01-02, docs/spec/omf.md), checked against the specification and the AAF corpus
-  through OMF and two files another application exported for Pro Tools.
+  through OMF and two files another application exported for Pro Tools. OMF 1.0 is not planned (the owner's decision,
+  2027-01-02): a copy of its 1994 specification turned up, but the format may be too old to be worth it; it is built
+  only if a user asks, with OMF 1.0 files from them to check against.
 - **16.10, stereo correction effects** (Refresh Sequence > Stereo Correction Effects, 8.6d3), once the guides' pages
   say what they are.
 
