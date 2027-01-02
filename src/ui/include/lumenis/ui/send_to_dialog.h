@@ -5,10 +5,13 @@
 #include "lumenis/model/send_to.h"
 
 #include <QDialog>
+#include <QList>
+#include <QPair>
 #include <QStringList>
 
 class QButtonGroup;
 class QCheckBox;
+class QListWidget;
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
@@ -29,6 +32,8 @@ public:
     // The template as the dialog now has it (folder, Auto Launch and the rest; the Export values set by Options).
     model::SendToTemplate sendToTemplate() const;
     void setExportValues(const QJsonObject& values);
+    // A BXF template's event tracks (name, label), all checked unless the template names some.
+    void setBxfTracks(const QList<QPair<QString, QString>>& tracks);
     // The Export Setting Summary's lines ("Export As: AAF", ...), shown read-only.
     void setSummary(const QStringList& lines);
 
@@ -50,6 +55,8 @@ private:
     QLineEdit* application_ = nullptr;
     QCheckBox* autoLoad_ = nullptr;
     QCheckBox* reveal_ = nullptr;
+    QCheckBox* includeMedia_ = nullptr;
+    QListWidget* bxfTracks_ = nullptr;
     QPlainTextEdit* summary_ = nullptr;
 };
 

@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -20,6 +21,12 @@ struct SendToTemplate {
     QString application;       // its path
     bool autoLoad = true;      // Auto Load Exported File(s) in it (p.866)
     bool reveal = false;       // Reveal file: show the exported file in the file manager (p.866)
+    // A BXF template (Make New BXF Template, p.906-908; 16.8): the export writes the sequence's BXF schedule and, with
+    // Include Media, the media of each primary event with the Export values; `bxfTracks` are the event tracks included
+    // (all of them when empty).
+    bool bxf = false;
+    bool includeMedia = true;
+    QStringList bxfTracks;
 
     QJsonObject toJson() const;
     // Nothing when it has no name.

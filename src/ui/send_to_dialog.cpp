@@ -10,6 +10,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
@@ -25,7 +26,8 @@ SendToDialog::SendToDialog(const model::SendToTemplate& t, const QString& fileNa
     auto* form = new QFormLayout;
     name_ = new QLineEdit(fileName, this);
     name_->setObjectName(QStringLiteral("sendToFileName"));
-    form->addRow(tr("Filename:"), name_);
+    // A BXF template's "BXF Filename text box" (p.906).
+    form->addRow(t.bxf ? tr("BXF Filename:") : tr("Filename:"), name_);
     auto* folderRow = new QHBoxLayout;
     folderLabel_ = new QLabel(this);
     folderLabel_->setObjectName(QStringLiteral("sendToFolder"));
@@ -60,6 +62,24 @@ SendToDialog::SendToDialog(const model::SendToTemplate& t, const QString& fileNa
     reveal_->setChecked(t.reveal);
     layout->addWidget(autoLoad_);
     layout->addWidget(reveal_);
+    // BXF (p.906-908): Include Media, and the primary and non-primary event tracks included.
+    includeMedia_ = new QCheckBox(tr("Include Media"), this);
+    includeMedia_->setObjectName(QStringLiteral("sendToIncludeMedia"));
+    includeMedia_->setChecked(t.includeMedia);
+    bxfTracks_ = new QListWidget(this);
+    bxfTracks_->setObjectName(QStringLiteral("sendToBxfTracks"));
+    bxfTracks_->setAccessibleName(tr("Event tracks"));
+    bxfTracks_->setMaximumHeight(90);
+    includeMedia_->setVisible(t.bxf);
+    bxfTracks_->setVisible(false);
+    if (t.bxf) {
+        autoLaunch_->setVisible(false);
+        application_->setVisible(false);
+        add->setVisible(false);
+        autoLoad_->setVisible(false);
+    }
+    layout->addWidget(includeMedia_);
+    layout->addWidget(bxfTracks_);
 
     // "The Export Setting Summary area at the bottom of the dialog box lists all the settings that affect the current
     // export" (p.865).
@@ -99,7 +119,29 @@ model::SendToTemplate SendToDialog::sendToTemplate() const {
     t.application = application_->text().trimmed();
     t.autoLoad = autoLoad_->isChecked();
     t.reveal = reveal_->isChecked();
+    if (t.bxf) {
+        t.includeMedia = includeMedia_->isChecked();
+        if (bxfTracks_->count() > 0) {
+            t.bxfTracks.clear();
+            for (int i = 0; i < bxfTracks_->count(); ++i) {
+                if (bxfTracks_->item(i)->checkState() == Qt::Checked) t.bxfTracks << bxfTracks_->item(i)->data(Qt::UserRole).toString();
+            }
+        }
+    }
     return t;
+}
+
+// "Confirm your primary and non-primary tracks are properly selected ... Only tracks that contain BXF metadata are available"
+// (p.908).
+void SendToDialog::setBxfTracks(const QList<QPair<QString, QString>>& tracks) {
+    bxfTracks_->clear();
+    for (const auto& [name, label] : tracks) {
+        auto* item = new QListWidgetItem(label, bxfTracks_);
+        item->setData(Qt::UserRole, name);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+        item->setCheckState(template_.bxfTracks.isEmpty() || template_.bxfTracks.contains(name) ? Qt::Checked : Qt::Unchecked);
+    }
+    bxfTracks_->setVisible(template_.bxf && !tracks.isEmpty());
 }
 
 void SendToDialog::setExportValues(const QJsonObject& values) {

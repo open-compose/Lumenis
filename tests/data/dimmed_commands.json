@@ -2,7 +2,6 @@
   "comment": "Commands dimmed on purpose (9.6; docs/spec/ui-inventory.md \"Unconnected items\"): declared and placed so the menus and palettes match the guides, but with no handler, so they stay dimmed. tst_command_wiring fails for any other command without a handler, and for an entry here that has one. Give each the reason; remove it when the command is made.",
   "commands": [
     {"id": "composer.remote_play", "reason": "Remote Play drives a Pro Tools or other station over the network (no protocol documented)."},
-    {"id": "file.output.send_to.make_new_bxf_template", "reason": "BXF templates are for Avid broadcast servers (no prior art or samples)."},
     {"id": "file.interplay_transfer.clear_status", "reason": "Interplay Transfer is Avid's shared-storage service."},
     {"id": "bin.production_management.check_in_bin", "reason": "Production Management is Avid's asset management service."},
     {"id": "bin.production_management.check_in_all_open_bins", "reason": "Production Management is Avid's asset management service."},

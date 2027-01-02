@@ -94,6 +94,7 @@ add_library(lumenis_ui STATIC
     main_window_insert_edit.cpp
     main_window_surface.cpp
     main_window_nrcs.cpp
+    main_window_bxf.cpp
     mos_server.cpp
     nrcs_tool.cpp
     capture_tool.cpp

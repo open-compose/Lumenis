@@ -1784,6 +1784,22 @@
         <source>There is no MIDI on this system: %1 cannot be opened.</source>
         <translation type="unfinished">Ce système n&apos;a pas de MIDI : %1 ne peut pas être ouvert.</translation>
     </message>
+    <message>
+        <source>%1 is not well-formed XML: %2</source>
+        <translation type="unfinished">%1 n&apos;est pas un XML bien formé : %2</translation>
+    </message>
+    <message>
+        <source>%1 is empty.</source>
+        <translation type="unfinished">%1 est vide.</translation>
+    </message>
+    <message>
+        <source>%1 holds no BXF schedule.</source>
+        <translation type="unfinished">%1 ne contient aucune grille BXF.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s schedule has no events.</source>
+        <translation type="unfinished">La grille de %1 n&apos;a aucun événement.</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -16898,6 +16914,22 @@ Les transcoder en %1 en arrière-plan ? Chaque clip lit alors ses nouveaux médi
         <source>NRCS Tool: select a sequence to associate with %1.</source>
         <translation type="unfinished">NRCS Tool : sélectionnez une séquence à associer à %1.</translation>
     </message>
+    <message>
+        <source>Import: %1&apos;s schedule is at another rate than the project&apos;s.</source>
+        <translation type="unfinished">Importation : la grille de %1 n&apos;a pas la cadence du projet.</translation>
+    </message>
+    <message>
+        <source>Send To: %1 has no BXF events. Import a BXF schedule to make a sequence of them.</source>
+        <translation type="unfinished">Send To : %1 n&apos;a pas d&apos;événements BXF. Importez une grille BXF pour en faire une séquence.</translation>
+    </message>
+    <message>
+        <source>Send To: Include Media makes movies of the primary events; choose a movie format in the template&apos;s Options.</source>
+        <translation type="unfinished">Send To : Include Media crée des films des événements primaires ; choisissez un format de film dans les Options du modèle.</translation>
+    </message>
+    <message>
+        <source>Send To: %1</source>
+        <translation type="unfinished">Envoyer vers: %1</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -18655,6 +18687,18 @@ Les fichiers média ne sont pas supprimés.</translation>
     <message>
         <source>Choose the Application</source>
         <translation type="unfinished">Choisir l&apos;application</translation>
+    </message>
+    <message>
+        <source>BXF Filename:</source>
+        <translation type="unfinished">Nom du fichier BXF :</translation>
+    </message>
+    <message>
+        <source>Include Media</source>
+        <translation type="unfinished">Inclure les médias</translation>
+    </message>
+    <message>
+        <source>Event tracks</source>
+        <translation type="unfinished">Pistes d&apos;événements</translation>
     </message>
 </context>
 <context>

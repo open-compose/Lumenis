@@ -242,6 +242,7 @@ QJsonObject segmentToJson(const Segment& s) {
     effectsToJson(s, o);
     if (s.isFiller()) {
         if (s.addEdit) o.insert(QStringLiteral("addEdit"), true);
+        if (!s.bxf.isEmpty()) o.insert(QStringLiteral("bxf"), s.bxf);
         return o;
     }
     o.insert(QStringLiteral("clip"), s.clipId);
@@ -351,6 +352,7 @@ Segment segmentFromJson(const QJsonObject& o) {
     }
     s.length = std::max<std::int64_t>(o.value(QStringLiteral("length")).toInteger(), 0);
     s.addEdit = s.isFiller() && o.value(QStringLiteral("addEdit")).toBool();
+    if (s.isFiller()) s.bxf = o.value(QStringLiteral("bxf")).toObject();
     s.gain = clampGain(o.value(QStringLiteral("gain")).toDouble());
     for (const QJsonValue& g : o.value(QStringLiteral("channelGains")).toArray()) {
         if (s.channelGains.size() < kMaxAdaptiveChannels) s.channelGains << clampGain(g.toDouble());
@@ -785,8 +787,8 @@ void Sequence::tidy(Track& t) {
     for (const Segment& s : t.segments) {
         if (s.length <= 0) continue;
         // Filler joins the filler before it, unless effects tell them apart.
-        if (s.isFiller() && !s.addEdit && !s.hasEffects() && !s.hasNest() && !out.isEmpty() && out.last().isFiller() &&
-            !out.last().effect && !out.last().hasNest()) {
+        if (s.isFiller() && !s.addEdit && !s.hasEffects() && !s.hasNest() && s.bxf.isEmpty() && !out.isEmpty() && out.last().isFiller() &&
+            !out.last().effect && !out.last().hasNest() && out.last().bxf.isEmpty()) {
             out.last().length += s.length;
         } else {
             Segment kept = s;
@@ -799,6 +801,7 @@ void Sequence::tidy(Track& t) {
                 kept.transitionRender = s.transitionRender;
                 kept.nest = s.nest;
                 kept.nestIn = s.nestIn;
+                kept.bxf = s.bxf;
             }
             kept.addEdit = s.isFiller() && s.addEdit && !out.isEmpty() && out.last().isFiller();
             out << kept;

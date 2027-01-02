@@ -261,6 +261,9 @@ struct Segment {
     // Filler that starts with an Add Edit (p.640); filler is otherwise
     // joined to the filler before it.
     bool addEdit = false;
+    // A BXF schedule event on filler (16.8; docs/spec/bxf.md): the event's data as interop::bxf keeps it ({type, id, title,
+    // houseNumber, name, nonPrimaryName, primaryEventId}); such filler stands alone and is never joined to its neighbours.
+    QJsonObject bxf;
     // A segment effect (FX guide p.44); filler can have one too.
     std::optional<Effect> effect;
     // The segment effect's render (FX Guide p.57-61), if it has been rendered.

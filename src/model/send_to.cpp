@@ -1,6 +1,7 @@
 // Send To templates (lumenis/model/send_to.h): the JSON of a .stt file and the Pro Tools options' exports.
 #include "lumenis/model/send_to.h"
 
+#include <QJsonArray>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -19,7 +20,10 @@ QJsonObject SendToTemplate::toJson() const {
                        {QStringLiteral("autoLaunch"), autoLaunch},
                        {QStringLiteral("application"), application},
                        {QStringLiteral("autoLoad"), autoLoad},
-                       {QStringLiteral("reveal"), reveal}};
+                       {QStringLiteral("reveal"), reveal},
+                       {QStringLiteral("bxf"), bxf},
+                       {QStringLiteral("includeMedia"), includeMedia},
+                       {QStringLiteral("bxfTracks"), QJsonArray::fromStringList(bxfTracks)}};
 }
 
 std::optional<SendToTemplate> SendToTemplate::fromJson(const QJsonObject& o) {
@@ -29,6 +33,9 @@ std::optional<SendToTemplate> SendToTemplate::fromJson(const QJsonObject& o) {
     t.exportValues = o.value(QStringLiteral("export")).toObject();
     t.folder = o.value(QStringLiteral("folder")).toString();
     t.autoLaunch = o.value(QStringLiteral("autoLaunch")).toBool();
+    t.bxf = o.value(QStringLiteral("bxf")).toBool();
+    t.includeMedia = o.value(QStringLiteral("includeMedia")).toBool(true);
+    for (const QJsonValue& v : o.value(QStringLiteral("bxfTracks")).toArray()) t.bxfTracks << v.toString();
     t.application = o.value(QStringLiteral("application")).toString();
     t.autoLoad = o.value(QStringLiteral("autoLoad")).toBool(true);
     t.reveal = o.value(QStringLiteral("reveal")).toBool();

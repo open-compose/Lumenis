@@ -714,6 +714,24 @@ void TimelineView::paintEvent(QPaintEvent*) {
                     p.drawLine(QPointF(x - 3, r.top + r.height / 2.0 - 2), QPointF(x + 3, r.top + r.height / 2.0 - 2));
                     p.drawLine(QPointF(x - 3, r.top + r.height / 2.0 + 2), QPointF(x + 3, r.top + r.height / 2.0 + 2));
                 }
+                // A BXF event (16.8; docs/spec/bxf.md): a box with its title, primary and non-primary events told apart.
+                if (s.isFiller() && !s.bxf.isEmpty() && end >= firstVisible && at <= lastVisible) {
+                    const double x0 = std::max(xFor(at), static_cast<double>(header - 1));
+                    const double x1 = std::min(xFor(end), static_cast<double>(width() + 1));
+                    const QRectF box(x0, r.top + 2, std::max(x1 - x0, 1.0), r.height - 4);
+                    const bool primary = s.bxf.value(QStringLiteral("type")).toString() != QLatin1String("NonPrimary");
+                    const QColor tint = primary ? QColor(0x4a, 0x5d, 0x7a) : QColor(0x6a, 0x55, 0x7a);
+                    p.fillRect(box, tint);
+                    p.setPen(tint.lighter(150));
+                    p.drawRect(box.adjusted(0, 0, -1, -1));
+                    QString label = s.bxf.value(QStringLiteral("title")).toString();
+                    if (label.isEmpty()) label = s.bxf.value(QStringLiteral("houseNumber")).toString();
+                    if (!primary && s.bxf.contains(QStringLiteral("nonPrimaryName"))) {
+                        label = QStringLiteral("%1: %2").arg(s.bxf.value(QStringLiteral("nonPrimaryName")).toString(), label);
+                    }
+                    p.setPen(palette().color(QPalette::BrightText));
+                    p.drawText(box.adjusted(4, 0, -2, 0), Qt::AlignVCenter | Qt::AlignLeft, label);
+                }
                 if (s.isFiller() && selected) {
                     const QRectF box(xFor(at), r.top + 1, xFor(end) - xFor(at), r.height - 2);
                     p.setPen(QPen(QColor(kSelected), 2));

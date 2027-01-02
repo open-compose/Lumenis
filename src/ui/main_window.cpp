@@ -1,5 +1,6 @@
 #include "lumenis/interop/aaf_export.h"
 #include "lumenis/interop/ale.h"
+#include "lumenis/interop/bxf.h"
 #include "lumenis/interop/edl.h"
 #include "lumenis/interop/fcp_xml.h"
 #include "lumenis/interop/imf.h"
@@ -1024,8 +1025,10 @@ void MainWindow::createPanels() {
         QStringList fcp;
         QStringList captions;
         QStringList imfCpls;
+        QStringList schedules;
         for (const QString& p : paths) {
             (p.endsWith(QLatin1String(".scc"), Qt::CaseInsensitive) ? captions
+             : interop::bxf::isBxf(p)                               ? schedules
              : interop::imf::isComposition(p)                       ? imfCpls
              : interop::otio::isOtioFile(p)                         ? timelines
              : interop::fcpxml::isFcpXmlFile(p)                     ? fcp
@@ -1035,6 +1038,7 @@ void MainWindow::createPanels() {
         importOtio(binId, timelines);
         importFcpXml(binId, fcp);
         importScc(binId, captions);
+        importBxf(binId, schedules);
         // A CPL dragged from the IMF window (p.336).
         for (const QString& cpl : imfCpls) importImfComposition(binId, cpl);
         linkFiles(binId, media);
@@ -5930,10 +5934,20 @@ bool MainWindow::sendTo(model::SendToTemplate t, bool proTools) {
         summarize();
     });
     connect(&dialog, &SendToDialog::saveAsTemplateRequested, this, [&] { saveSendToTemplateAs(dialog.sendToTemplate()); });
+    if (t.bxf) dialog.setBxfTracks(bxfTrackLabels(picked->selected.first()));
     const bool ok = sendToHook_ ? sendToHook_(dialog) : dialog.exec() == QDialog::Accepted;
     if (!ok || dialog.fileName().isEmpty()) return false;
     t = dialog.sendToTemplate();
     QDir().mkpath(t.folder);
+    // A BXF template (p.907-908): the schedule and each primary event's media.
+    if (t.bxf) {
+        QStringList written;
+        const bool done = sendBxf(*picked, t, dialog.fileName(), &written);
+        const QString file = QDir(sendToFolder()).filePath(t.name + QStringLiteral(".stt"));
+        if (QFileInfo::exists(file)) model::saveSendToTemplate(file, t);
+        if (done && t.reveal && !written.isEmpty()) showInFileManager(written.first());
+        return done;
+    }
 
     // The export, or a Pro Tools option's exports, each with the template's Export values in place of the setting's.
     QStringList files;
@@ -5975,13 +5989,15 @@ bool MainWindow::sendTo(model::SendToTemplate t, bool proTools) {
     return true;
 }
 
-void MainWindow::makeNewSendTo() {
+void MainWindow::makeNewSendTo(bool bxf) {
     // "Select File > Output > Send To > Make New ... The Send To dialog box opens with a default export template",
     // OK, then "Name the new Send To (.stt) template" (p.866-867). The template takes the Export setting's values.
     const std::optional<ExportSelection> picked = exportSelection();
     model::SendToTemplate t;
     t.name = tr("Untitled");
     t.exportValues = settings_->file(model::SettingsScope::User).activeValues(QStringLiteral("Export"));
+    // Make New BXF Template (p.906): "The Send To dialog box opens with a default export template".
+    t.bxf = bxf;
     QSettings remembered;
     t.folder = remembered.value(QStringLiteral("export/folder")).toString();
     if (t.folder.isEmpty()) t.folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
@@ -7502,8 +7518,10 @@ QStringList MainWindow::importFiles(const QString& binId, const QStringList& all
     QStringList picts;
     QStringList cdTracks;
     QStringList imfCpls;
+    QStringList schedules;
     for (const QString& p : allPaths) {
         (p.endsWith(QLatin1String(".aaf"), Qt::CaseInsensitive)   ? aaf
+         : interop::bxf::isBxf(p)                               ? schedules
          : interop::imf::isComposition(p)                       ? imfCpls
          : media::isPictFile(p)                                 ? picts
          : media::isCdaFile(p)                                  ? cdTracks
@@ -7515,7 +7533,7 @@ QStringList MainWindow::importFiles(const QString& binId, const QStringList& all
             << p;
     }
     QStringList fromAaf = importAaf(binId, aaf) + importShotLogs(binId, logs) + importOtio(binId, timelines) + importFcpXml(binId, fcp) +
-                          importScc(binId, captions);
+                          importScc(binId, captions) + importBxf(binId, schedules);
     // IMF composition playlists (p.336): each a sequence of its package's track files.
     for (const QString& cpl : imfCpls) fromAaf += importImfComposition(binId, cpl);
     // Multilayer Photoshop files (9.2e, p.218-221): the message box once for all of them; flattened, a file imports as
@@ -10132,6 +10150,7 @@ void MainWindow::installPanelHandlers() {
     // File > Output > Export to File (p.868).
     handle("file.output.export_to_file", [this] { exportToFile(); });
     handle("file.output.send_to.make_new", [this] { makeNewSendTo(); });
+    handle("file.output.send_to.make_new_bxf_template", [this] { makeNewSendTo(true); });
     handle("file.output.export_to_device.xdcam", [this] { exportToDevice(QStringLiteral("xdcam")); });
     handle("file.output.export_to_device.p2", [this] { exportToDevice(QStringLiteral("p2")); });
     handle("file.new.volume_for_export", [this] { newVolumeForExport(); });

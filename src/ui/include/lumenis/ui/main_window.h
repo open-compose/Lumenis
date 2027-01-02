@@ -787,7 +787,14 @@ public:
     // a template (`proTools`: the built-in Pro Tools template and its options); makeNewSendTo makes a template. The hooks
     // stand in for the dialogs, the save dialog (it returns the path, empty to cancel) and Auto Launch (tests).
     bool sendTo(model::SendToTemplate t, bool proTools);
-    void makeNewSendTo();
+    void makeNewSendTo(bool bxf = false);
+    // BXF (16.8; main_window_bxf.cpp, docs/spec/bxf.md): schedules imported as sequences of primary and non-primary
+    // events (p.907), the event tracks a BXF template offers (name and label), and a BXF template's Send To: the schedule
+    // as `fileName`.xml and, with Include Media, a movie of each primary event named after the event, with the Export
+    // values (p.908). False, with a message, when the item has no events or the export fails; `written` gets the files.
+    QStringList importBxf(const QString& binId, const QStringList& paths);
+    QList<QPair<QString, QString>> bxfTrackLabels(const model::BinItem& item) const;
+    bool sendBxf(const ExportSelection& chosen, const model::SendToTemplate& t, const QString& fileName, QStringList* written);
     void refreshSendToMenu();
     QString sendToFolder() const;
     void setSendToHooks(std::function<bool(SendToDialog&)> dialog, std::function<bool(ProToolsOptionsDialog&)> proTools,

@@ -1786,6 +1786,22 @@
         <source>There is no MIDI on this system: %1 cannot be opened.</source>
         <translation type="unfinished">Níl MIDI ar an gcóras seo: ní féidir %1 a oscailt.</translation>
     </message>
+    <message>
+        <source>%1 is not well-formed XML: %2</source>
+        <translation type="unfinished">Ní XML dea-chumtha é %1: %2</translation>
+    </message>
+    <message>
+        <source>%1 is empty.</source>
+        <translation type="unfinished">Tá %1 folamh.</translation>
+    </message>
+    <message>
+        <source>%1 holds no BXF schedule.</source>
+        <translation type="unfinished">Níl sceideal BXF i %1.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s schedule has no events.</source>
+        <translation type="unfinished">Níl aon imeachtaí i sceideal %1.</translation>
+    </message>
 </context>
 <context>
     <name>Scopes</name>
@@ -16958,6 +16974,22 @@ Iad a thrascódú go %1 sa chúlra? Seinnfidh gach gearrthóg a meáin nua ansin
         <source>NRCS Tool: select a sequence to associate with %1.</source>
         <translation type="unfinished">NRCS Tool: roghnaigh seicheamh le ceangal le %1.</translation>
     </message>
+    <message>
+        <source>Import: %1&apos;s schedule is at another rate than the project&apos;s.</source>
+        <translation type="unfinished">Iompórtáil: tá sceideal %1 ag ráta eile seachas ráta an tionscadail.</translation>
+    </message>
+    <message>
+        <source>Send To: %1 has no BXF events. Import a BXF schedule to make a sequence of them.</source>
+        <translation type="unfinished">Send To: níl imeachtaí BXF ag %1. Iompórtáil sceideal BXF chun seicheamh díobh a dhéanamh.</translation>
+    </message>
+    <message>
+        <source>Send To: Include Media makes movies of the primary events; choose a movie format in the template&apos;s Options.</source>
+        <translation type="unfinished">Send To: déanann Include Media scannáin de na príomhimeachtaí; roghnaigh formáid scannáin i Roghanna an teimpléid.</translation>
+    </message>
+    <message>
+        <source>Send To: %1</source>
+        <translation type="unfinished">Seol Chuig: %1</translation>
+    </message>
 </context>
 <context>
     <name>lumenis::ui::ManageTranscriptsDialog</name>
@@ -18718,6 +18750,18 @@ Ní scriostar comhaid mheán.</translation>
     <message>
         <source>Choose the Application</source>
         <translation type="unfinished">Roghnaigh an Feidhmchlár</translation>
+    </message>
+    <message>
+        <source>BXF Filename:</source>
+        <translation type="unfinished">Ainm comhaid BXF:</translation>
+    </message>
+    <message>
+        <source>Include Media</source>
+        <translation type="unfinished">Cuir meáin san áireamh</translation>
+    </message>
+    <message>
+        <source>Event tracks</source>
+        <translation type="unfinished">Rianta imeachtaí</translation>
     </message>
 </context>
 <context>

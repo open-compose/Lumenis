@@ -77,7 +77,7 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 | Output > Digital Cut |  | p.912 | works | ☐ | | |
 | Output > Insert Edit Export |  | p.506 | works | ☐ | | |
 | Output > Send To > Make New |  | p.866 | works | ☐ | | |
-| Output > Send To > Make New BXF Template |  | p.906 | *later* | ☐ | | |
+| Output > Send To > Make New BXF Template |  | p.906 | works | ☐ | | |
 | Media > Media Creation Settings | Ctrl+5 | p.137 | works | ☐ | | |
 | Media > Load Media Database |  | p.104 | works | ☐ | | |
 | Media > Refresh Media Directories |  | p.359 | works | ☐ | | |
@@ -348,6 +348,6 @@ Editor: ______  Date: ______  Platform: ______  Build: ______
 ## Summary
 
 * 19 windows.
-* 244 menu commands, 233 of them working with a project open; the
+* 244 menu commands, 234 of them working with a project open; the
   rest come in later phases.
 * Found: ____ of ____.

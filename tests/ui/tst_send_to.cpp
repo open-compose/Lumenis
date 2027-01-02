@@ -4,6 +4,7 @@
 // exports with its own values into the folder it remembers.
 #include "lumenis/ext/provider.h"
 #include "lumenis/interop/aaf_import.h"
+#include "lumenis/interop/bxf.h"
 #include "lumenis/media/media.h"
 #include "lumenis/model/send_to.h"
 #include "lumenis/model/sequence.h"
@@ -21,6 +22,7 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QDir>
 #include <QFileInfo>
 #include <QMenu>
@@ -106,6 +108,109 @@ private slots:
         QCOMPARE(model::proToolsExports(QStringLiteral("videoMixdownLinkAudio"), base).first().value(QStringLiteral("videoExportMethod")).toString(),
                  QStringLiteral("mixdown"));
         QVERIFY(model::proToolsExports(QStringLiteral("quicktimeEmbedAudio"), base).isEmpty());
+    }
+
+    // BXF (16.8; docs/spec/bxf.md; p.906-908): a schedule imported as a sequence of events, picture edited into V1, and a
+    // BXF template's Send To writing the schedule and a movie of each primary event, named after its house number or
+    // title, with the primary tracks chosen; Make New BXF Template is on.
+    void bxfSchedule() {
+        QTemporaryDir dir;
+        const QString movie = dir.filePath(QStringLiteral("A010.mov"));
+        QVERIFY(writeMovie(movie));
+        ext::ProviderRegistry providers;
+        CommandRegistry commands;
+        commands.loadBuiltin();
+        MainWindow window(commands, providers);
+        window.resize(1200, 760);
+        window.show();
+        window.settings().setUser(dir.filePath(QStringLiteral("Users")), QStringLiteral("ed"));
+        model::ProjectEntry project;
+        project.folder = dir.filePath(QStringLiteral("Station"));
+        project.settings.name = QStringLiteral("Station");
+        project.settings.format.editRate = Rational(25);
+        project.settings.format.width = 256;
+        project.settings.format.height = 144;
+        QDir().mkpath(project.folder);
+        window.setProject(project);
+        QCoreApplication::processEvents();
+        const QString binId = window.binContainer().newBin();
+        BinDocument* bin = window.binContainer().openBin(binId);
+        QCOMPARE(window.linkFiles(binId, {movie}).size(), 1);
+        const model::BinItem clip = bin->bin().items.first();
+
+        // A schedule of two primary events (4 and 3 frames) and a key over the second.
+        interop::bxf::Schedule schedule;
+        schedule.name = QStringLiteral("Evening");
+        schedule.rate = Rational(25);
+        schedule.events = {{interop::bxf::Event::Type::Primary, QStringLiteral("P1"), QStringLiteral("Open"), QStringLiteral("H100"), {}, {}, {},
+                            25 * 36000, 4},
+                           {interop::bxf::Event::Type::Primary, QStringLiteral("P2"), QStringLiteral("Weather"), {}, {}, {}, {}, 25 * 36000 + 4, 3},
+                           {interop::bxf::Event::Type::NonPrimary, QStringLiteral("N1"), QStringLiteral("Bug"), {}, {}, QStringLiteral("Key"),
+                            QStringLiteral("P2"), -1, 2}};
+        const QString ssh = dir.filePath(QStringLiteral("Evening.ssh"));
+        QString why;
+        QVERIFY2(interop::bxf::writeSchedule(ssh, schedule, &why), qPrintable(why));
+        const QStringList imported = window.importFiles(binId, {ssh});
+        QCOMPARE(imported.size(), 1);
+        const model::BinItem* seqItem = bin->bin().item(imported.first());
+        QVERIFY(seqItem);
+        QCOMPARE(seqItem->name, QStringLiteral("Evening"));
+        QCOMPARE(seqItem->fields.value(QStringLiteral("Start")), QStringLiteral("10:00:00:00"));
+        QCOMPARE(interop::bxf::bxfTracks(*seqItem).size(), 2);
+
+        // Picture over the events on V1.
+        Composer& composer = window.composer();
+        composer.load(MonitorId::Record, binId, *seqItem);
+        composer.loadDefault(binId, clip);
+        composer.state(MonitorId::Source).setPosition(0);
+        composer.state(MonitorId::Source).markIn();
+        composer.state(MonitorId::Source).setPosition(6);
+        composer.state(MonitorId::Source).markOut();
+        composer.state(MonitorId::Record).setPosition(0);
+        composer.state(MonitorId::Record).markIn();
+        QVERIFY(window.timeline().perform(QStringLiteral("edit.overwrite")));
+        const model::BinItem edited = composer.state(MonitorId::Record).current()->item;
+        QCOMPARE(interop::bxf::bxfTracks(edited).size(), 2);
+        window.binContainer().saveAll();
+        window.binContainer().viewFor(bin)->selectIds({edited.id});
+
+        QAction* makeNew = commands.action(QStringLiteral("file.output.send_to.make_new_bxf_template"));
+        QVERIFY(makeNew && makeNew->isEnabled());
+        // The BXF template: PNG movies, the primary track only.
+        window.settings().setValue(QStringLiteral("Export"), QStringLiteral("movieCompression"), QStringLiteral("png"));
+        model::SendToTemplate t;
+        t.name = QStringLiteral("Automation");
+        t.bxf = true;
+        t.exportValues = window.settings().file(model::SettingsScope::User).activeValues(QStringLiteral("Export"));
+        t.exportValues.insert(QStringLiteral("exportAs"), QStringLiteral("mov"));
+        const QString out = dir.filePath(QStringLiteral("Playout"));
+        QStringList offered;
+        bool includeShown = false;
+        window.setSendToHooks(
+            [&](SendToDialog& d) -> bool {
+                d.setFolder(out);
+                includeShown = d.findChild<QCheckBox*>(QStringLiteral("sendToIncludeMedia"))->isVisibleTo(&d);
+                auto* tracks = d.findChild<QListWidget*>(QStringLiteral("sendToBxfTracks"));
+                for (int i = 0; i < tracks->count(); ++i) {
+                    offered << tracks->item(i)->text();
+                    if (tracks->item(i)->text().contains(QStringLiteral("Non-Primary"))) tracks->item(i)->setCheckState(Qt::Unchecked);
+                }
+                return true;
+            },
+            {}, {});
+        QVERIFY(window.sendTo(t, false));
+        QCOMPARE(offered.size(), 2);
+        QVERIFY(includeShown);
+        const auto back = interop::bxf::readSchedule(QDir(out).filePath(QStringLiteral("Evening.xml")), &why);
+        QVERIFY2(back, qPrintable(why));
+        QCOMPARE(back->events.size(), 2); // the primary track only
+        QCOMPARE(back->events.at(0).houseNumber, QStringLiteral("H100"));
+        QCOMPARE(back->events.at(1).houseNumber, QStringLiteral("Weather"));
+        for (const auto& [file, frames] : {std::pair{QStringLiteral("H100.mov"), 4}, {QStringLiteral("Weather.mov"), 3}}) {
+            const auto info = media::probe(QDir(out).filePath(file));
+            QVERIFY2(info, qPrintable(file));
+            QCOMPARE(static_cast<int>(std::lround(info->durationSeconds * 25)), frames);
+        }
     }
 
     void sendToProToolsAndMakeNew() {
