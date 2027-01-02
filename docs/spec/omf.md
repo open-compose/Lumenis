@@ -29,6 +29,11 @@ offset, a value of up to 4 bytes held in the entry, a value's reference list, en
 objects naming types and properties (their value, of type 21, is the name), 31 and 32 reference lists (pairs of a
 4-byte key and the object ID it stands for).
 
+A value may come in pieces: "piece" entries (6, 8, 14) followed by a plain last one (5, 7, 9-13). Files keep the magic
+bytes in their usual order whatever their byte order, with the label's numbers and the TOC in the file's own order
+(little-endian in the Pro Tools-era exports read so far; the reversed magic is read as little-endian too), so the
+order is the one in which the TOC lies in the file, right before the label.
+
 Written containers are big-endian with 1 KB blocks: the values over 4 bytes first, then the TOC (the TOC object's
 seeds first), then the label. Reading takes either byte order and refuses TOCs and values outside the file.
 
@@ -62,6 +67,14 @@ memory (`aaf::Builder`) and reads that with the AAF import; the export writes th
 | NETL URLString; UNXL, DOSL, WINL, MACL paths | NetworkLocator (file URLs) |
 | MOBJ:UserAttributes (ATTB string and integer attributes) | UserComments |
 
+Nests (NEST) are read as their last slot, the slots before it being what the scope references (SREF) in it name:
+RelativeScope counts the nests to pass, RelativeSlot the slots back from the referring one. Picture nests of more than
+one slot stay nests, their references references (the layer below), as the AAF import reads Media Composer's video
+layers. Audio gain and pan effects (MonoAudioGain, MonoAudioPan, StereoAudioGain, and the Media100private effect such
+files carry) are read as their input, noted. Mobs the header's list leaves out (some writers list only the source and
+master mobs) are read too. A Mac locator names its folder by a directory number no other computer can follow: its file
+is looked for beside the OMF file, then in an "Audio Files" folder there.
+
 Other effects keep their names: ours are written as "cutthulhu:effect:<name>" with the name as EffectName. Pulldown
 objects are read as their input, and objects of other classes (edge code, control and varying values) as filler of
 their length; both are noted.
@@ -85,5 +98,14 @@ container with a reference list laid out by hand, damaged files), `tst_aaf omfRo
 through OMF, the file's classes, kinds and dissolve, MobIDs), `tst_aaf omfComposition` (an OMF composition with OMF
 UIDs only: a tape with timecode, a WAVE file with a path locator, a master mob and a cut with a dissolve), ctest
 `omf_round_trip` (every corpus AAF, Media Composer's among them, the same after a trip through OMF), `tst_managed_media
-exportAndImportAaf` (Export As OMFI 2.0 and Import, the clip online by MobID), fuzz target `omf`. No OMF file written
-by another application has been read yet: the check waits for one.
+exportAndImportAaf` (Export As OMFI 2.0 and Import, the clip online by MobID), fuzz target `omf`.
+
+### Files from other applications
+
+Two OMF 2.0 files exported for Pro Tools by another application (Version_1.omf and Version_2.omf of Chapter 8 of the
+Pro Tools 2023 Post Audio Cookbook's GitHub repository, read 2027-01-02, not kept here): little-endian, 7 audio tracks
+at 48 kHz with a 29.97 fps timecode track, 11 master clips of WAVE files with Mac locators, every clip in a nest with a
+gain effect, 8 dissolves, the composition missing from the header's mob list. They taught the byte order rule, the
+value pieces, the nests and the unlisted mobs above. Both import with every clip; the exporters' logs agree (start
+00:59:39:00; Music 3's clip 48048 samples into its file, 278678 samples long). These sequences have no picture track, so
+they are at the sound's 48 kHz, as audio-only AAF imports are.

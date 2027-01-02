@@ -468,8 +468,10 @@ void TestAaf::omfRoundTrip() {
 }
 
 // An OMF composition as other applications write one, with OMF UIDs only: a tape source mob with timecode, a sound
-// file source mob with its WAVE summary and a path locator, a master mob, and a composition of two source clips with a
-// dissolve between them and filler. It imports as a master clip with its source chain and a sequence naming it.
+// file source mob with its WAVE summary and a Mac locator naming only the file (found beside the OMF file), a master
+// mob, and a composition the header's mob list leaves out (as Pro Tools-era exports do) of two source clips with a
+// dissolve between them and filler, the second clip in a nest with a gain effect on a scope reference to it. It imports
+// as a master clip with its source chain and a sequence naming it.
 void TestAaf::omfComposition() {
     omf::Builder b;
     const Rational rate(25);
@@ -531,9 +533,11 @@ void TestAaf::omfComposition() {
     b.setInteger(wavd, QStringLiteral("OMFI:MDFL:Length"), QStringLiteral("omfi:Length32"), 200);
     QByteArray summary("RIFF\x24\0\0\0WAVEfmt \x10\0\0\0\x01\0\x02\0\x80\xbb\0\0\0\x65\x04\0\x06\0\x18\0data\0\0\0\0", 44);
     b.setData(wavd, QStringLiteral("OMFI:WAVD:Summary"), QStringLiteral("omfi:DataValue"), summary);
-    const std::uint32_t unix = b.create(QStringLiteral("UNXL"));
-    b.setString(unix, QStringLiteral("OMFI:UNXL:PathName"), QStringLiteral("/audio/Take 3.wav"));
-    b.setObjects(wavd, QStringLiteral("OMFI:MDES:Locator"), {unix});
+    const std::uint32_t mac = b.create(QStringLiteral("MACL"));
+    b.setString(mac, QStringLiteral("OMFI:MACL:VName"), QStringLiteral("M-2"));
+    b.setInteger(mac, QStringLiteral("OMFI:MACL:DirID"), QStringLiteral("omfi:Int32"), 757);
+    b.setString(mac, QStringLiteral("OMFI:MACL:FileName"), QStringLiteral("Take 3.wav"));
+    b.setObjects(wavd, QStringLiteral("OMFI:MDES:Locator"), {mac});
     b.setObject(file, QStringLiteral("OMFI:SMOB:MediaDescription"), wavd);
     const std::uint32_t master = mob(QStringLiteral("MMOB"), masterId, QStringLiteral("Take 3"), {slot(clip(sound, 200, fileId, 1, 0), 1)});
     // The cut: 60 frames of the take, a 10-frame dissolve centred on the cut, 50 more, then filler.
@@ -545,18 +549,38 @@ void TestAaf::omfComposition() {
     const std::uint32_t effe = component(QStringLiteral("EFFE"), sound, 10);
     b.setObject(effe, QStringLiteral("OMFI:EFFE:EffectKind"), edef);
     b.setObject(dissolve, QStringLiteral("OMFI:TRAN:Effect"), effe);
-    b.setObjects(seq, QStringLiteral("OMFI:SEQU:Components"),
-                 {clip(sound, 60, masterId, 1, 10), dissolve, clip(sound, 50, masterId, 1, 100), component(QStringLiteral("FILL"), sound, 20)});
+    // The second clip as a nest: the clip, then a gain effect on a reference to the slot before.
+    const std::uint32_t nest = component(QStringLiteral("NEST"), sound, 50);
+    const std::uint32_t gain = component(QStringLiteral("EFFE"), sound, 50);
+    const std::uint32_t gainDef = b.create(QStringLiteral("EDEF"));
+    b.setString(gainDef, QStringLiteral("OMFI:EDEF:EffectID"), QStringLiteral("omfi:effect:MonoAudioGain"), QStringLiteral("omfi:UniqueName"));
+    b.setObject(gain, QStringLiteral("OMFI:EFFE:EffectKind"), gainDef);
+    const std::uint32_t ref = component(QStringLiteral("SREF"), sound, 50);
+    b.setInteger(ref, QStringLiteral("OMFI:SREF:RelativeScope"), QStringLiteral("omfi:UInt32"), 0);
+    b.setInteger(ref, QStringLiteral("OMFI:SREF:RelativeSlot"), QStringLiteral("omfi:UInt32"), 1);
+    const std::uint32_t input = b.create(QStringLiteral("ESLT"));
+    b.setInteger(input, QStringLiteral("OMFI:ESLT:ArgID"), QStringLiteral("omfi:ArgIDType"), -1);
+    b.setObject(input, QStringLiteral("OMFI:ESLT:ArgValue"), ref);
+    const std::uint32_t level = b.create(QStringLiteral("ESLT"));
+    b.setInteger(level, QStringLiteral("OMFI:ESLT:ArgID"), QStringLiteral("omfi:ArgIDType"), 1);
+    b.setObject(level, QStringLiteral("OMFI:ESLT:ArgValue"), component(QStringLiteral("CVAL"), sound, 50));
+    b.setObjects(gain, QStringLiteral("OMFI:EFFE:EffectSlots"), {input, level});
+    b.setObjects(nest, QStringLiteral("OMFI:NEST:Slots"), {clip(sound, 50, masterId, 1, 100), gain});
+    b.setObjects(seq, QStringLiteral("OMFI:SEQU:Components"), {clip(sound, 60, masterId, 1, 10), dissolve, nest, component(QStringLiteral("FILL"), sound, 20)});
     const std::uint32_t cut = mob(QStringLiteral("CMOB"), cutId, QStringLiteral("Radio cut"), {slot(seq, 1, QStringLiteral("A1"))});
-    b.setObjects(b.head(), QStringLiteral("OMFI:HEAD:Mobs"), {tape, file, master, cut});
+    Q_UNUSED(cut);
+    b.setObjects(b.head(), QStringLiteral("OMFI:HEAD:Mobs"), {tape, file, master});
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("Radio.omf"));
+    QFile wav(dir.filePath(QStringLiteral("Take 3.wav")));
+    QVERIFY(wav.open(QIODevice::WriteOnly));
+    wav.close();
     QString error;
     QVERIFY2(b.save(path, &error), qPrintable(error));
 
     const auto read = omf::importFile(path, {}, &error);
     QVERIFY2(read, qPrintable(error));
-    QVERIFY2(read->warnings.isEmpty(), qPrintable(read->warnings.join(QLatin1Char('\n'))));
+    QCOMPARE(read->warnings, QStringList{QStringLiteral("MonoAudioGain effects are read as their input")});
     QCOMPARE(read->items.size(), 2);
     const model::BinItem& take = read->items.at(0);
     QCOMPARE(take.name, QStringLiteral("Take 3"));
@@ -564,7 +588,7 @@ void TestAaf::omfComposition() {
     QCOMPARE(take.mobId, omf::mobIdOf(masterId));
     QCOMPARE(take.fields.value(QStringLiteral("Tape")), QStringLiteral("Reel 7"));
     QCOMPARE(take.fields.value(QStringLiteral("Start")), QStringLiteral("01:00:04:00")); // 90000 + 100 frames
-    QCOMPARE(take.sources.first().path, QStringLiteral("/audio/Take 3.wav"));
+    QCOMPARE(QFileInfo(take.sources.first().path).canonicalFilePath(), QFileInfo(wav.fileName()).canonicalFilePath());
     const model::BinItem& radio = read->items.at(1);
     QCOMPARE(radio.name, QStringLiteral("Radio cut"));
     const model::Sequence s = model::Sequence::fromItem(radio);

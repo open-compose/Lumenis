@@ -1,13 +1,15 @@
 // The Bento container (bento.h; docs/spec/omf.md "The container").
 //
 // The label, the last 24 bytes: the magic bytes A4 43 4D A5 48 64 72 D7, flags (2), the TOC's block size in KB (2),
-// the major and minor version (2 each), the TOC's offset and size (4 each), in the label's byte order (the magic
-// bytes come reversed in a little-endian label). The TOC is a run of entries, each a code byte and its fields:
+// the major and minor version (2 each), the TOC's offset and size (4 each), in the file's byte order (little-endian
+// files keep the magic bytes as they are, or reversed; parse() tells the order by where the TOC lies). The TOC is a run of entries, each a code byte and its fields:
 //   1 new object: object, property and type IDs    2 new property: property and type IDs   3 new type: type ID
 //   4 generation (4)                                5 value at a 32-bit offset: offset, length
-//   6 the same value goes on at: offset, length     7 value at a 64-bit offset: offset (8), length (4)
-//   8 the same value goes on at a 64-bit offset     9-13 a value of 0-4 bytes in the next 4
-//   14 the same value goes on with 4 more bytes     15 the value's reference list: object ID
+//   6 a piece of a value at: offset, length         7 value at a 64-bit offset: offset (8), length (4)
+//   8 a piece of a value at a 64-bit offset         9-13 a value of 0-4 bytes in the next 4
+//   14 a 4-byte piece of a value                    15 the value's reference list: object ID
+// A value in pieces is written as "piece" entries (6, 8, 14) and a plain last one (5, 7, 9-13), as the OMF files of
+// other applications show.
 //   24 end of this block: the TOC goes on at the next block       255 nothing (filler)
 // An entry never crosses a block's end.
 #include "lumenis/interop/bento.h"
@@ -120,7 +122,20 @@ bool Container::parse(QString* error) {
     if (!isBento(bytes_)) return fail(QStringLiteral("not a Bento container (no label at the end)"));
     const qsizetype size = bytes_.size();
     const char* label = bytes_.constData() + size - kLabelSize;
-    bigEndian_ = static_cast<std::uint8_t>(label[0]) == kMagic[0];
+    // The byte order: files keep the magic bytes in one order and their numbers in their own (Pro Tools-era
+    // little-endian files have A4 43 4D A5 ... with little-endian fields), so the order is the one in which the TOC
+    // lies in the file, ending right before the label first; a reversed magic says little-endian outright.
+    if (static_cast<std::uint8_t>(label[0]) != kMagic[0]) {
+        bigEndian_ = false;
+    } else {
+        auto fits = [&](bool big, bool exact) {
+            const auto offset = static_cast<qsizetype>(readUInt(label + 16, 4, big));
+            const auto length = static_cast<qsizetype>(readUInt(label + 20, 4, big));
+            if (offset < 0 || length < 0 || offset > size - kLabelSize || length > size - kLabelSize - offset) return false;
+            return !exact || offset + length == size - kLabelSize;
+        };
+        bigEndian_ = fits(true, true) || (!fits(false, true) && (fits(true, false) || !fits(false, false)));
+    }
     const auto blockKb = static_cast<qsizetype>(readUInt(label + 10, 2, bigEndian_));
     const auto tocOffset = static_cast<qsizetype>(readUInt(label + 16, 4, bigEndian_));
     const auto tocSize = static_cast<qsizetype>(readUInt(label + 20, 4, bigEndian_));
@@ -133,7 +148,9 @@ bool Container::parse(QString* error) {
     std::uint32_t property = 0;
     std::uint32_t type = 0;
     Value* current = nullptr; // the value the entries now describe
-    bool awaiting = false;    // `current` was started by its reference list and has no bytes yet
+    // `current` takes the next value entry too: it was started by its reference list and has no bytes yet, or its
+    // last piece was a "continued" one (6, 8, 14: more of the value follows, the last piece a plain 5, 7 or 9-13).
+    bool awaiting = false;
     auto u32 = [&](qsizetype at) { return static_cast<std::uint32_t>(readUInt(toc + at, 4, bigEndian_)); };
     auto valueFor = [&]() -> Value* {
         if (!object) return nullptr;
@@ -202,8 +219,8 @@ bool Container::parse(QString* error) {
             const quint64 offset = readUInt(toc + at + 1, wide ? 8 : 4, bigEndian_);
             const quint64 length = readUInt(toc + at + (wide ? 9 : 5), 4, bigEndian_);
             const bool continued = code == ContdOffset4Len4 || code == ContdOffset8Len4;
-            if ((!continued && !awaiting) || !current) current = valueFor();
-            awaiting = false;
+            if (!awaiting || !current) current = valueFor();
+            awaiting = continued;
             if (current && !slice(offset, length, &current->data)) {
                 return fail(QStringLiteral("a value lies outside the file (object %1)").arg(object));
             }
@@ -212,8 +229,8 @@ bool Container::parse(QString* error) {
         }
         case ContImmediate4:
             if (!need(4)) return fail(QStringLiteral("the table of contents ends inside an entry"));
-            if (!current) current = valueFor();
-            awaiting = false;
+            if (!awaiting || !current) current = valueFor();
+            awaiting = true;
             if (current) current->data.append(toc + at + 1, 4);
             at += 5;
             continue;

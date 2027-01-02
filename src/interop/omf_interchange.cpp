@@ -194,7 +194,7 @@ QByteArray waveSummary(int channels, int rate, int bits) {
 
 class ToAaf {
 public:
-    ToAaf(const File& f, QStringList* warnings) : f_(f), warnings_(warnings) {}
+    ToAaf(const File& f, QStringList* warnings, const QString& folder) : f_(f), warnings_(warnings), folder_(folder) {}
 
     std::optional<QByteArray> run(QString* error) {
         if (f_.majorVersion() < 2) {
@@ -202,11 +202,12 @@ public:
             return std::nullopt;
         }
         header();
+        // The header's mobs, then any mob it leaves out: some writers list only the source and master mobs there,
+        // not their compositions.
         QList<std::uint32_t> mobs = f_.objects(f_.head(), QStringLiteral("OMFI:HEAD:Mobs"));
-        if (mobs.isEmpty()) {
-            for (const std::uint32_t id : f_.objectIds()) {
-                if (f_.isA(id, QStringLiteral("MOBJ"))) mobs << id;
-            }
+        const QSet<std::uint32_t> listed(mobs.cbegin(), mobs.cend());
+        for (const std::uint32_t id : f_.objectIds()) {
+            if (!listed.contains(id) && f_.isA(id, QStringLiteral("MOBJ"))) mobs << id;
         }
         // Every mob's MobID first: source clips name mobs by UID.
         for (const std::uint32_t m : std::as_const(mobs)) {
@@ -379,13 +380,58 @@ private:
             b_.set(t, QStringLiteral("Drop"), f_.integer(c, QStringLiteral("OMFI:TCCP:Drop")) != 0);
             return t;
         }
-        if (f_.isA(c, QStringLiteral("EFFE"))) return effect(c, kind, length, false);
+        if (f_.isA(c, QStringLiteral("EFFE"))) {
+            // Audio gain and pan (and private effects of one input, as Pro Tools' exports carry on every clip): the
+            // input, the effect noted.
+            const std::uint32_t edef = f_.object(c, QStringLiteral("OMFI:EFFE:EffectKind"));
+            const QString id = edef ? f_.string(edef, QStringLiteral("OMFI:EDEF:EffectID")) : QString();
+            if (id == QLatin1String("omfi:effect:MonoAudioGain") || id == QLatin1String("omfi:effect:MonoAudioPan") ||
+                id == QLatin1String("omfi:effect:StereoAudioGain") || id == QLatin1String("omfi:effect:Media100private")) {
+                for (const std::uint32_t slot : f_.objects(c, QStringLiteral("OMFI:EFFE:EffectSlots"))) {
+                    if (f_.integer(slot, QStringLiteral("OMFI:ESLT:ArgID")) != -1) continue;
+                    if (const std::uint32_t input = f_.object(slot, QStringLiteral("OMFI:ESLT:ArgValue"))) {
+                        note(QStringLiteral("%1 effects are read as their input").arg(id.mid(id.lastIndexOf(QLatin1Char(':')) + 1)));
+                        return segment(input);
+                    }
+                }
+            }
+            return effect(c, kind, length, false);
+        }
         if (f_.isA(c, QStringLiteral("NEST"))) {
+            // A nest's result is its last slot; the slots before it are what its scope references name (OMF 2.1,
+            // the Nested Scope class). Picture nests stay nests (AAF's import reads Media Composer's video layers from them).
+            const QList<std::uint32_t> inner = f_.objects(c, QStringLiteral("OMFI:NEST:Slots"));
+            if (inner.isEmpty()) return component(QStringLiteral("Filler"), kind, length);
+            if (kind != kPicture || inner.size() == 1) {
+                scopes_.append({inner, inner.size() - 1});
+                const Ref r = segment(inner.last());
+                scopes_.removeLast();
+                return r;
+            }
+            // Kept as a nest: its references stay references (to the layer below).
             const Ref n = component(QStringLiteral("NestedScope"), kind, length);
-            for (const std::uint32_t s : f_.objects(c, QStringLiteral("OMFI:NEST:Slots"))) b_.append(n, QStringLiteral("Slots"), segment(s));
+            const auto saved = scopes_;
+            scopes_.clear();
+            for (const std::uint32_t layer : inner) b_.append(n, QStringLiteral("Slots"), segment(layer));
+            scopes_ = saved;
             return n;
         }
         if (f_.isA(c, QStringLiteral("SREF"))) {
+            // A reference to an earlier slot of a nest being read: that slot's segment.
+            const qint64 scope = f_.integer(c, QStringLiteral("OMFI:SREF:RelativeScope"));
+            const qint64 back = f_.integer(c, QStringLiteral("OMFI:SREF:RelativeSlot"));
+            if (scope >= 0 && scope < scopes_.size()) {
+                const auto [inner, at] = scopes_.at(scopes_.size() - 1 - scope);
+                const qsizetype target = at - back;
+                if (back > 0 && target >= 0 && target < inner.size()) {
+                    const auto saved = scopes_;
+                    scopes_.resize(scopes_.size() - scope);
+                    scopes_.last().second = target;
+                    const Ref r = segment(inner.at(target));
+                    scopes_ = saved;
+                    return r;
+                }
+            }
             const Ref r = component(QStringLiteral("ScopeReference"), kind, length);
             b_.set(r, QStringLiteral("RelativeScope"), f_.integer(c, QStringLiteral("OMFI:SREF:RelativeScope")));
             b_.set(r, QStringLiteral("RelativeSlot"), f_.integer(c, QStringLiteral("OMFI:SREF:RelativeSlot")));
@@ -464,7 +510,7 @@ private:
                 for (const QString& p : {QStringLiteral("OMFI:UNXL:PathName"), QStringLiteral("OMFI:DOSL:PathName"), QStringLiteral("OMFI:WINL:PathName"),
                                          QStringLiteral("OMFI:MACL:PathName"), QStringLiteral("OMFI:MACL:FileName")}) {
                     if (const QString path = f_.string(l, p); !path.isEmpty()) {
-                        url = urlOfPath(path);
+                        url = urlOfPath(located(path));
                         break;
                     }
                 }
@@ -534,12 +580,26 @@ private:
         b_.append(b_.content(), QStringLiteral("Mobs"), r);
     }
 
+    // A locator's file with no folder (Mac locators name a directory by an ID no other computer can follow): beside the
+    // OMF file, where OMF exports put their media, or in its "Audio Files" folder; beside it when in neither.
+    QString located(const QString& path) const {
+        if (folder_.isEmpty() || path.contains(QLatin1Char('/')) || path.contains(QLatin1Char('\\')) || path.contains(QLatin1Char(':'))) return path;
+        const QDir dir(folder_);
+        for (const QString& candidate : {dir.filePath(path), dir.filePath(QStringLiteral("Audio Files/") + path)}) {
+            if (QFileInfo::exists(candidate)) return candidate;
+        }
+        return dir.filePath(path);
+    }
+
     const File& f_;
     QStringList* warnings_;
+    QString folder_;
     aaf::Builder b_;
     QHash<QString, MobId> ids_;
     QSet<QUuid> defined_;
     QMap<QString, int> notes_;
+    // The nests being read, innermost last: their slots and the one being read.
+    QList<std::pair<QList<std::uint32_t>, qsizetype>> scopes_;
 };
 
 // --- AAF to OMF ---
@@ -887,8 +947,8 @@ Uid uidOf(const MobId& mob) {
     return Uid{get(h), get(h + 4), get(h + 8)};
 }
 
-std::optional<QByteArray> toAaf(const File& file, QStringList* warnings, QString* error) {
-    return ToAaf(file, warnings).run(error);
+std::optional<QByteArray> toAaf(const File& file, QStringList* warnings, QString* error, const QString& folder) {
+    return ToAaf(file, warnings, folder).run(error);
 }
 
 bool fromAaf(const aaf::File& file, Builder& out, QStringList* warnings, QString* error) {
@@ -903,7 +963,7 @@ std::optional<aaf::ImportResult> importFile(const QString& path, const aaf::Impo
         return std::nullopt;
     }
     QStringList warnings;
-    const auto bytes = toAaf(file, &warnings, &why);
+    const auto bytes = toAaf(file, &warnings, &why, QFileInfo(path).absolutePath());
     aaf::File aafFile;
     if (!bytes || !aafFile.openData(*bytes, path, &why)) {
         if (error) *error = QStringLiteral("%1: %2").arg(path, why);

@@ -81,8 +81,10 @@ private slots:
         QCOMPARE(f.string(got.at(399), QStringLiteral("OMFI:MOBJ:Name")), QStringLiteral("Clip 399"));
     }
 
-    // A little-endian container ('II' values, a reversed label) with a reference list whose keys are not the
-    // objects' IDs, written by hand as such a file lays it out.
+    // A little-endian container ('II' values, little-endian label fields after the magic bytes in their usual order, as
+    // Pro Tools-era OMF exports write it) with a reference list whose keys are not the objects' IDs and a reference
+    // array in two pieces (a "piece" entry and a plain last one), written by hand as such a file lays it out. The
+    // same with the magic reversed reads too.
     void littleEndianAndReferenceLists() {
         auto le = [](QByteArray& out, quint64 v, int size) {
             for (int i = 0; i < size; ++i) out.append(static_cast<char>((v >> (8 * i)) & 0xFF));
@@ -132,16 +134,21 @@ private slots:
         le(toc, 0x10005, 4);
         code(15);
         le(toc, 0x10020, 4);
-        code(5);
+        code(6);
         QByteArray refs;
         le(refs, 1, 2);
         le(refs, 7, 4);
         const quint64 refsAt = static_cast<quint64>(data.size());
         Q_UNUSED(refsAt);
-        // the ObjRefArray's 6 bytes go into the data area; fix the offset after placing it
+        // the ObjRefArray's 6 bytes go into the data area: its count, then (a second piece) its key; the offsets are fixed
+        // after placing them
         const qsizetype patch = toc.size();
         le(toc, 0, 4);
-        le(toc, 6, 4);
+        le(toc, 2, 4);
+        code(5);
+        const qsizetype patch2 = toc.size();
+        le(toc, 0, 4);
+        le(toc, 4, 4);
         // The mob.
         code(1);
         le(toc, 0x10010, 4);
@@ -171,13 +178,16 @@ private slots:
         QByteArray fixed;
         le(fixed, arrayAt, 4);
         toc.replace(patch, 4, fixed);
+        QByteArray fixed2;
+        le(fixed2, arrayAt + 2, 4);
+        toc.replace(patch2, 4, fixed2);
         const auto tocOffset = static_cast<quint64>(file.size());
         Q_UNUSED(tocAt);
         file.append(toc);
         QByteArray label;
         const quint8 magic[8] = {0xA4, 0x43, 0x4D, 0xA5, 0x48, 0x64, 0x72, 0xD7};
-        for (int i = 7; i >= 0; --i) label.append(static_cast<char>(magic[i]));
-        le(label, 0, 2);
+        for (int i = 0; i < 8; ++i) label.append(static_cast<char>(magic[i]));
+        le(label, 0x0101, 2);
         le(label, 1, 2);
         le(label, 1, 2);
         le(label, 0, 2);
@@ -193,6 +203,11 @@ private slots:
         const QList<std::uint32_t> mobs = f.objects(f.head(), QStringLiteral("OMFI:HEAD:Mobs"));
         QCOMPARE(mobs, QList<std::uint32_t>{0x10010});
         QCOMPARE(f.string(0x10010, QStringLiteral("OMFI:MOBJ:Name")), QStringLiteral("Little"));
+
+        // The magic reversed.
+        for (int i = 0; i < 8; ++i) file[file.size() - 24 + i] = static_cast<char>(magic[7 - i]);
+        QVERIFY2(f.openData(file, &why), qPrintable(why));
+        QCOMPARE(f.objects(f.head(), QStringLiteral("OMFI:HEAD:Mobs")), QList<std::uint32_t>{0x10010});
     }
 
     // Damaged files are refused with a reason, never read past their end.

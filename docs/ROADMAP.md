@@ -2472,7 +2472,7 @@ unless marked); an item whose pages turn out to need hardware, a licence or Avid
 - **16.9, OMF** (the Export setting's OMFI 1.0 and 2.0, the Media Type OMF options): Avid published the OMF Interchange
   Specification 2.1; first, whether it and open samples are enough for a reader and writer checked outside our code.
   Done for OMF 2.0 compositions (2027-01-02, docs/spec/omf.md), checked against the specification and the AAF corpus
-  through OMF; a file from another application is still to be read.
+  through OMF and two files another application exported for Pro Tools.
 - **16.10, stereo correction effects** (Refresh Sequence > Stereo Correction Effects, 8.6d3), once the guides' pages
   say what they are.
 
@@ -2519,7 +2519,8 @@ schemas, schedules imported as sequences of event filler `Segment::bxf`, Make Ne
 docs/spec/bxf.md), is done. 16.9, OMF 2.0 compositions in and out (the Bento container `interop::bento`, OMF's objects
 `interop::omf`, translated to and from AAF in `omf_interchange.*`; Export As OMFI 2.0, Import; docs/spec/omf.md), is done
 from the OMF Interchange Specification 2.1 the owner pointed to (2027-01-02); OMFI 1.0 and OMF media stay dimmed (no
-1.0 specification, no samples), and no OMF file written by another application has been read yet. 16.10 stays out (2027-01-01): the 2025.12 and 2026.12 guides
+1.0 specification, no samples). Two OMF files another application exported for Pro Tools import with every clip
+(docs/spec/omf.md "Files from other applications"). 16.10 stays out (2027-01-01): the 2025.12 and 2026.12 guides
 say only that Refresh Sequence > Stereo Correction Effects "refreshes the sequence so that all source-side effects applied
 to stereoscopic clips in the bins are updated" (p.478) and name an "S3D Depth Transition" once among the Quick Transition
 choices (FX Guide p.66); neither describes the effects, so there is nothing to build from (docs/spec/stereoscopic.md).

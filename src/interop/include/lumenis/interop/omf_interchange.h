@@ -28,8 +28,9 @@ MobId mobIdOf(const Uid& uid);
 Uid uidOf(const MobId& mob);
 
 // The file's mobs as an AAF file (its bytes), with what was left out in `warnings`; nothing, with `error` set, for
-// files that cannot be read (OMF 1.0 files among them).
-std::optional<QByteArray> toAaf(const File& file, QStringList* warnings, QString* error);
+// files that cannot be read (OMF 1.0 files among them). `folder` is the OMF file's: locators that name only a file
+// (as Mac locators do) name it there, or in its "Audio Files" folder.
+std::optional<QByteArray> toAaf(const File& file, QStringList* warnings, QString* error, const QString& folder = {});
 // The AAF file's mobs into `out` (an OMF 2.0 file), with what was left out in `warnings`.
 bool fromAaf(const aaf::File& file, Builder& out, QStringList* warnings, QString* error);
 

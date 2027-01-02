@@ -4844,7 +4844,7 @@ QStringList MainWindow::importAaf(const QString& binId, const QStringList& paths
         if (interop::omf::isOmfFile(path)) {
             interop::omf::File omfFile;
             if (omfFile.open(path, &error)) {
-                if (const auto bytes = interop::omf::toAaf(omfFile, &omfWarnings, &error)) opened = file.openData(*bytes, path, &error);
+                if (const auto bytes = interop::omf::toAaf(omfFile, &omfWarnings, &error, QFileInfo(path).absolutePath())) opened = file.openData(*bytes, path, &error);
             }
             if (!opened) error = QStringLiteral("%1: %2").arg(path, error);
         } else {
